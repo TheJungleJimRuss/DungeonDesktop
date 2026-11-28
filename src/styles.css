@@ -1,4 +1,20 @@
-:root { color-scheme: dark; --bg:#0b0d22; --panel:#141834; --line:#28305c; --text:#e1e5f6; --muted:#8a92c0; --accent:#a48bfa; --accent-blue:#5b7cff; --danger:#e0596a; }
+:root {
+  /* Colours come from the Theme colour table (src/theme/palette.ts), written as --c-<role> on the root by
+     src/theme/theme.ts. Before that runs, Canvas/CanvasText follow the computer's light/dark setting. */
+  color-scheme: light dark;
+  --bg:var(--c-page, Canvas); --panel:var(--c-panel, Canvas); --panel-2:var(--c-panel-raised, Canvas);
+  --line:var(--c-line); --line-strong:var(--c-line-strong);
+  --text:var(--c-text, CanvasText); --text-strong:var(--c-text-strong, CanvasText); --muted:var(--c-text-muted, GrayText);
+  --accent:var(--c-accent); --danger:var(--c-danger);
+  --blue:var(--c-link); --accent-blue:var(--blue); --blue-text:var(--c-title);
+  --blue-fill:color-mix(in srgb, var(--blue) 10%, var(--panel));
+  --blue-fill-strong:color-mix(in srgb, var(--blue) 20%, var(--panel));
+  --blue-edge:color-mix(in srgb, var(--blue) 45%, var(--line));
+  --hover:var(--c-hover); --active:var(--c-active);
+  --keycap:inset 0 1px 0 color-mix(in srgb, var(--c-text-strong) 8%, transparent);
+  --glow-violet:0 0 14px color-mix(in srgb, var(--c-accent) 30%, transparent);
+  --glow-blue:0 0 12px color-mix(in srgb, var(--blue) 26%, transparent);
+}
 * { box-sizing: border-box; }
 body { margin:0; background:radial-gradient(1100px 600px at 0% -10%, #1a2152 0%, transparent 60%), radial-gradient(900px 500px at 100% 0%, #2a1650 0%, transparent 55%), var(--bg); background-attachment:fixed; color:var(--text); font:14px/1.4 system-ui,sans-serif; }
 h1 { font-size:20px; margin:0 0 12px; } h2 { font-size:16px; margin:0 0 8px; }
@@ -6,7 +22,7 @@ button, input { font:inherit; color:inherit; background:var(--panel); border:1px
 button { cursor:pointer; } button:hover { border-color:var(--muted); }
 button.primary { background:var(--accent); border-color:var(--accent); color:#120d26; font-weight:600; }
 button.danger { color:var(--danger); border-color:var(--danger); }
-input { min-width:0; } input:focus, button:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+input { min-width:0; } input:focus, button:focus-visible { outline:2px solid var(--c-focus); outline-offset:1px; }
 .muted { color:var(--muted); }
 .row { display:flex; gap:6px; align-items:center; } .grow { flex:1; } .end { justify-content:flex-end; }
 .picker { max-width:640px; margin:48px auto; padding:0 16px; }
@@ -348,13 +364,14 @@ button.danger:hover:not(:disabled) { background:color-mix(in srgb, var(--danger)
 button:active:not(:disabled) { transform:translateY(1px); }
 button:disabled, input:disabled, select:disabled { opacity:.5; cursor:not-allowed; }
 input:hover:not(:disabled), select:hover:not(:disabled), textarea:hover:not(:disabled) { border-color:var(--muted); }
-select:focus-visible, textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline:2px solid var(--accent); outline-offset:1px; }
+select:focus-visible, textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline:2px solid var(--c-focus); outline-offset:1px; }
 input[aria-invalid="true"] { border-color:var(--danger); }
 textarea { max-width:100%; }
 
 /* Top bar: stays reachable while a long panel scrolls, never wraps button text */
 .topbar { position:sticky; top:0; z-index:30; flex-wrap:wrap; gap:8px; }
 .topbar button { white-space:nowrap; }
+.theme-toggle { min-width:28px; font-size:15px; line-height:1; }
 .campaign-name { max-width:22ch; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .mode-nav { flex-wrap:wrap; }
 .topbar [aria-current="page"] { background:color-mix(in srgb, var(--accent) 14%, var(--panel)); }
@@ -518,7 +535,7 @@ li:hover > .x, li:focus-within > .x, .x:focus-visible, .roster-card:hover .x, .r
 }
 
 /* ---- UI polish 2: hierarchy, states, campaign picker ---- */
-:root { --panel-2:#1c2147; --radius:8px; --text-strong:#eef1ff; --shadow:0 1px 2px rgba(0,0,0,.35), 0 4px 14px rgba(0,0,0,.18); }
+:root { --radius:8px; --shadow:0 1px 2px rgba(0,0,0,.35), 0 4px 14px rgba(0,0,0,.18); }
 body { line-height:1.45; -webkit-font-smoothing:antialiased; }
 h1 { font-size:22px; font-weight:650; letter-spacing:-.01em; color:var(--text-strong); }
 h2, h3 { color:var(--text-strong); }
@@ -592,22 +609,13 @@ button.ghost.danger:hover:not(:disabled) { color:var(--danger); border-color:var
 }
 
 /* ---- Indigo/blue theme: violet for primary actions, ONE blue (--blue) for everything secondary ---- */
-:root {
-  --bg:#0b0d22; --panel:#141834; --panel-2:#1c2147; --line:#28305c; --muted:#8a92c0; --text:#e1e5f6; --text-strong:#eef1ff;
-  --blue:#5b7cff;
-  --blue-text:color-mix(in srgb, var(--blue) 45%, #fff);   /* same blue, lightened for text on dark */
-  --blue-fill:color-mix(in srgb, var(--blue) 16%, var(--panel));
-  --blue-fill-strong:color-mix(in srgb, var(--blue) 30%, var(--panel));
-  --blue-edge:color-mix(in srgb, var(--blue) 45%, var(--line));
-  --accent-blue:var(--blue);
-}
 body { background:radial-gradient(1200px 650px at 0% -10%, color-mix(in srgb, var(--blue) 28%, var(--bg)) 0%, transparent 60%), radial-gradient(900px 500px at 100% 0%, color-mix(in srgb, var(--accent) 22%, var(--bg)) 0%, transparent 55%), var(--bg); background-attachment:fixed; }
 a { color:var(--blue-text); }
 ::selection { background:color-mix(in srgb, var(--blue) 40%, transparent); }
 
 /* Focus */
-input:focus, button:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline-color:var(--blue); }
-input:focus-visible, select:focus-visible, textarea:focus-visible, .picker-create:focus-within { border-color:var(--blue); }
+input:focus, button:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible { outline-color:var(--c-focus); }
+input:focus-visible, select:focus-visible, textarea:focus-visible, .picker-create:focus-within { border-color:var(--c-focus); }
 
 /* Buttons: primary is a saturated violet-to-blue; everything else is the one blue */
 button.primary, .skip-link { background:linear-gradient(135deg, #8b5cff 0%, var(--blue) 100%); border-color:color-mix(in srgb, #8b5cff 50%, var(--blue)); color:#fff; text-shadow:0 1px 1px rgba(10,8,40,.35); box-shadow:0 2px 10px color-mix(in srgb, var(--blue) 35%, transparent); }
@@ -649,16 +657,7 @@ button.danger:not(.ghost) { background:color-mix(in srgb, #ff3b5c 14%, var(--pan
 .update-prompt { background:color-mix(in srgb, var(--blue) 14%, var(--panel)); border-color:var(--blue-edge); }
 
 /* ---- Design system: crisp tactile dark desktop (tonal steps, hairlines, no glow). Last in file so it wins. ---- */
-:root {
-  --bg:#0c0e22; --panel:#12152f; --panel-2:#1a1e42; --line:rgba(140,155,255,.12); --line-strong:rgba(150,165,255,.28);
-  --text:#c9cef0; --text-strong:#f0f2ff; --muted:#8a92c0;
-  --accent:#a48bfa; --blue:#5b7cff; --accent-blue:#5b7cff; --blue-text:#b4c1ff;
-  --blue-fill:rgba(140,155,255,.07); --blue-fill-strong:rgba(130,150,255,.16); --blue-edge:rgba(150,165,255,.28);
-  --danger:#e8697b; --shadow:none;
-  --hover:rgba(140,155,255,.07); --active:rgba(130,150,255,.15);
-  --keycap:inset 0 1px 0 rgba(190,200,255,.08);
-  --r-outer:12px; --r-inner:8px; --r-small:6px; --radius:12px;
-}
+:root { --shadow:none; --r-outer:12px; --r-inner:8px; --r-small:6px; --radius:12px; }
 body { background:var(--bg); background-attachment:scroll; color:var(--text-strong); font:13px/1.45 system-ui,-apple-system,"Inter",sans-serif; }
 h1 { font-size:18px; font-weight:600; } h2 { font-size:15px; font-weight:600; } h3 { font-size:14px; font-weight:600; }
 a { color:var(--text-strong); text-decoration-color:var(--line-strong); }
@@ -767,7 +766,6 @@ a, .stat-block .sb-name, .stat-block .sb-section h3, .search-custom, .revealed, 
 .picker-create input:focus-visible, .picker-create input:focus { background:transparent; border-color:transparent; }
 
 /* Subtle glow on bright elements (soft, low-alpha; keeps the keycap top edge) */
-:root { --glow-violet:0 0 14px rgba(139,92,255,.28); --glow-blue:0 0 12px rgba(91,124,255,.26); }
 button.primary, .skip-link { box-shadow:var(--keycap), var(--glow-violet); }
 button.primary:hover:not(:disabled) { box-shadow:var(--keycap), 0 0 18px rgba(139,92,255,.4); }
 .mode-nav button[aria-current="page"], .topbar .stat-toggle[aria-pressed="true"], .topbar > button[aria-current="page"],

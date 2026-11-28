@@ -66,3 +66,8 @@ _Avoid_: import (that is a Campaign JSON file)
 **Condition**: A standard 5e 2024 status effect (Blinded, Prone, Stunned, ...) applied to a Combatant, optionally for a number of rounds. A timed Condition counts down at the end (default) or start of its Combatant's turn and warns the DM when it ends; its rules text comes from the SRD.
 
 **Scratch Note**: A quick note jotted during a conversation in Social mode, optionally attached to an NPC and/or a scene (default: the NPC selected on the card). Shown on that NPC's card and on the scene in Prep. Separate from Pinned notes.
+
+**Theme**: The app's look, chosen per device: Day (Gilded Codex, vellum and rubric red) or Night (Night Grimoire, leather and gold), or System, which follows the computer's light/dark setting. Both Themes share type, layout and meaning; only colours differ.
+_Avoid_: skin, dark mode / light mode (say Night / Day)
+
+**Ink palette**: The fixed set of colours offered for Areas, Markers and Tokens, chosen to read on both Themes. Jade means the party and rubric red means monsters in either Theme.

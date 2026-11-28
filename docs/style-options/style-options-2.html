@@ -1,0 +1,293 @@
+<title>DungeonDesktop Style Blends</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Federant&family=Grenze+Gotisch:wght@500;700&family=IM+Fell+English:ital@0;1&family=Inter:wght@400;600&family=Marcellus+SC&family=Uncial+Antiqua&display=swap">
+<style>
+/* Board: same catalogue as round one; each blend shows Initiative, Stat Block and a Map strip. */
+:root {
+  --bg:#f3f2ee; --fg:#1d1c22; --muted:#626070; --line:#d6d3cb; --card:#fbfaf7; --accent:#5b3fc4;
+  --sans:"Inter", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#15141a; --fg:#ebe9f2; --muted:#9b98ab; --line:#2d2b36; --card:#1c1b23; --accent:#a48bfa; color-scheme:dark; } }
+:root[data-theme="dark"] { --bg:#15141a; --fg:#ebe9f2; --muted:#9b98ab; --line:#2d2b36; --card:#1c1b23; --accent:#a48bfa; color-scheme:dark; }
+body { background:var(--bg); color:var(--fg); font:15px/1.55 var(--sans); }
+.wrap { max-width:1240px; margin:0 auto; padding-block:40px 80px; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); display:flex; flex-direction:column; gap:56px; }
+h1 { font-size:32px; line-height:1.15; margin:0 0 10px; text-wrap:balance; }
+.intro p { max-width:70ch; margin:0 0 8px; color:var(--muted); }
+.jump { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+.jump a { color:var(--fg); text-decoration:none; border:1px solid var(--line); border-radius:999px; padding:4px 12px; font-size:13px; background:var(--card); }
+.jump a:hover, .jump a:focus-visible { border-color:var(--accent); outline:none; }
+.opt { display:grid; grid-template-columns:minmax(0, 320px) minmax(0, 1fr); gap:28px; align-items:start; scroll-margin-top:20px; }
+.opt + .opt { border-top:1px solid var(--line); padding-top:48px; }
+.about h2 { font-size:24px; margin:0 0 2px; text-wrap:balance; }
+.about .mix { margin:0 0 10px; color:var(--muted); font-size:14px; }
+.about .pitch { margin:0 0 14px; }
+.about h3 { font-size:13px; margin:16px 0 6px; color:var(--muted); font-weight:600; }
+.about ul { margin:0; padding-left:18px; } .about li { margin-bottom:3px; }
+.swatches { display:flex; gap:6px; flex-wrap:wrap; }
+.sw { width:34px; height:34px; border-radius:6px; border:1px solid var(--line); }
+.mock-scroll { overflow-x:auto; border-radius:10px; }
+.verdict { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px 22px; max-width:80ch; }
+.verdict h2 { margin:0 0 8px; font-size:20px; } .verdict p { margin:0 0 8px; }
+@media (max-width: 860px) { .opt { grid-template-columns:minmax(0,1fr); } }
+
+/* ---------- Shared mock skeleton ---------- */
+.mock { min-width:640px; font-size:14px; line-height:1.35; }
+.mock * { box-sizing:border-box; }
+.m-top { display:flex; align-items:center; gap:14px; padding:10px 16px; }
+.m-camp { white-space:nowrap; }
+.m-nav { display:flex; gap:4px; margin-left:auto; flex-wrap:wrap; }
+.m-nav span { padding:4px 10px; }
+.m-grid { display:grid; grid-template-columns:3fr 2fr; gap:14px; padding:14px; }
+.m-map { grid-column:1 / -1; }
+.m-panel { padding:12px 14px; min-width:0; position:relative; }
+.m-panel h4 { margin:0 0 10px; font-weight:400; }
+.m-round { position:absolute; top:14px; right:14px; font-size:13px; }
+.m-list { list-style:none; margin:0 0 12px; padding:0; display:flex; flex-direction:column; gap:6px; }
+.m-row { display:grid; grid-template-columns:34px 1fr 120px; gap:10px; align-items:center; padding:6px 8px; }
+.m-ini { text-align:center; font-variant-numeric:tabular-nums; }
+.m-name { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.m-sub { font-size:12px; opacity:.75; }
+.m-hp { display:flex; flex-direction:column; gap:3px; font-variant-numeric:tabular-nums; font-size:12px; text-align:right; }
+.m-bar { height:7px; position:relative; overflow:hidden; }
+.m-bar i { position:absolute; inset:0 auto 0 0; display:block; }
+.m-chip { display:inline-block; font-size:11px; padding:0 7px; margin-left:6px; }
+.m-actions { display:flex; gap:6px; flex-wrap:wrap; }
+.m-btn { padding:6px 13px; }
+.m-stat .sb-name { margin:0; }
+.m-stat .sb-type { margin:0 0 8px; font-style:italic; font-size:13px; }
+.m-stat .sb-line { margin:0 0 2px; font-size:13px; }
+.m-abil { display:grid; grid-template-columns:repeat(6, 1fr); text-align:center; margin:10px 0; font-size:12px; }
+.m-abil b { display:block; font-weight:400; }
+.m-stat .sb-act { font-size:13px; margin:8px 0 0; }
+.vine { display:block; width:100%; height:12px; margin:6px 0; }
+.mapsvg { display:block; width:100%; height:170px; }
+.mapsvg .grid { stroke:var(--map-grid); stroke-width:.5; }
+.mapsvg .area { fill:var(--map-area); stroke:var(--map-area-line); stroke-width:1; }
+.mapsvg .wall { stroke:var(--map-wall); stroke-width:3; fill:none; stroke-linecap:round; }
+.mapsvg .door { stroke:var(--map-door); stroke-width:3; }
+.mapsvg .route { stroke:var(--map-route); stroke-width:1.5; stroke-dasharray:5 4; fill:none; }
+.mapsvg .lbl { fill:var(--map-label); font-size:12px; }
+.mapsvg .tok-p { fill:var(--tok-party); stroke:var(--tok-ring); stroke-width:1.5; }
+.mapsvg .tok-f { fill:var(--tok-foe); stroke:var(--tok-ring); stroke-width:1.5; }
+.mapsvg .tok-t { fill:var(--tok-text); font-size:10px; text-anchor:middle; font-family:inherit; }
+.mapsvg .turnring { fill:none; stroke:var(--turn); stroke-width:2; }
+
+/* ---------- A. Brass Reliquary (Nouveau × Ember) ---------- */
+.t-rel { --map-bg:#0d1714; --map-grid:#1e302b; --map-area:rgba(200,161,101,.10); --map-area-line:#7d6640; --map-wall:#c8a165; --map-door:#e2662b; --map-route:#7fb59a; --map-label:#e2c48f; --tok-party:#2f6b5e; --tok-foe:#7a1d1d; --tok-ring:#c8a165; --tok-text:#f3e6c8; --turn:#ff8a3d;
+  background:#0c1412 radial-gradient(ellipse at 50% -10%, rgba(226,102,43,.20), transparent 55%); color:#ebe0c8; font-family:"Alegreya", Georgia, serif; border:1px solid #2a3a35; }
+.t-rel .m-top { background:linear-gradient(#17221f, #0f1715); border-bottom:1px solid #c8a165; box-shadow:0 3px 0 -2px #c8a165; }
+.t-rel .m-camp { font-family:"Federant", serif; font-size:24px; color:#e2c48f; text-shadow:0 0 14px rgba(226,102,43,.35); }
+.t-rel .m-nav span { font-family:"Federant", serif; color:#9fae9f; border-radius:999px; }
+.t-rel .m-nav .on { color:#1a120b; background:linear-gradient(#e6c27a, #b88a40); box-shadow:0 0 12px rgba(226,102,43,.45); }
+.t-rel .m-panel { background:linear-gradient(#18231f, #101a17); border:1px solid #c8a165; border-radius:90px 90px 6px 6px / 30px 30px 6px 6px; padding-top:22px; box-shadow:inset 0 0 0 4px #0f1715, inset 0 0 0 5px rgba(200,161,101,.35), inset 0 0 40px rgba(0,0,0,.5); }
+.t-rel .m-map { border-radius:6px; padding-top:12px; }
+.t-rel .m-panel h4 { font-family:"Federant", serif; font-size:21px; text-align:center; color:#e2c48f; }
+.t-rel .m-round { top:22px; color:#9fae9f; font-style:italic; }
+.t-rel .m-row { border-bottom:1px solid rgba(200,161,101,.2); border-radius:999px; }
+.t-rel .m-row.turn { background:radial-gradient(ellipse at 10% 50%, rgba(226,102,43,.35), rgba(226,102,43,.05) 70%); box-shadow:0 0 0 1px rgba(255,138,61,.55), 0 0 16px rgba(226,102,43,.3); }
+.t-rel .m-ini { width:30px; height:30px; border-radius:50%; display:grid; place-items:center; border:1px solid #c8a165; color:#e2c48f; font-family:"Federant", serif; background:radial-gradient(#22332e, #0c1412); }
+.t-rel .m-bar { background:#0a110f; border-radius:999px; border:1px solid #2c3f39; }
+.t-rel .m-bar i { background:linear-gradient(90deg, #8f1720, #e04b3c); box-shadow:0 0 8px rgba(224,75,60,.6); border-radius:999px; }
+.t-rel .party .m-bar i { background:linear-gradient(90deg, #2f6b5e, #7fb59a); box-shadow:0 0 8px rgba(127,181,154,.45); }
+.t-rel .m-chip { border:1px solid #c98a8a; color:#f0bcbc; border-radius:999px; font-style:italic; }
+.t-rel .m-btn { border:1px solid #6d5a39; background:linear-gradient(#1c2925, #121b18); color:#ebe0c8; border-radius:999px; font-family:"Federant", serif; }
+.t-rel .m-btn.primary { border-color:#e6c27a; color:#1a120b; background:linear-gradient(#e6c27a, #b88a40); box-shadow:0 0 12px rgba(226,102,43,.35); }
+.t-rel .m-btn.danger { color:#f0a19a; border-color:#8f3a33; }
+.t-rel .sb-name { font-family:"Federant", serif; font-size:28px; color:#e2c48f; text-align:center; }
+.t-rel .sb-type { text-align:center; color:#9fae9f; }
+.t-rel .m-abil b { color:#e2c48f; font-family:"Federant", serif; }
+.t-rel .vine path { stroke:#c8a165; }
+
+/* ---------- B. Gilded Codex (Grimoire × Nouveau) ---------- */
+.t-codex { --map-bg:#f3e8cd; --map-grid:#dccba2; --map-area:rgba(47,107,94,.10); --map-area-line:#2f6b5e; --map-wall:#2b1d12; --map-door:#8e1b1b; --map-route:#b48a3c; --map-label:#2f6b5e; --tok-party:#2f6b5e; --tok-foe:#8e1b1b; --tok-ring:#b48a3c; --tok-text:#fbf3e0; --turn:#b48a3c;
+  background:#f1e5c8 radial-gradient(circle at 90% 8%, rgba(150,105,40,.16), transparent 40%); color:#2b1d12; font-family:"Cormorant Garamond", Georgia, serif; font-size:16px; border:1px solid #cdb685; }
+.t-codex .m-top { border-bottom:1px solid #b48a3c; box-shadow:0 3px 0 -2px #b48a3c; }
+.t-codex .m-camp { font-family:"Grenze Gotisch", serif; font-size:26px; color:#8e1b1b; font-weight:500; }
+.t-codex .m-nav span { font-variant:small-caps; letter-spacing:.03em; font-weight:700; color:#6b5333; border-radius:999px; }
+.t-codex .m-nav .on { background:#2f6b5e; color:#fbf3e0; }
+.t-codex .m-panel { background:rgba(255,251,238,.55); border:1px solid #b48a3c; border-radius:90px 90px 4px 4px / 28px 28px 4px 4px; padding-top:22px; box-shadow:inset 0 0 0 4px #f1e5c8, inset 0 0 0 5px rgba(180,138,60,.5); }
+.t-codex .m-map { border-radius:4px; padding-top:12px; }
+.t-codex .m-panel h4 { font-family:"Grenze Gotisch", serif; font-size:24px; color:#8e1b1b; text-align:center; }
+.t-codex .m-round { top:24px; font-style:italic; color:#6b5333; }
+.t-codex .m-row { border-bottom:1px dotted #a58a5c; }
+.t-codex .m-row.turn { background:linear-gradient(90deg, rgba(180,138,60,.25), transparent 80%); border-radius:999px 0 0 999px; }
+.t-codex .m-row.turn .m-ini { color:#8e1b1b; }
+.t-codex .m-ini { font-family:"Grenze Gotisch", serif; font-size:22px; color:#2f6b5e; }
+.t-codex .m-bar { background:#e4d4ac; border-radius:999px; }
+.t-codex .m-bar i { background:#8e1b1b; border-radius:999px; }
+.t-codex .party .m-bar i { background:#2f6b5e; }
+.t-codex .m-chip { border:1px solid #8e1b1b; color:#8e1b1b; border-radius:999px; font-variant:small-caps; font-weight:700; }
+.t-codex .m-btn { border:1px solid #8a6d40; background:transparent; font-variant:small-caps; font-weight:700; font-size:15px; border-radius:999px; }
+.t-codex .m-btn.primary { background:#8e1b1b; color:#fbf3e0; border-color:#5e0f0f; }
+.t-codex .m-btn.danger { color:#8e1b1b; border-color:#8e1b1b; }
+.t-codex .sb-name { font-family:"Grenze Gotisch", serif; font-size:30px; color:#8e1b1b; font-weight:500; text-align:center; }
+.t-codex .sb-name::first-letter { color:#2f6b5e; font-size:40px; }
+.t-codex .sb-type { text-align:center; }
+.t-codex .m-abil b { color:#8e1b1b; font-variant:small-caps; font-weight:700; }
+.t-codex .vine path { stroke:#b48a3c; }
+
+/* ---------- C. Night Grimoire (Grimoire × Ember) ---------- */
+.t-night { --map-bg:#160c0b; --map-grid:#2c1b17; --map-area:rgba(212,169,79,.09); --map-area-line:#7c5a2a; --map-wall:#d4a94f; --map-door:#c2412f; --map-route:#9db0d8; --map-label:#d4a94f; --tok-party:#2c3e6e; --tok-foe:#7d1c16; --tok-ring:#d4a94f; --tok-text:#f2e3c4; --turn:#ff7b3a;
+  background:#1a0f0e radial-gradient(ellipse at 15% -10%, rgba(226,102,43,.22), transparent 50%); color:#ead9b8; font-family:"IM Fell English", Georgia, serif; border:1px solid #3d2620; }
+.t-night .m-top { background:linear-gradient(#2a1714, #1d100e); border-bottom:3px double #d4a94f; }
+.t-night .m-camp { font-family:"Grenze Gotisch", serif; font-size:26px; color:#d4a94f; font-weight:500; text-shadow:0 0 14px rgba(255,123,58,.4); }
+.t-night .m-nav span { font-variant:small-caps; color:#a8917a; letter-spacing:.03em; }
+.t-night .m-nav .on { color:#f6d48a; border-bottom:2px solid #c2412f; text-shadow:0 0 10px rgba(255,123,58,.6); }
+.t-night .m-panel { background:linear-gradient(#24151299, #170d0c); border:1px solid #d4a94f; outline:1px solid #6e4a23; outline-offset:3px; box-shadow:inset 0 0 36px rgba(0,0,0,.6); }
+.t-night .m-panel::before, .t-night .m-panel::after { content:"❦"; position:absolute; top:-12px; color:#d4a94f; font-size:16px; background:#1a0f0e; padding:0 4px; }
+.t-night .m-panel::before { left:10px; } .t-night .m-panel::after { right:10px; transform:scaleX(-1); }
+.t-night .m-panel h4 { font-family:"Grenze Gotisch", serif; font-size:23px; color:#d4a94f; }
+.t-night .m-round { color:#a8917a; font-style:italic; }
+.t-night .m-row { border-bottom:1px dotted #5a3d2c; }
+.t-night .m-row.turn { background:linear-gradient(90deg, rgba(255,123,58,.22), transparent 75%); box-shadow:inset 3px 0 0 #ff7b3a; }
+.t-night .m-row.turn .m-ini::before { content:"☞ "; color:#ff7b3a; font-size:15px; }
+.t-night .m-ini { font-family:"Grenze Gotisch", serif; font-size:21px; color:#9db0d8; }
+.t-night .m-bar { background:repeating-linear-gradient(45deg, #2a1916 0 2px, #1a0f0e 2px 5px); border:1px solid #5a3d2c; }
+.t-night .m-bar i { background:linear-gradient(#e0533d, #8f1d16); box-shadow:0 0 8px rgba(224,83,61,.55); }
+.t-night .party .m-bar i { background:linear-gradient(#a9b9e0, #4a5f99); box-shadow:none; }
+.t-night .m-chip { border:1px solid #9db0d8; color:#bccbec; font-variant:small-caps; }
+.t-night .m-btn { border:1px solid #6e4a23; background:linear-gradient(#2a1714, #1a0f0e); color:#ead9b8; font-variant:small-caps; font-size:15px; font-family:inherit; }
+.t-night .m-btn.primary { background:linear-gradient(#a3281c, #6e140e); color:#f6e3bd; border-color:#d4a94f; box-shadow:0 0 12px rgba(255,123,58,.3); border-radius:18px 3px 18px 3px; }
+.t-night .m-btn.danger { color:#f08a76; }
+.t-night .sb-name { font-family:"Grenze Gotisch", serif; font-size:30px; color:#d4a94f; font-weight:500; }
+.t-night .sb-name::first-letter { font-size:42px; color:#c2412f; text-shadow:0 0 10px rgba(255,123,58,.5); }
+.t-night .m-abil { border-block:1px solid #6e4a23; padding:4px 0; }
+.t-night .m-abil b { color:#d4a94f; font-variant:small-caps; }
+
+/* ---------- D. Verdigris Sanctum (all three) ---------- */
+.t-verd { --map-bg:#12201e; --map-grid:#1f3532; --map-area:rgba(88,170,150,.12); --map-area-line:#4f9a88; --map-wall:#d9b46a; --map-door:#ff8a3d; --map-route:#d9b46a; --map-label:#9fdcc9; --tok-party:#2c7a6a; --tok-foe:#7e2a1c; --tok-ring:#d9b46a; --tok-text:#f3ead4; --turn:#ff8a3d;
+  background:#13201e linear-gradient(160deg, rgba(79,154,136,.18), transparent 50%), radial-gradient(ellipse at 90% 110%, rgba(226,102,43,.18), transparent 50%); color:#e6e0cc; font-family:"Alegreya", Georgia, serif; border:1px solid #2b4642; }
+.t-verd .m-top { border-bottom:1px solid #4f9a88; background:rgba(8,16,15,.5); }
+.t-verd .m-camp { font-family:"Uncial Antiqua", serif; font-size:22px; color:#9fdcc9; }
+.t-verd .m-nav span { font-family:"Uncial Antiqua", serif; font-size:13px; color:#8fb3aa; }
+.t-verd .m-nav .on { color:#d9b46a; border:1px solid #d9b46a; border-radius:14px 14px 3px 3px; box-shadow:0 0 10px rgba(255,138,61,.35); }
+.t-verd .m-panel { background:linear-gradient(170deg, #1a2d2a, #101c1a); border:1px solid #4f9a88; border-top:2px solid #d9b46a; border-radius:18px 18px 4px 4px; }
+.t-verd .m-panel h4 { font-family:"Uncial Antiqua", serif; font-size:19px; color:#d9b46a; }
+.t-verd .m-panel h4::first-letter { color:#9fdcc9; font-size:24px; }
+.t-verd .m-round { color:#8fb3aa; font-style:italic; }
+.t-verd .m-row { background:rgba(0,0,0,.18); border:1px solid #23403b; border-radius:10px; }
+.t-verd .m-row.turn { border-color:#ff8a3d; box-shadow:0 0 14px rgba(255,138,61,.3); }
+.t-verd .m-ini { font-family:"Uncial Antiqua", serif; font-size:18px; color:#d9b46a; }
+.t-verd .m-bar { background:#0b1514; border-radius:999px; border:1px solid #23403b; }
+.t-verd .m-bar i { background:linear-gradient(90deg, #8a2a1c, #ff8a3d); border-radius:999px; }
+.t-verd .party .m-bar i { background:linear-gradient(90deg, #2c7a6a, #9fdcc9); }
+.t-verd .m-chip { border:1px solid #ff8a3d; color:#ffb487; border-radius:999px; }
+.t-verd .m-btn { border:1px solid #4f9a88; background:transparent; color:#e6e0cc; border-radius:14px 14px 4px 4px; font-family:"Uncial Antiqua", serif; font-size:13px; }
+.t-verd .m-btn.primary { background:linear-gradient(#e2c27e, #b48a3c); color:#13201e; border-color:#d9b46a; }
+.t-verd .m-btn.danger { color:#ff9c80; border-color:#8a2a1c; }
+.t-verd .sb-name { font-family:"Uncial Antiqua", serif; font-size:26px; color:#9fdcc9; }
+.t-verd .m-abil b { color:#d9b46a; font-family:"Uncial Antiqua", serif; }
+.t-verd .vine path { stroke:#4f9a88; }
+</style>
+
+<div class="wrap">
+  <header class="intro">
+    <h1>DungeonDesktop style blends</h1>
+    <p>Round two: four blends of Gilded Nouveau, Ember Keep and Illuminated Grimoire. Each mock is the Combat mode with the Initiative tracker, a Stat Block and a strip of the Map, so you can see how panels, tokens, walls and Areas look together.</p>
+    <p>The party's HP uses the cool colour and monsters' HP the warm one, so you can tell sides apart without reading names.</p>
+    <nav class="jump" aria-label="Blends">
+      <a href="#reliquary">Brass Reliquary</a><a href="#codex">Gilded Codex</a><a href="#night">Night Grimoire</a><a href="#verdigris">Verdigris Sanctum</a>
+    </nav>
+  </header>
+  <div id="options"></div>
+  <section class="verdict">
+    <h2>My recommendation</h2>
+    <p>Build <strong>Gilded Codex and Night Grimoire as one design system</strong>: Codex is the day theme, Night Grimoire the night theme. They share the type (blackletter headings, old-style serif text), the red-and-gold rubrication and the gold-framed panels, so switching themes keeps the app recognisable. Grimoire supplies the book, Nouveau the vines and rounded controls, Ember the torchlight on the active turn.</p>
+    <p>If you'd rather have one dark look only, <strong>Brass Reliquary</strong> is the strongest single theme.</p>
+  </section>
+</div>
+
+<script>
+const OPTIONS = [
+  { id:"reliquary", cls:"t-rel", name:"Brass Reliquary", mix:"Gilded Nouveau × Ember Keep", vine:true,
+    pitch:"A jade-and-brass shrine lit by braziers. Nouveau's arched panels and pill controls, Ember's dark depth and the fire glow on whoever's turn it is.",
+    refs:["Art Nouveau metro entrances and brass lamp fittings","Darkest Dungeon's torchlight","Verdigris-stained temple bronze"],
+    colors:["#0c1412","#18231f","#c8a165","#ff8a3d","#e04b3c","#7fb59a","#ebe0c8"], type:"Federant headings, Alegreya text" },
+  { id:"codex", cls:"t-codex", name:"Gilded Codex", mix:"Illuminated Grimoire × Gilded Nouveau", vine:true,
+    pitch:"A daylight manuscript with an Art Nouveau binding: vellum, rubricated blackletter headings, gilded arched frames and jade for the party.",
+    refs:["Illuminated manuscripts (rubrication, coloured initials)","William Morris and Kelmscott Press borders","Mucha's arched poster frames"],
+    colors:["#f1e5c8","#2b1d12","#8e1b1b","#b48a3c","#2f6b5e"], type:"Grenze Gotisch headings, Cormorant Garamond text" },
+  { id:"night", cls:"t-night", name:"Night Grimoire", mix:"Illuminated Grimoire × Ember Keep", vine:false,
+    pitch:"The same tome read by candlelight: oxblood leather, gold tooling, fleurons on the panel corners and an ember glow on the active turn.",
+    refs:["Gold-tooled leather bindings","Candlelit scriptorium","Diablo-style blood-red HP"],
+    colors:["#1a0f0e","#241512","#d4a94f","#c2412f","#ff7b3a","#9db0d8","#ead9b8"], type:"Grenze Gotisch headings, IM Fell English text" },
+  { id:"verdigris", cls:"t-verd", name:"Verdigris Sanctum", mix:"All three", vine:true,
+    pitch:"An old copper-roofed chapel: verdigris greens, gold trim, uncial lettering in place of blackletter, and an ember glow for danger and turns.",
+    refs:["Insular uncial script (Book of Kells lettering)","Aged copper and bronze patina","Art Nouveau stained glass"],
+    colors:["#13201e","#1a2d2a","#4f9a88","#9fdcc9","#d9b46a","#ff8a3d"], type:"Uncial Antiqua headings, Alegreya text" },
+];
+
+const COMBATANTS = [
+  { ini:18, name:"Ilse Marrow", sub:"Rogue 5", hp:31, max:38, party:true },
+  { ini:15, name:"Ghoul A", sub:"Undead, CR 1", hp:14, max:22, turn:true },
+  { ini:12, name:"Brother Tamsin", sub:"Cleric 5", hp:0, max:27, party:true, chip:"Dying ●●○" },
+  { ini:9, name:"Ghoul B", sub:"Undead, CR 1", hp:6, max:22, chip:"Prone" },
+];
+
+const VINE = `<svg class="vine" viewBox="0 0 200 12" preserveAspectRatio="none" aria-hidden="true"><path d="M0 6 C 25 -2, 45 14, 70 6 S 95 0, 100 6 C 105 12, 130 -2, 150 6 S 185 12, 200 6" fill="none" stroke-width="1"/><circle cx="100" cy="6" r="2.5" fill="currentColor" opacity=".6"/></svg>`;
+
+function mapSvg() {
+  let grid = "";
+  for (let x = 0; x <= 640; x += 20) grid += `<line class="grid" x1="${x}" y1="0" x2="${x}" y2="170"/>`;
+  for (let y = 0; y <= 170; y += 20) grid += `<line class="grid" x1="0" y1="${y}" x2="640" y2="${y}"/>`;
+  return `<svg class="mapsvg" viewBox="0 0 640 170" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Map: the Chapter House with two ghouls and the party">
+    <rect width="640" height="170" fill="var(--map-bg)"/>${grid}
+    <path class="area" d="M60 30 H300 V140 H60 Z"/>
+    <path class="area" d="M360 40 H560 V120 H360 Z"/>
+    <path class="wall" d="M60 30 H300 V70 M300 100 V140 H60 Z"/>
+    <line class="door" x1="300" y1="70" x2="300" y2="100"/>
+    <path class="wall" d="M360 40 H560 V120 H360 V95 M360 65 V40"/>
+    <line class="door" x1="360" y1="65" x2="360" y2="95"/>
+    <path class="route" d="M300 85 H360"/>
+    <text class="lbl" x="70" y="48">Chapter House</text>
+    <text class="lbl" x="370" y="58">Ossuary</text>
+    <circle class="tok-p" cx="150" cy="90" r="9"/><text class="tok-t" x="150" y="93.5">IM</text>
+    <circle class="tok-p" cx="130" cy="110" r="9"/><text class="tok-t" x="130" y="113.5">BT</text>
+    <circle class="tok-f" cx="190" cy="90" r="9"/><text class="tok-t" x="190" y="93.5">A</text>
+    <circle class="turnring" cx="190" cy="90" r="13"/>
+    <circle class="tok-f" cx="230" cy="110" r="9"/><text class="tok-t" x="230" y="113.5">B</text>
+  </svg>`;
+}
+
+function mock(o) {
+  const rows = COMBATANTS.map(c => `
+    <li class="m-row${c.turn ? " turn" : ""}${c.party ? " party" : ""}">
+      <span class="m-ini">${c.ini}</span>
+      <span class="m-name"><span>${c.name}${c.chip ? `<span class="m-chip">${c.chip}</span>` : ""}</span><span class="m-sub">${c.sub}</span></span>
+      <span class="m-hp"><span>${c.hp} / ${c.max}</span><span class="m-bar"><i style="width:${c.hp / c.max * 100}%"></i></span></span>
+    </li>`).join("");
+  return `
+  <div class="mock ${o.cls}">
+    <div class="m-top"><span class="m-camp">The Sunken Abbey</span>
+      <span class="m-nav"><span>Dashboard</span><span class="on">Combat</span><span>Explore</span><span>Roleplay</span><span>Prep</span><span>Party</span></span></div>
+    <div class="m-grid">
+      <section class="m-panel m-init"><h4>Initiative</h4><span class="m-round">Round 3</span>
+        <ol class="m-list">${rows}</ol>
+        <div class="m-actions"><span class="m-btn primary">Next turn</span><span class="m-btn">Damage</span><span class="m-btn">Heal</span><span class="m-btn danger">End encounter</span></div>
+      </section>
+      <section class="m-panel m-stat"><h4>Stat Block</h4>
+        <p class="sb-name">Ghoul</p><p class="sb-type">Medium Undead, Chaotic Evil</p>
+        <p class="sb-line"><b>AC</b> 12 &nbsp; <b>HP</b> 22 (5d8) &nbsp; <b>Speed</b> 30 ft.</p>
+        ${o.vine ? VINE : ""}
+        <div class="m-abil"><div><b>Str</b>13</div><div><b>Dex</b>15</div><div><b>Con</b>10</div><div><b>Int</b>7</div><div><b>Wis</b>10</div><div><b>Cha</b>6</div></div>
+        <p class="sb-act"><b><i>Claw.</i></b> Melee Attack Roll: +4, reach 5 ft. Hit: 6 (1d6 + 2) Slashing damage, and the target is Paralyzed until the end of its next turn unless it's an Undead.</p>
+      </section>
+      <section class="m-panel m-map"><h4>Map</h4>${mapSvg()}</section>
+    </div>
+  </div>`;
+}
+
+document.getElementById("options").outerHTML = OPTIONS.map(o => `
+  <section class="opt" id="${o.id}">
+    <div class="about">
+      <h2>${o.name}</h2>
+      <p class="mix">${o.mix}</p>
+      <p class="pitch">${o.pitch}</p>
+      <h3>References</h3><ul>${o.refs.map(r => `<li>${r}</li>`).join("")}</ul>
+      <h3>Palette</h3><div class="swatches">${o.colors.map(c => `<span class="sw" style="background:${c}" title="${c}"></span>`).join("")}</div>
+      <h3>Type</h3><p style="margin:0">${o.type}</p>
+    </div>
+    <div class="mock-scroll">${mock(o)}</div>
+  </section>`).join("");
+</script>

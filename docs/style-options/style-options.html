@@ -1,0 +1,316 @@
+<title>DungeonDesktop Style Directions</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400;0,700;1,400&family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Courier+Prime:wght@400;700&family=Federant&family=Grenze+Gotisch:wght@500;700&family=IM+Fell+English:ital@0;1&family=Inter:wght@400;600&family=Jost:wght@400;600;800&family=Marcellus+SC&family=Pirata+One&family=Special+Elite&family=VT323&display=swap">
+<style>
+/* Board: a quiet catalogue. Each direction gets a text column and a live mock of the Combat mode. */
+:root {
+  --bg:#f3f2ee; --fg:#1d1c22; --muted:#626070; --line:#d6d3cb; --card:#fbfaf7; --accent:#5b3fc4;
+  --sans:"Inter", system-ui, sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#15141a; --fg:#ebe9f2; --muted:#9b98ab; --line:#2d2b36; --card:#1c1b23; --accent:#a48bfa; color-scheme:dark; } }
+:root[data-theme="dark"] { --bg:#15141a; --fg:#ebe9f2; --muted:#9b98ab; --line:#2d2b36; --card:#1c1b23; --accent:#a48bfa; color-scheme:dark; }
+body { background:var(--bg); color:var(--fg); font:15px/1.55 var(--sans); }
+.wrap { max-width:1240px; margin:0 auto; padding-block:40px 80px; padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); display:flex; flex-direction:column; gap:56px; }
+h1 { font-size:32px; line-height:1.15; margin:0 0 10px; text-wrap:balance; }
+.intro p { max-width:68ch; margin:0 0 8px; color:var(--muted); }
+.jump { display:flex; flex-wrap:wrap; gap:8px; margin-top:14px; }
+.jump a { color:var(--fg); text-decoration:none; border:1px solid var(--line); border-radius:999px; padding:4px 12px; font-size:13px; background:var(--card); }
+.jump a:hover, .jump a:focus-visible { border-color:var(--accent); outline:none; }
+.opt { display:grid; grid-template-columns:minmax(0, 330px) minmax(0, 1fr); gap:28px; align-items:start; scroll-margin-top:20px; }
+.opt + .opt { border-top:1px solid var(--line); padding-top:48px; }
+.about h2 { font-size:24px; margin:0 0 4px; text-wrap:balance; }
+.about .pitch { margin:0 0 14px; }
+.about h3 { font-size:13px; margin:16px 0 6px; color:var(--muted); font-weight:600; }
+.about ul { margin:0; padding-left:18px; }
+.about li { margin-bottom:3px; }
+.swatches { display:flex; gap:6px; flex-wrap:wrap; }
+.sw { width:34px; height:34px; border-radius:6px; border:1px solid var(--line); }
+.fit { display:grid; grid-template-columns:auto 1fr; gap:4px 10px; font-size:14px; margin:0; }
+.fit dt { color:var(--muted); } .fit dd { margin:0; }
+.mock-scroll { overflow-x:auto; border-radius:10px; }
+.verdict { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:20px 22px; max-width:80ch; }
+.verdict h2 { margin:0 0 8px; font-size:20px; }
+.verdict p { margin:0 0 8px; }
+@media (max-width: 860px) { .opt { grid-template-columns:minmax(0,1fr); } }
+
+/* ---------- Shared mock skeleton ---------- */
+.mock { min-width:620px; font-size:14px; line-height:1.35; }
+.mock * { box-sizing:border-box; }
+.m-top { display:flex; align-items:center; gap:14px; padding:10px 14px; }
+.m-camp { font-weight:700; white-space:nowrap; }
+.m-nav { display:flex; gap:4px; margin-left:auto; flex-wrap:wrap; }
+.m-nav span { padding:4px 10px; }
+.m-grid { display:grid; grid-template-columns:3fr 2fr; gap:12px; padding:12px; }
+.m-panel { padding:12px 14px; min-width:0; position:relative; }
+.m-panel h4 { margin:0 0 10px; font-weight:400; }
+.m-round { float:right; font-size:13px; }
+.m-list { list-style:none; margin:0 0 12px; padding:0; display:flex; flex-direction:column; gap:6px; }
+.m-row { display:grid; grid-template-columns:34px 1fr 120px; gap:10px; align-items:center; padding:6px 8px; }
+.m-ini { text-align:center; font-variant-numeric:tabular-nums; }
+.m-name { display:flex; flex-direction:column; gap:2px; min-width:0; }
+.m-sub { font-size:12px; opacity:.75; }
+.m-hp { display:flex; flex-direction:column; gap:3px; font-variant-numeric:tabular-nums; font-size:12px; text-align:right; }
+.m-bar { height:8px; position:relative; overflow:hidden; }
+.m-bar i { position:absolute; inset:0 auto 0 0; display:block; }
+.m-chip { display:inline-block; font-size:11px; padding:0 6px; margin-left:6px; }
+.m-actions { display:flex; gap:6px; flex-wrap:wrap; }
+.m-btn { padding:6px 12px; cursor:default; }
+.m-stat .sb-name { margin:0; }
+.m-stat .sb-type { margin:0 0 8px; font-style:italic; font-size:13px; }
+.m-stat .sb-line { margin:0 0 2px; font-size:13px; }
+.m-abil { display:grid; grid-template-columns:repeat(6, 1fr); text-align:center; margin:10px 0; font-size:12px; }
+.m-abil b { display:block; }
+.m-stat .sb-act { font-size:13px; margin:8px 0 0; }
+
+/* ---------- 1. Illuminated Grimoire ---------- */
+.t-grim { background:#efe2c2 radial-gradient(circle at 85% 10%, rgba(140,95,30,.18), transparent 40%) ; color:#2b1d12; font-family:"IM Fell English", Georgia, serif; border:1px solid #c9b48a; }
+.t-grim .m-top { border-bottom:3px double #9b1c1c; }
+.t-grim .m-camp { font-family:"Grenze Gotisch", serif; font-size:24px; color:#9b1c1c; font-weight:500; }
+.t-grim .m-nav span { font-variant:small-caps; letter-spacing:.04em; }
+.t-grim .m-nav .on { color:#9b1c1c; border-bottom:2px solid #b8892d; }
+.t-grim .m-panel { border:1px solid #b8892d; outline:1px solid #b8892d; outline-offset:3px; background:rgba(255,250,235,.45); }
+.t-grim .m-panel h4 { font-family:"Grenze Gotisch", serif; font-size:22px; color:#9b1c1c; }
+.t-grim .m-row { border-bottom:1px dotted #a58a5c; }
+.t-grim .m-row.turn { background:linear-gradient(90deg, rgba(184,137,45,.22), transparent); }
+.t-grim .m-row.turn .m-ini::before { content:"☞ "; color:#9b1c1c; }
+.t-grim .m-ini { font-family:"Grenze Gotisch", serif; font-size:20px; color:#23408e; }
+.t-grim .m-bar { background:repeating-linear-gradient(45deg, #d8c89f 0 2px, #efe2c2 2px 5px); border:1px solid #6b5333; }
+.t-grim .m-bar i { background:#9b1c1c; }
+.t-grim .m-chip { border:1px solid #23408e; color:#23408e; font-variant:small-caps; }
+.t-grim .m-btn { border:1px solid #6b5333; background:transparent; font-variant:small-caps; font-family:inherit; font-size:15px; }
+.t-grim .m-btn.primary { background:#9b1c1c; color:#f6ead0; border-color:#5e0f0f; border-radius:20px 4px 20px 4px; }
+.t-grim .sb-name { font-family:"Grenze Gotisch", serif; font-size:28px; color:#9b1c1c; font-weight:500; }
+.t-grim .sb-name::first-letter { font-size:42px; color:#23408e; }
+.t-grim .m-abil { border-block:1px solid #9b1c1c; padding:4px 0; }
+.t-grim .m-abil b { color:#9b1c1c; font-variant:small-caps; }
+
+/* ---------- 2. Photocopy Doom (zine) ---------- */
+.t-zine { background:#ffe600; color:#000; font-family:"Special Elite", "Courier New", monospace; border:3px solid #000; }
+.t-zine .m-top { background:#000; color:#ffe600; }
+.t-zine .m-camp { font-family:"Pirata One", serif; font-size:30px; transform:rotate(-2deg); }
+.t-zine .m-nav .on { background:#ff2e88; color:#000; transform:rotate(2deg); }
+.t-zine .m-panel { background:#fff; border:3px solid #000; box-shadow:7px 7px 0 #000; }
+.t-zine .m-init { transform:rotate(-.6deg); }
+.t-zine .m-stat { transform:rotate(.8deg); background:#000; color:#ffe600; box-shadow:7px 7px 0 #ff2e88; }
+.t-zine .m-panel h4 { font-family:"Pirata One", serif; font-size:34px; line-height:.9; display:inline-block; background:#ff2e88; color:#000; padding:2px 10px; transform:rotate(-3deg); margin-left:-22px; }
+.t-zine .m-stat h4 { background:#ffe600; }
+.t-zine .m-row { border:2px solid #000; }
+.t-zine .m-row.turn { background:#000; color:#ffe600; }
+.t-zine .m-ini { font-family:"Pirata One", serif; font-size:26px; }
+.t-zine .m-bar { border:2px solid currentColor; height:12px; background:#fff; }
+.t-zine .m-bar i { background:repeating-linear-gradient(-45deg, #ff2e88 0 4px, #000 4px 7px); }
+.t-zine .m-chip { background:#ff2e88; color:#000; }
+.t-zine .m-btn { border:3px solid #000; background:#fff; font-family:inherit; font-size:14px; }
+.t-zine .m-btn.primary { background:#000; color:#ffe600; transform:rotate(-2deg); }
+.t-zine .sb-name { font-family:"Pirata One", serif; font-size:46px; line-height:.9; }
+.t-zine .m-abil { border:2px dashed #ffe600; padding:4px 0; }
+
+/* ---------- 3. Blue-line Module ---------- */
+.t-blue { background:#f6f8f7; background-image:linear-gradient(#cfe0ee 1px, transparent 1px), linear-gradient(90deg, #cfe0ee 1px, transparent 1px); background-size:16px 16px; color:#1f4f96; font-family:"Courier Prime", monospace; border:2px solid #1f4f96; }
+.t-blue .m-top { background:#1f4f96; color:#f6f8f7; font-family:"Jost", sans-serif; }
+.t-blue .m-camp { font-weight:800; font-size:20px; letter-spacing:.02em; }
+.t-blue .m-nav span { border:1px solid transparent; }
+.t-blue .m-nav .on { border-color:#f6f8f7; background:#f6f8f7; color:#1f4f96; font-weight:600; }
+.t-blue .m-panel { background:#fff; border:2px solid #1f4f96; }
+.t-blue .m-panel h4 { font-family:"Jost", sans-serif; font-weight:800; font-size:18px; display:flex; gap:8px; align-items:center; }
+.t-blue .m-panel h4 .key { display:inline-grid; place-items:center; width:26px; height:26px; border:2px solid #1f4f96; font-size:14px; }
+.t-blue .m-row { border-bottom:1px solid #b9cde3; }
+.t-blue .m-row.turn { outline:2px solid #c0392b; outline-offset:-1px; }
+.t-blue .m-ini { font-family:"Jost", sans-serif; font-weight:800; font-size:18px; }
+.t-blue .pips { display:flex; flex-wrap:wrap; gap:2px; justify-content:flex-end; }
+.t-blue .pips u { width:7px; height:7px; border:1px solid #1f4f96; text-decoration:none; }
+.t-blue .pips u.f { background:#1f4f96; }
+.t-blue .m-chip { border:1px solid #c0392b; color:#c0392b; }
+.t-blue .m-btn { border:2px solid #1f4f96; background:#fff; color:#1f4f96; font-family:"Jost", sans-serif; font-weight:600; }
+.t-blue .m-btn.primary { background:#1f4f96; color:#fff; }
+.t-blue .m-btn.danger { color:#c0392b; border-color:#c0392b; }
+.t-blue .sb-name { font-family:"Jost", sans-serif; font-weight:800; font-size:24px; }
+.t-blue .m-abil { border:2px solid #1f4f96; }
+.t-blue .m-abil > div + div { border-left:1px solid #b9cde3; }
+
+/* ---------- 4. Ember Keep ---------- */
+.t-ember { background:#120e0b radial-gradient(ellipse at 50% -20%, rgba(226,102,43,.22), transparent 60%); color:#e8dcc4; font-family:"Alegreya", Georgia, serif; border:1px solid #3a2c1f; }
+.t-ember .m-top { background:linear-gradient(#2a2017, #18120d); border-bottom:1px solid #c9a24a; }
+.t-ember .m-camp { font-family:"Marcellus SC", serif; font-size:20px; color:#c9a24a; text-shadow:0 0 12px rgba(226,102,43,.45); }
+.t-ember .m-nav span { font-family:"Marcellus SC", serif; color:#a08f72; }
+.t-ember .m-nav .on { color:#f3d58a; text-shadow:0 0 10px rgba(226,102,43,.7); border-bottom:1px solid #c9a24a; }
+.t-ember .m-panel { background:linear-gradient(#211a14, #17120e); border:1px solid #5a4630; box-shadow:inset 0 0 0 1px #0b0806, inset 0 0 30px rgba(0,0,0,.6); }
+.t-ember .m-panel::before, .t-ember .m-panel::after { content:""; position:absolute; width:14px; height:14px; border:2px solid #c9a24a; }
+.t-ember .m-panel::before { top:-1px; left:-1px; border-right:0; border-bottom:0; }
+.t-ember .m-panel::after { bottom:-1px; right:-1px; border-left:0; border-top:0; }
+.t-ember .m-panel h4 { font-family:"Marcellus SC", serif; font-size:18px; color:#c9a24a; text-align:center; border-bottom:1px solid #3a2c1f; padding-bottom:6px; }
+.t-ember .m-row { background:rgba(0,0,0,.25); border:1px solid #2e2419; }
+.t-ember .m-row.turn { border-color:#e2662b; box-shadow:0 0 14px rgba(226,102,43,.35); }
+.t-ember .m-ini { width:30px; height:30px; border-radius:50%; display:grid; place-items:center; border:1px solid #c9a24a; color:#f3d58a; font-family:"Marcellus SC", serif; background:radial-gradient(#3a2a1b, #120e0b); }
+.t-ember .m-bar { height:9px; background:#0b0806; border:1px solid #3a2c1f; }
+.t-ember .m-bar i { background:linear-gradient(#e04b3c, #8f1720); box-shadow:0 0 8px rgba(224,75,60,.6); }
+.t-ember .m-chip { border:1px solid #6b5a9c; color:#b9a8f0; }
+.t-ember .m-btn { background:linear-gradient(#2c2219, #1a140f); border:1px solid #5a4630; color:#e8dcc4; font-family:"Marcellus SC", serif; }
+.t-ember .m-btn.primary { border-color:#c9a24a; color:#f3d58a; box-shadow:0 0 10px rgba(201,162,74,.3); }
+.t-ember .m-btn.danger { color:#e04b3c; }
+.t-ember .sb-name { font-family:"Marcellus SC", serif; font-size:26px; color:#f3d58a; }
+.t-ember .m-abil { border-block:1px solid #5a4630; padding:4px 0; }
+.t-ember .m-abil b { color:#c9a24a; font-family:"Marcellus SC", serif; font-weight:400; }
+
+/* ---------- 5. Phosphor (CRT roguelike) ---------- */
+.t-crt { background:#0d0a04; color:#ffb000; font-family:"VT323", monospace; font-size:19px; line-height:1.15; border:1px solid #3d2a00; position:relative; text-shadow:0 0 6px rgba(255,176,0,.55); }
+.t-crt::after { content:""; position:absolute; inset:0; pointer-events:none; background:repeating-linear-gradient(transparent 0 2px, rgba(0,0,0,.28) 2px 3px); }
+.t-crt .m-top { border-bottom:1px dashed #7a5600; }
+.t-crt .m-camp { font-size:24px; }
+.t-crt .m-camp::before { content:"> "; color:#7a5600; }
+.t-crt .m-nav .on { background:#ffb000; color:#0d0a04; text-shadow:none; }
+.t-crt .m-nav span:not(.on) { color:#a87400; }
+.t-crt .m-panel { border:3px double #ffb000; }
+.t-crt .m-panel h4 { font-size:22px; position:absolute; top:-14px; left:12px; background:#0d0a04; padding:0 6px; }
+.t-crt .m-panel h4::before { content:"[ "; } .t-crt .m-panel h4::after { content:" ]"; }
+.t-crt .m-list { margin-top:6px; gap:0; }
+.t-crt .m-row { padding:3px 6px; grid-template-columns:34px 1fr 150px; }
+.t-crt .m-row.turn { background:#ffb000; color:#0d0a04; text-shadow:none; }
+.t-crt .m-sub { font-size:17px; opacity:.7; }
+.t-crt .m-hp { font-size:18px; }
+.t-crt .glyph { font-size:22px; }
+.t-crt .m-chip { font-size:17px; border:1px solid currentColor; }
+.t-crt .m-btn { background:transparent; border:1px solid #ffb000; color:#ffb000; font-family:inherit; font-size:19px; text-shadow:inherit; }
+.t-crt .m-btn.primary { background:#ffb000; color:#0d0a04; text-shadow:none; }
+.t-crt .m-stat .sb-line, .t-crt .m-stat .sb-act, .t-crt .m-stat .sb-type, .t-crt .m-abil { font-size:18px; }
+.t-crt .sb-name { font-size:30px; }
+.t-crt .m-abil { border-block:1px dashed #7a5600; }
+
+/* ---------- 6. Gilded Nouveau ---------- */
+.t-nouv { background:#0f2a26 radial-gradient(ellipse at 20% 0%, rgba(200,161,101,.14), transparent 55%); color:#efe6d2; font-family:"Cormorant Garamond", Georgia, serif; font-size:16px; border:1px solid #2c4a43; }
+.t-nouv .m-top { border-bottom:1px solid #c8a165; box-shadow:0 3px 0 -2px #c8a165; }
+.t-nouv .m-camp { font-family:"Federant", serif; font-size:24px; color:#e2c48f; font-weight:400; }
+.t-nouv .m-nav span { font-family:"Federant", serif; color:#a9b9a8; }
+.t-nouv .m-nav .on { color:#0f2a26; background:#c8a165; border-radius:999px; }
+.t-nouv .m-panel { border:1px solid #c8a165; border-radius:110px 110px 6px 6px / 40px 40px 6px 6px; padding-top:26px; background:rgba(9,30,27,.55); box-shadow:inset 0 0 0 4px #0f2a26, inset 0 0 0 5px rgba(200,161,101,.45); }
+.t-nouv .m-panel h4 { font-family:"Federant", serif; font-size:22px; text-align:center; color:#e2c48f; }
+.t-nouv .m-row { border-bottom:1px solid rgba(200,161,101,.25); }
+.t-nouv .m-row.turn { background:rgba(200,161,101,.13); border-radius:999px; }
+.t-nouv .m-ini { font-family:"Federant", serif; font-size:20px; color:#e2c48f; }
+.t-nouv .m-bar { height:6px; background:#163a35; border-radius:999px; }
+.t-nouv .m-bar i { background:linear-gradient(90deg, #7fb59a, #c8a165); border-radius:999px; }
+.t-nouv .m-chip { border:1px solid #c98a8a; color:#e8b4b4; border-radius:999px; font-style:italic; }
+.t-nouv .m-btn { border:1px solid #c8a165; background:transparent; color:#efe6d2; border-radius:999px; font-family:"Federant", serif; }
+.t-nouv .m-btn.primary { background:#c8a165; color:#0f2a26; }
+.t-nouv .m-btn.danger { border-color:#c98a8a; color:#e8b4b4; }
+.t-nouv .sb-name { font-family:"Federant", serif; font-size:28px; color:#e2c48f; text-align:center; font-weight:400; }
+.t-nouv .m-stat .sb-type { text-align:center; }
+.t-nouv .m-abil b { color:#e2c48f; font-family:"Federant", serif; font-weight:400; }
+.t-nouv .vine { display:block; width:100%; height:14px; margin:6px 0; }
+</style>
+
+<div class="wrap">
+  <header class="intro">
+    <h1>DungeonDesktop style directions</h1>
+    <p>Six directions for a full visual overhaul. Each mock shows the same Combat mode screen: the Initiative tracker mid-fight and a Ghoul's Stat Block. Every font here is on Google Fonts, so any of them can ship offline in the app.</p>
+    <p>You can mix them: take one direction's look and borrow a single idea from another, like the Blue-line HP pips.</p>
+    <nav class="jump" aria-label="Directions">
+      <a href="#grimoire">Illuminated Grimoire</a><a href="#zine">Photocopy Doom</a><a href="#blue">Blue-line Module</a><a href="#ember">Ember Keep</a><a href="#crt">Phosphor Terminal</a><a href="#nouveau">Gilded Nouveau</a>
+    </nav>
+  </header>
+  <div id="options"></div>
+  <section class="verdict">
+    <h2>My recommendation</h2>
+    <p><strong>Blue-line Module</strong> is the one that fits the app best. DungeonDesktop is built around the Map, and graph paper with blue ink makes the Map and the panels feel like one object. It also stays readable at the table, and HP drawn as boxes is a real old-school idea, not decoration.</p>
+    <p>If you want the app dark for night sessions, take <strong>Ember Keep</strong>. It's the most atmospheric option that still works for long fights. Photocopy Doom and Phosphor Terminal are the boldest, but they are harder to read over a four-hour session.</p>
+  </section>
+</div>
+
+<script>
+const OPTIONS = [
+  { id:"grimoire", cls:"t-grim", hp:"bar", name:"Illuminated Grimoire",
+    pitch:"The app as a monk's campaign ledger: vellum, rubricated headings in blackletter, gold-leaf frames and lapis blue initials.",
+    refs:["Medieval illuminated manuscripts (Book of Kells, Luttrell Psalter marginalia)","1979 Dungeon Masters Guide page layout","Rubrication: red ink for headings and the active turn"],
+    colors:["#efe2c2","#2b1d12","#9b1c1c","#b8892d","#23408e"], type:"Grenze Gotisch for headings, IM Fell English for text",
+    good:"Unmistakable, warm, feels like a tome", risk:"Blackletter is slow to read; keep it to headings only. Light theme only." },
+  { id:"zine", cls:"t-zine", hp:"bar", name:"Photocopy Doom",
+    pitch:"A punk OSR zine: xerox yellow, hot pink, hard black shadows, tilted panels and taped-on titles.",
+    refs:["Mörk Borg and Cy_Borg layouts","1980s xeroxed punk flyers","Hand-cut ransom-note headings"],
+    colors:["#ffe600","#000000","#ff2e88","#ffffff"], type:"Pirata One for headings, Special Elite typewriter for text",
+    good:"The loudest, most memorable option", risk:"Tilts and stripes tire the eye in long fights; hard to keep subtle states (focus, disabled) readable." },
+  { id:"blue", cls:"t-blue", hp:"pips", name:"Blue-line Module",
+    pitch:"A 1980s adventure module and its blue-ink dungeon map: graph paper, one blue ink, red pencil for what needs attention, panels keyed like map rooms.",
+    refs:["Classic blue-ink module maps (late-70s and early-80s dungeon modules)","Drafting and engineering graph paper","Old character sheets with HP checkboxes"],
+    colors:["#f6f8f7","#1f4f96","#cfe0ee","#c0392b","#ffffff"], type:"Jost (geometric, Futura-like) for headings, Courier Prime for text",
+    good:"Ties panels to the Map, very readable, one-ink palette is easy to keep consistent", risk:"Light by default; a dark 'blueprint' variant needs its own pass." },
+  { id:"ember", cls:"t-ember", hp:"bar", name:"Ember Keep",
+    pitch:"Dark fantasy game UI: carved stone panels, gold corner brackets, torchlight glow on the active turn and blood-red HP bars.",
+    refs:["Darkest Dungeon","Diablo IV and Baldur's Gate 3 menus","Torch-lit stone, worked brass fittings"],
+    colors:["#120e0b","#211a14","#c9a24a","#e2662b","#e04b3c","#e8dcc4"], type:"Marcellus SC for headings, Alegreya for text",
+    good:"Atmospheric and comfortable in a dark room; closest to the current dark app, so the cheapest move", risk:"Closest to familiar game UI, so less distinctive; glow effects need restraint." },
+  { id:"crt", cls:"t-crt", hp:"ascii", name:"Phosphor Terminal",
+    pitch:"An amber CRT running a roguelike: scanlines, box-drawn panels, @ for heroes, letters for monsters, HP as [#####-----].",
+    refs:["Caves of Qud, Brogue, NetHack","Amber phosphor monitors","Box-drawing characters and ASCII maps"],
+    colors:["#0d0a04","#ffb000","#7a5600","#3d2a00"], type:"VT323 for everything",
+    good:"Very distinctive and cheap to build; the ASCII Map could look amazing", risk:"One color makes states hard to tell apart; long stat blocks in a pixel font are tiring." },
+  { id:"nouveau", cls:"t-nouv", hp:"bar", name:"Gilded Nouveau",
+    pitch:"An elven library in the Art Nouveau manner: deep jade, brass lines, arched panel tops, rounded controls and vine dividers.",
+    refs:["Alphonse Mucha posters and Art Nouveau metro entrances","Hector Guimard ironwork","Elven and fey settings"],
+    colors:["#0f2a26","#c8a165","#efe6d2","#7fb59a","#c98a8a"], type:"Federant for headings, Cormorant Garamond for text",
+    good:"Elegant and rare in TTRPG tools; calm enough for long sessions", risk:"Arched panels waste corner space in tight dashboard grids." },
+];
+
+const COMBATANTS = [
+  { ini:18, name:"Ilse Marrow", sub:"Rogue 5", hp:31, max:38, party:true },
+  { ini:15, name:"Ghoul A", sub:"Undead, CR 1", hp:14, max:22, turn:true },
+  { ini:12, name:"Brother Tamsin", sub:"Cleric 5", hp:0, max:27, party:true, chip:"Dying ●●○" },
+  { ini:9, name:"Ghoul B", sub:"Undead, CR 1", hp:6, max:22, chip:"Prone" },
+];
+
+function hpView(kind, c) {
+  if (kind === "ascii") {
+    const n = Math.round(c.hp / c.max * 10);
+    return `<span>[${"#".repeat(n)}${"-".repeat(10 - n)}] ${c.hp}/${c.max}</span>`;
+  }
+  if (kind === "pips") {
+    const n = Math.round(c.hp / c.max * 16);
+    return `<span>${c.hp} / ${c.max} HP</span><span class="pips">${Array.from({length:16}, (_, i) => `<u class="${i < n ? "f" : ""}"></u>`).join("")}</span>`;
+  }
+  return `<span>${c.hp} / ${c.max}</span><span class="m-bar"><i style="width:${c.hp / c.max * 100}%"></i></span>`;
+}
+
+function mock(o) {
+  const crt = o.cls === "t-crt", blue = o.cls === "t-blue", nouv = o.cls === "t-nouv";
+  const title = (key, text) => blue ? `<h4><span class="key">${key}</span>${text}</h4>` : `<h4>${text}</h4>`;
+  const vine = nouv ? `<svg class="vine" viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true"><path d="M0 7 C 30 -3, 50 17, 80 7 S 120 -3, 100 7 M100 7 C 130 -3, 150 17, 200 7" fill="none" stroke="#c8a165" stroke-width="1"/></svg>` : "";
+  const rows = COMBATANTS.map(c => `
+    <li class="m-row${c.turn ? " turn" : ""}">
+      <span class="m-ini">${c.ini}</span>
+      <span class="m-name"><span>${crt ? `<span class="glyph">${c.party ? "@" : "g"}</span> ` : ""}${c.name}${c.chip ? `<span class="m-chip">${c.chip}</span>` : ""}</span><span class="m-sub">${c.sub}</span></span>
+      <span class="m-hp">${hpView(o.hp, c)}</span>
+    </li>`).join("");
+  return `
+  <div class="mock ${o.cls}">
+    <div class="m-top"><span class="m-camp">The Sunken Abbey</span>
+      <span class="m-nav"><span>Dashboard</span><span class="on">Combat</span><span>Explore</span><span>Roleplay</span><span>Prep</span><span>Party</span></span></div>
+    <div class="m-grid">
+      <section class="m-panel m-init">${title("1", "Initiative")}<span class="m-round">Round 3</span>
+        <ol class="m-list">${rows}</ol>
+        <div class="m-actions"><span class="m-btn primary">Next turn</span><span class="m-btn">Damage</span><span class="m-btn">Heal</span><span class="m-btn danger">End encounter</span></div>
+      </section>
+      <section class="m-panel m-stat">${title("2", "Stat Block")}
+        <p class="sb-name">Ghoul</p><p class="sb-type">Medium Undead, Chaotic Evil</p>
+        <p class="sb-line"><b>AC</b> 12 &nbsp; <b>HP</b> 22 (5d8) &nbsp; <b>Speed</b> 30 ft.</p>
+        ${vine}
+        <div class="m-abil"><div><b>Str</b>13</div><div><b>Dex</b>15</div><div><b>Con</b>10</div><div><b>Int</b>7</div><div><b>Wis</b>10</div><div><b>Cha</b>6</div></div>
+        <p class="sb-act"><b><i>Claw.</i></b> Melee Attack Roll: +4, reach 5 ft. Hit: 6 (1d6 + 2) Slashing damage, and the target is Paralyzed until the end of its next turn unless it's an Undead.</p>
+        <p class="sb-line" style="margin-top:8px"><b>CR</b> 1 (200 XP)</p>
+      </section>
+    </div>
+  </div>`;
+}
+
+document.getElementById("options").outerHTML = OPTIONS.map((o, i) => `
+  <section class="opt" id="${o.id}">
+    <div class="about">
+      <h2>${o.name}</h2>
+      <p class="pitch">${o.pitch}</p>
+      <h3>References</h3><ul>${o.refs.map(r => `<li>${r}</li>`).join("")}</ul>
+      <h3>Palette</h3><div class="swatches">${o.colors.map(c => `<span class="sw" style="background:${c}" title="${c}"></span>`).join("")}</div>
+      <h3>Type</h3><p style="margin:0">${o.type}</p>
+      <h3>Fit</h3><dl class="fit"><dt>Strength</dt><dd>${o.good}</dd><dt>Risk</dt><dd>${o.risk}</dd></dl>
+    </div>
+    <div class="mock-scroll">${mock(o)}</div>
+  </section>`).join("");
+</script>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import ThemeButton from "./ThemeButton";
 import type { Campaign } from "../storage";
 import { setLastMode } from "../storage";
 import { DASHBOARD_SHORTCUT, MODES, getMode, type ModeDefinition, type ModeId, type PanelPlacement } from "../modes/modes";
@@ -113,6 +114,7 @@ export default function Dashboard({ campaign, onExit }: { campaign: Campaign; on
           ))}
         </nav>
         <button onClick={() => setHelping(true)} aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button>
+        <ThemeButton />
       </header>
       <ModeSwitchContext.Provider value={select}>
       <main className="panel-area" id="main-content" tabIndex={-1} {...trackUnsaved}>
