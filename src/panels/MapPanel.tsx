@@ -712,7 +712,7 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
       <form className="row" aria-label="Add token" onSubmit={addToken}>
         <input aria-label="Token name" placeholder="Token name" value={name} onChange={(e) => setName(e.target.value)} />
         <input aria-label="Token colour" type="color" value={color} onChange={(e) => setColor(e.target.value)} />
-        <InkSwatches value={color} onPick={setColor} />
+        <InkSwatches value={color} label="Ink palette for the new Token" onPick={setColor} />
         <button type="submit" className="primary" disabled={!name.trim()}>Add token</button>
         {!map.partyToken && <button type="button" onClick={() => void change((m) => ({ ...m, partyToken: freeSquare(m, nearView) }))}>Add party token</button>}
         {enc && <button type="button" onClick={() => void change((m) => withCombatantTokens(m, enc.combatants, enc.spot))}>Add tokens for all combatants</button>}
@@ -728,7 +728,7 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
           {shown.map(({ t, name: label, linked }) => (
             <li key={t.id} className="row" aria-label={`Token row ${label}`}>
               <input aria-label={`Colour of ${label}`} type="color" value={t.color} onChange={(e) => void patchToken(t.id, { color: e.target.value })} />
-              <InkSwatches value={t.color} onPick={(c) => { if (c !== t.color) void patchToken(t.id, { color: c }); }} />
+              {t.id === selToken && <InkSwatches value={t.color} label={`Ink palette for ${label}`} onPick={(color) => void patchToken(t.id, { color })} />}
               {linked ? <span className="grow" aria-label={`Name of ${label}`}>{label}</span> : <input aria-label={`Name of ${label}`} className="grow" defaultValue={t.name} key={t.name}
                 onBlur={(e) => { const n = e.target.value.trim(); if (n && n !== t.name) void patchToken(t.id, { name: n }); }}
                 onKeyDown={commitOnEnter} />}

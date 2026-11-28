@@ -47,15 +47,15 @@ describe("Ink palette on the Map", () => {
     await user.click(await panel.findByRole("button", { name: "Shape 1" }));
     await user.click(await panel.findByRole("button", { name: "Make area" }));
     await waitFor(async () => expect((await stored(id)).lines[0].area?.color).toBe(INK.lapis));
-    const editor = within(await panel.findByRole("group", { name: /^Area of / }));
+    const editor = within(await panel.findByRole("group", { name: "Ink palette for the Area" }));
     expect(pressed(editor)).toEqual(["Ink: Lapis"]);
 
     await user.click(editor.getByRole("button", { name: "Ink: Jade" }));
     await waitFor(async () => expect((await stored(id)).lines[0].area?.color).toBe(INK.jade));
     await waitFor(() => expect(pressed(editor)).toEqual(["Ink: Jade"]));
-    expect(editor.getByLabelText("Area color")).toHaveValue(INK.jade);
+    expect(panel.getByLabelText("Area color")).toHaveValue(INK.jade);
 
-    setText(editor.getByLabelText("Area color"), "#00aa00");
+    setText(panel.getByLabelText("Area color"), "#00aa00");
     await waitFor(async () => expect((await stored(id)).lines[0].area?.color).toBe("#00aa00"));
     await waitFor(() => expect(pressed(editor)).toEqual([]));
   });
@@ -70,36 +70,42 @@ describe("Ink palette on the Map", () => {
     fireEvent.click(await panel.findByTestId("map-marker-surface"), { clientX: 120, clientY: 80 });
     await panel.findByRole("button", { name: "Marker Marker 1" });
     await waitFor(async () => expect((await stored(id)).markers[0].color).toBe(INK.ochre));
-    const editor = within(await panel.findByRole("group", { name: "Edit Marker Marker 1" }));
+    const editor = within(await panel.findByRole("group", { name: "Ink palette for the Marker" }));
     expect(pressed(editor)).toEqual(["Ink: Ochre"]);
     await user.click(editor.getByRole("button", { name: "Ink: Violet" }));
     await waitFor(async () => expect((await stored(id)).markers[0].color).toBe(INK.violet));
     await waitFor(() => expect(pressed(editor)).toEqual(["Ink: Violet"]));
   });
 
-  it("a free Token is slate by default, takes the ink picked in the Add token form, and a row swatch recolours it", async () => {
+  it("a free Token is umber by default, takes the ink picked in the Add token form, and a row swatch recolours it", async () => {
     const user = userEvent.setup();
     render(<App />);
     const { id, panel } = await openMap(user);
     const form = within(panel.getByRole("form", { name: "Add token" }));
-    expect(pressed(form)).toEqual(["Ink: Slate"]);
+    expect(form.getByRole("group", { name: "Ink palette for the new Token" })).toBeInTheDocument();
+    expect(pressed(form)).toEqual(["Ink: Umber"]);
     await user.type(form.getByLabelText("Token name"), "Rock");
     await user.click(form.getByRole("button", { name: /^add token$/i }));
-    await panel.findByRole("button", { name: "Token Rock" });
-    await waitFor(async () => expect((await stored(id)).tokens[0].color).toBe(INK.slate));
+    const rock = await panel.findByRole("button", { name: "Token Rock" });
+    await waitFor(async () => expect((await stored(id)).tokens[0].color).toBe(INK.umber));
 
-    await user.click(form.getByRole("button", { name: "Ink: Umber" }));
-    expect(pressed(form)).toEqual(["Ink: Umber"]);
-    expect(form.getByLabelText("Token colour")).toHaveValue(INK.umber);
+    await user.click(form.getByRole("button", { name: "Ink: Slate" }));
+    expect(pressed(form)).toEqual(["Ink: Slate"]);
+    expect(form.getByLabelText("Token colour")).toHaveValue(INK.slate);
     await user.type(form.getByLabelText("Token name"), "Log");
     await user.click(form.getByRole("button", { name: /^add token$/i }));
-    await waitFor(async () => expect((await stored(id)).tokens.find((t) => t.name === "Log")?.color).toBe(INK.umber));
+    await waitFor(async () => expect((await stored(id)).tokens.find((t) => t.name === "Log")?.color).toBe(INK.slate));
 
+    // Only the selected Token's row offers swatches
     const row = within(panel.getByRole("listitem", { name: "Token row Rock" }));
-    expect(pressed(row)).toEqual(["Ink: Slate"]);
-    await user.click(row.getByRole("button", { name: "Ink: Gold" }));
+    expect(row.queryByRole("group", { name: "Ink palette for Rock" })).toBeNull();
+    await user.click(rock);
+    const swatches = within(await row.findByRole("group", { name: "Ink palette for Rock" }));
+    expect(within(panel.getByRole("listitem", { name: "Token row Log" })).queryByRole("button", { name: /^Ink: / })).toBeNull();
+    expect(pressed(swatches)).toEqual(["Ink: Umber"]);
+    await user.click(swatches.getByRole("button", { name: "Ink: Gold" }));
     await waitFor(async () => expect((await stored(id)).tokens.find((t) => t.name === "Rock")?.color).toBe(INK.gold));
-    await waitFor(() => expect(pressed(row)).toEqual(["Ink: Gold"]));
+    await waitFor(() => expect(pressed(swatches)).toEqual(["Ink: Gold"]));
   });
 
   it("Encounter Tokens are jade for the party, rubric for monsters and slate for ad-hoc; the Party Token is gold", async () => {

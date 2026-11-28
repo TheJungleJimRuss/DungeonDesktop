@@ -22,7 +22,7 @@ export function MarkerEditor({ marker, label, locations, pxPerSquare, onChange, 
           : <input aria-label="Marker name" defaultValue={marker.name} key={`n${marker.name}`} onKeyDown={commitOnEnter}
               onBlur={(e) => { const name = e.target.value.trim(); if (name && name !== marker.name) patch({ name }); else e.target.value = marker.name; }} />}</label>
         <label>Color <input aria-label="Marker color" type="color" defaultValue={marker.color} key={`c${marker.color}`} onBlur={(e) => { if (e.target.value !== marker.color) patch({ color: e.target.value }); }} /></label>
-        <InkSwatches value={marker.color} onPick={(color) => { if (color !== marker.color) patch({ color }); }} />
+        <InkSwatches value={marker.color} label="Ink palette for the Marker" onPick={(color) => patch({ color })} />
         <label>Location <select aria-label="Marker location" value={linked ? linked.id : ""} onChange={(e) => {
           const v = e.target.value; // read now: the change function runs later, after the controlled select has re-rendered
           if (v === CREATE) return onCreateLocation();

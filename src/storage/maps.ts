@@ -3,6 +3,7 @@ import { getDb, type CollectionRecord } from "./db";
 import { onChange } from "../sync/changeBus";
 import { battleView, clampPxPerSquare } from "../map/scale";
 import { INK_DEFAULTS } from "../theme/inks";
+import type { CombatantKind } from "../combat/rules";
 
 export type SegmentKind = "plain" | "wall" | "door";
 export interface MapPoint { x: number; y: number; }
@@ -160,18 +161,16 @@ export function writeMapView(mapId: string, view: MapView | null): void {
 }
 
 /* ---- Tokens ---- */
-/** Encounter Token colours by Combatant kind, from the Ink palette: jade = party, rubric = monster, slate = ad-hoc. */
-export const TOKEN_COLORS: Record<string, string> = { party: INK_DEFAULTS.party, monster: INK_DEFAULTS.monster, adhoc: INK_DEFAULTS.adhoc };
 type Board = Pick<MapRecord, "tokens">;
 
 /** One new Token per Combatant that has none (lair entries are not bodies on the Map), on free squares. */
-export function withCombatantTokens<M extends Board>(m: M, combatants: { id: string; kind: string; name: string }[], spot?: Spot): M {
+export function withCombatantTokens<M extends Board>(m: M, combatants: { id: string; kind: CombatantKind; name: string }[], spot?: Spot): M {
   const placed = new Set(m.tokens.map((t) => t.combatantId));
   const tokens = [...m.tokens];
   for (const c of combatants) {
     if (c.kind === "lair" || placed.has(c.id)) continue;
     const at = sideSquare({ ...m, tokens }, c.kind === "party" ? "left" : "right", spot);
-    tokens.push({ id: crypto.randomUUID(), name: c.name, color: TOKEN_COLORS[c.kind] ?? TOKEN_COLORS.adhoc, combatantId: c.id, ...at });
+    tokens.push({ id: crypto.randomUUID(), name: c.name, color: INK_DEFAULTS.combatant[c.kind], combatantId: c.id, ...at });
   }
   return { ...m, tokens };
 }
@@ -209,7 +208,7 @@ export function snapshotTokens(m: Pick<MapRecord, "tokens">, linkOf: (combatantI
 /** Puts a saved encounter's Tokens on the Map, linked to the recreated Combatants (`resolve` maps a link key to a Combatant id; unresolved ones are skipped).
  *  Existing Tokens already linked to those Combatants are replaced, and so are free Tokens left standing on the same square under the same name
  *  (what ending the earlier fight left behind), so loading twice never stacks them. Combatants still without a Token are lined up on the sides. */
-export function restoreTokens<M extends MapRecord>(m: M, saved: SavedToken[], resolve: (link: string) => string | undefined, combatants: { id: string; kind: string; name: string }[], spot?: Spot): M {
+export function restoreTokens<M extends MapRecord>(m: M, saved: SavedToken[], resolve: (link: string) => string | undefined, combatants: { id: string; kind: CombatantKind; name: string }[], spot?: Spot): M {
   const added = saved.flatMap(({ link, ...t }) => {
     const combatantId = resolve(link);
     return combatantId ? [{ ...t, id: crypto.randomUUID(), combatantId }] : [];

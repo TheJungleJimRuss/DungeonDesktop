@@ -4,11 +4,11 @@
  * 3:1 or better on the Day parchment (#f3e8cd) and the Night leather (#160c0b) — checked in inks.test.ts.
  * Jade means the party and rubric the monsters, in either Theme.
  */
+import type { CombatantKind } from "../combat/rules";
+
 export type InkId = "rubric" | "jade" | "lapis" | "gold" | "umber" | "violet" | "slate" | "ochre";
 export interface Ink { id: InkId; label: string; hex: string }
 
-// Contrast on Day / Night map-bg: rubric 4.38/3.61, jade 3.75/4.21, lapis 4.16/3.80, gold 3.38/4.67,
-// umber 4.10/3.85, violet 4.00/3.94, slate 3.73/4.23, ochre 3.59/4.40.
 export const INKS: readonly Ink[] = [
   { id: "rubric", label: "Rubric", hex: "#c23a2c" },
   { id: "jade", label: "Jade", hex: "#2a8467" },
@@ -22,16 +22,18 @@ export const INKS: readonly Ink[] = [
 
 export const INK = Object.fromEntries(INKS.map((i) => [i.id, i.hex])) as Record<InkId, string>;
 
-/** Every new-item colour comes from here. party/monster/adhoc are Encounter Tokens by Combatant kind. */
-export const INK_DEFAULTS = {
+/** Every new-item colour comes from here. `combatant` colours Encounter Tokens by Combatant kind (lair entries get no
+ *  Token); `partyToken` is the one Party Token, not party members' Tokens. */
+export const INK_DEFAULTS: {
+  area: string; marker: string; token: string; partyToken: string;
+  combatant: Record<Exclude<CombatantKind, "lair">, string>;
+} = {
   area: INK.lapis,
   marker: INK.ochre,
-  token: INK.slate, // a free Token from the Add token form
+  token: INK.umber, // a free Token from the Add token form
   partyToken: INK.gold,
-  party: INK.jade,
-  monster: INK.rubric,
-  adhoc: INK.slate,
-} as const;
+  combatant: { party: INK.jade, monster: INK.rubric, adhoc: INK.slate },
+};
 
 /** The ink a stored colour is (hex compared case-insensitively), or undefined for any other colour. */
 export function inkOf(hex: string | undefined): Ink | undefined {
