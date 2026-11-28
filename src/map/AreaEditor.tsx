@@ -2,6 +2,7 @@ import { areaPriorityOf, type AreaPriority, type MapLine } from "../storage/maps
 import type { Location } from "../storage/locations";
 import { DEFAULT_AREA_COLOR, DEFAULT_AREA_KIND } from "./areas";
 import { commitOnEnter } from "./fields";
+import { InkSwatches } from "../ui/InkSwatches";
 
 type Area = NonNullable<MapLine["area"]>;
 const CREATE = "__create";
@@ -26,6 +27,7 @@ export function AreaEditor({ label, area, locations, onChange, onCreateLocation,
       <label>Kind <input aria-label="Area kind" defaultValue={area.kind} key={`k${area.kind}`} onKeyDown={commitOnEnter}
         onBlur={(e) => { const kind = e.target.value.trim(); if (kind && kind !== area.kind) patch({ kind }); else e.target.value = area.kind; }} /></label>
       <label>Color <input aria-label="Area color" type="color" defaultValue={area.color} key={`c${area.color}`} onBlur={(e) => { if (e.target.value !== area.color) patch({ color: e.target.value }); }} /></label>
+      <InkSwatches value={area.color} onPick={(color) => { if (color !== area.color) patch({ color }); }} />
       <label>Name <input aria-label="Area name" defaultValue={area.name ?? ""} key={`n${area.name ?? ""}`} placeholder={linked?.name} onKeyDown={commitOnEnter}
         onBlur={(e) => { const name = e.target.value.trim(); if (name !== (area.name ?? "")) without("name", name ? { name } : {}); }} /></label>
       <label>Location <select aria-label="Area location" value={linked ? linked.id : ""} onChange={(e) => {

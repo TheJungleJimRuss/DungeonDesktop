@@ -6,10 +6,10 @@ Spec: docs/specs/0013-codex-and-night-themes.md (stories 30-35)
 
 **Blocked by:** 01 Theme switch and colour table
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] One shared Ink palette constant replaces the old defaults (Area, Marker, Token palette, Encounter Token colours, Party Token fill)
-- [ ] Inks checked for 3:1 against both Map backgrounds in the contrast test
-- [ ] Swatches with accessible names ("Ink: Jade") in the Area, Marker and Token editors; clicking one stores that hex
-- [ ] Free colour input still works
-- [ ] App-seam tests: swatch click stores the colour for each editor; new Area/Marker default; Encounter Tokens jade/rubric
+- [x] One shared Ink palette constant replaces the old defaults (Area, Marker, Token palette, Encounter Token colours, Party Token fill)
+- [x] Inks checked for 3:1 against both Map backgrounds in the contrast test
+- [x] Swatches with accessible names ("Ink: Jade") in the Area, Marker and Token editors; clicking one stores that hex
+- [x] Free colour input still works
+- [x] App-seam tests: swatch click stores the colour for each editor; new Area/Marker default; Encounter Tokens jade/rubric

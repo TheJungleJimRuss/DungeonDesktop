@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { getDb, type CollectionRecord } from "./db";
 import { onChange } from "../sync/changeBus";
 import { battleView, clampPxPerSquare } from "../map/scale";
+import { INK_DEFAULTS } from "../theme/inks";
 
 export type SegmentKind = "plain" | "wall" | "door";
 export interface MapPoint { x: number; y: number; }
@@ -159,7 +160,8 @@ export function writeMapView(mapId: string, view: MapView | null): void {
 }
 
 /* ---- Tokens ---- */
-export const TOKEN_COLORS: Record<string, string> = { party: "#2980b9", monster: "#c0392b", adhoc: "#7f8c8d" };
+/** Encounter Token colours by Combatant kind, from the Ink palette: jade = party, rubric = monster, slate = ad-hoc. */
+export const TOKEN_COLORS: Record<string, string> = { party: INK_DEFAULTS.party, monster: INK_DEFAULTS.monster, adhoc: INK_DEFAULTS.adhoc };
 type Board = Pick<MapRecord, "tokens">;
 
 /** One new Token per Combatant that has none (lair entries are not bodies on the Map), on free squares. */

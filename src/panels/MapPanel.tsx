@@ -36,6 +36,8 @@ import { markerLabel, newMarker } from "../map/markers";
 import { commitOnEnter } from "../map/fields";
 import { findTargets, findView, lineBounds, lineCentre, type FindTarget } from "../map/find";
 import { BATTLE_KEY, FIND_KEY, FIT_KEY, TOOL_KEYS, type Tool } from "../map/keys";
+import { INK_DEFAULTS } from "../theme/inks";
+import { InkSwatches } from "../ui/InkSwatches";
 
 const PAN_SLOP_PX = 3; // a press that moves less than this is a click, not a pan (or a Token drag)
 const MAX_RULER_SQUARES = 4000; // labelled ruler squares are drawn only while this few are in view; the overlay measures the rest
@@ -56,7 +58,6 @@ const TOOLS: [Tool, string, string][] = [
 const TOOL_HINTS: Record<Exclude<Tool, "select">, string> = {
   draw: "Click to add points", marker: "Click to place a Marker", ruler: "Press and drag, or click start then end",
 };
-const COLORS = ["#c0392b", "#2980b9", "#27ae60", "#f39c12", "#8e44ad", "#7f8c8d"];
 
 /** One Map: settings, Tokens and the endless zoomable canvas. Keyed by Map id, so each Map keeps its own view.
  *  `enc` is the running Encounter when it is played on this Map: its Combatants can be linked to Tokens. */
@@ -207,7 +208,7 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
     const q = square(e); if (q) setDrag({ ...drag, ...q, moved: true });
   };
   const [name, setName] = useState("");
-  const [color, setColor] = useState(COLORS[0]);
+  const [color, setColor] = useState<string>(INK_DEFAULTS.token);
   // New Tokens land in view, from the square at the view centre (scanning rightwards), not at (0, 0) miles away.
   const nearView = { x: Math.floor(centre.x), y: Math.floor(centre.y) };
   const addToken = (e: React.FormEvent) => {
@@ -624,7 +625,7 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
                 {/* Never fades. Drawn at its true square size, but never smaller than PARTY_MIN_PX on screen: below that it is scaled up about
                     its square's centre (like a Marker), so it stays visible and grabbable when zoomed far out. */}
                 <g style={{ transform: `scale(${Math.max(1, PARTY_MIN_PX / pxPerSquare) * (U / CELL)})` }}>
-                  <circle r={CELL / 2 - 2} fill="#f1c40f" />
+                  <circle r={CELL / 2 - 2} fill={INK_DEFAULTS.partyToken} />
                   <circle r={CELL / 2 - 1} className="party-ring" fill="none" />
                   <text y={8} textAnchor="middle" className="party-star">★</text>
                 </g>
@@ -711,6 +712,7 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
       <form className="row" aria-label="Add token" onSubmit={addToken}>
         <input aria-label="Token name" placeholder="Token name" value={name} onChange={(e) => setName(e.target.value)} />
         <input aria-label="Token colour" type="color" value={color} onChange={(e) => setColor(e.target.value)} />
+        <InkSwatches value={color} onPick={setColor} />
         <button type="submit" className="primary" disabled={!name.trim()}>Add token</button>
         {!map.partyToken && <button type="button" onClick={() => void change((m) => ({ ...m, partyToken: freeSquare(m, nearView) }))}>Add party token</button>}
         {enc && <button type="button" onClick={() => void change((m) => withCombatantTokens(m, enc.combatants, enc.spot))}>Add tokens for all combatants</button>}
@@ -726,6 +728,7 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
           {shown.map(({ t, name: label, linked }) => (
             <li key={t.id} className="row" aria-label={`Token row ${label}`}>
               <input aria-label={`Colour of ${label}`} type="color" value={t.color} onChange={(e) => void patchToken(t.id, { color: e.target.value })} />
+              <InkSwatches value={t.color} onPick={(c) => { if (c !== t.color) void patchToken(t.id, { color: c }); }} />
               {linked ? <span className="grow" aria-label={`Name of ${label}`}>{label}</span> : <input aria-label={`Name of ${label}`} className="grow" defaultValue={t.name} key={t.name}
                 onBlur={(e) => { const n = e.target.value.trim(); if (n && n !== t.name) void patchToken(t.id, { name: n }); }}
                 onKeyDown={commitOnEnter} />}

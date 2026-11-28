@@ -1,6 +1,7 @@
 import type { MapMarker } from "../storage/maps";
+import { INK_DEFAULTS } from "../theme/inks";
 
-export const DEFAULT_MARKER_COLOR = "#e67e22", DEFAULT_MARKER_ICON = "pin";
+export const DEFAULT_MARKER_COLOR = INK_DEFAULTS.marker, DEFAULT_MARKER_ICON = "pin";
 
 /** A Marker at a free (unsnapped) point, named "Marker N" with the first number not already used. */
 export function newMarker(at: { x: number; y: number }, existing: MapMarker[], placedAt?: number): MapMarker {

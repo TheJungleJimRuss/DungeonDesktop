@@ -1,0 +1,40 @@
+/**
+ * The Ink palette (spec 0013): the fixed colours offered for Areas, Markers and Tokens. Unlike the Theme colour table
+ * these are stored as plain hex on the records, so one value must read on BOTH Map backgrounds: each is a mid-tone at
+ * 3:1 or better on the Day parchment (#f3e8cd) and the Night leather (#160c0b) — checked in inks.test.ts.
+ * Jade means the party and rubric the monsters, in either Theme.
+ */
+export type InkId = "rubric" | "jade" | "lapis" | "gold" | "umber" | "violet" | "slate" | "ochre";
+export interface Ink { id: InkId; label: string; hex: string }
+
+// Contrast on Day / Night map-bg: rubric 4.38/3.61, jade 3.75/4.21, lapis 4.16/3.80, gold 3.38/4.67,
+// umber 4.10/3.85, violet 4.00/3.94, slate 3.73/4.23, ochre 3.59/4.40.
+export const INKS: readonly Ink[] = [
+  { id: "rubric", label: "Rubric", hex: "#c23a2c" },
+  { id: "jade", label: "Jade", hex: "#2a8467" },
+  { id: "lapis", label: "Lapis", hex: "#3d6fb6" },
+  { id: "gold", label: "Gold", hex: "#a07614" },
+  { id: "umber", label: "Umber", hex: "#93663c" },
+  { id: "violet", label: "Violet", hex: "#8a5cb8" },
+  { id: "slate", label: "Slate", hex: "#66788a" },
+  { id: "ochre", label: "Ochre", hex: "#b5641c" },
+];
+
+export const INK = Object.fromEntries(INKS.map((i) => [i.id, i.hex])) as Record<InkId, string>;
+
+/** Every new-item colour comes from here. party/monster/adhoc are Encounter Tokens by Combatant kind. */
+export const INK_DEFAULTS = {
+  area: INK.lapis,
+  marker: INK.ochre,
+  token: INK.slate, // a free Token from the Add token form
+  partyToken: INK.gold,
+  party: INK.jade,
+  monster: INK.rubric,
+  adhoc: INK.slate,
+} as const;
+
+/** The ink a stored colour is (hex compared case-insensitively), or undefined for any other colour. */
+export function inkOf(hex: string | undefined): Ink | undefined {
+  const h = hex?.toLowerCase();
+  return INKS.find((i) => i.hex === h);
+}

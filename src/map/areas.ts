@@ -1,7 +1,8 @@
 import type { MapLine } from "../storage/maps";
 import { filledArea, pointInArea, type Pt } from "./geometry";
+import { INK_DEFAULTS } from "../theme/inks";
 
-export const DEFAULT_AREA_KIND = "Area", DEFAULT_AREA_COLOR = "#3498db";
+export const DEFAULT_AREA_KIND = "Area", DEFAULT_AREA_COLOR = INK_DEFAULTS.area;
 
 /** The Area whose fill contains `p` (inside the outline and in none of its Holes); where several overlap, the smallest wins, counting each
  *  Area's size without its Holes. Only closed Lines with an `area` count. */
