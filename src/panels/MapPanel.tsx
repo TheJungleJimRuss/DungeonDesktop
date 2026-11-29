@@ -7,6 +7,7 @@ import {
 } from "../storage/maps";
 import { useActiveEncounter } from "../storage/encounters";
 import { isDefeated, type Encounter } from "../combat/rules";
+import { useTurnFade } from "../theme/motion";
 import { pickCombatant, useCombatPick } from "../combat/combatSelection";
 import { distanceSquares, formatDistance, type Square } from "../battle/measure";
 import { tokenLabel } from "../battle/tokens";
@@ -186,6 +187,7 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
 
   // Tokens. A linked Token is its Combatant: the name comes from there, defeat marks or hides it.
   const pick = useCombatPick(campaignId);
+  const turnFade = useTurnFade(); // the active-turn ring fades between Tokens (instant under reduced motion)
   const selectedId = enc && pick && pick.activeId === enc.activeId ? pick.combatantId : undefined; // lapses when the turn moves, like the Stat Block panel
   const shown = map.tokens.flatMap((t) => {
     const c = enc && t.combatantId ? enc.combatants.find((x) => x.id === t.combatantId) : undefined;
@@ -597,6 +599,7 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
             );
           })()}
           {shown.map(({ t, name: label, defeated, selected, linked }) => {
+            const turn = linked && t.combatantId === enc?.activeId;
             const p = drag?.id === t.id ? drag : t;
             const short = tokenLabel(label);
             // Culled off-screen; faded when its square is tiny (not rendered at 0, so not dragged or clicked). Selected or dragged ones stay full.
@@ -605,7 +608,7 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
             if (fade <= 0) return null;
             return (
               <g key={t.id} opacity={fade} className={"map-token" + (selected || t.id === selToken ? " selected" : "") + (defeated ? " defeated" : "")} tabIndex={0} role="button"
-                aria-label={`Token ${label}${defeated ? ", defeated" : ""}`} aria-pressed={linked ? selected : undefined}
+                aria-label={`Token ${label}${defeated ? ", defeated" : ""}`} aria-pressed={linked ? selected : undefined} aria-current={turn ? "true" : undefined}
                 onClick={() => select(t)}
                 data-col={p.x} data-row={p.y} transform={`translate(${(p.x - A.x) * U} ${(p.y - A.y) * U})${U < CELL ? ` scale(${U / CELL})` : ""}`}
                 onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(t); } else nudge(t, e); }}
@@ -615,6 +618,8 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
                 <circle cx={CELL / 2} cy={CELL / 2} r={CELL / 2 - 2} fill={t.color} />
                 <text x={CELL / 2} y={CELL / 2 + (short.length > 2 ? 5 : 6)} textAnchor="middle" className={"token-label" + (short.length > 2 ? " long" : "")}>{short}</text>
                 <title>{label}</title>
+                {/* The active combatant's ember ring: kept on every linked Token so the turn fades from one to the next. */}
+                {linked && <circle cx={CELL / 2} cy={CELL / 2} r={CELL / 2 + 1} className="token-turn" fill="none" opacity={turn ? 1 : 0} style={turnFade} pointerEvents="none" aria-hidden="true" />}
                 {(selected || t.id === selToken) && <circle cx={CELL / 2} cy={CELL / 2} r={CELL / 2 - 1} className="token-selected" fill="none" />}
                 {defeated && <path d={`M${CELL * 0.25} ${CELL * 0.25} L${CELL * 0.75} ${CELL * 0.75} M${CELL * 0.75} ${CELL * 0.25} L${CELL * 0.25} ${CELL * 0.75}`} className="token-defeated-mark" />}
               </g>

@@ -16,6 +16,7 @@ import AwardXpStep from "./AwardXpStep";
 import AddNpcCombatants from "./AddNpcCombatants";
 import AddSelect from "./AddSelect";
 import EncounterDifficulty from "./EncounterDifficulty";
+import { useTurnFade } from "../theme/motion";
 import { pickCombatant, useCombatPick } from "../combat/combatSelection";
 import { SaveEncounterButton, SaveEncounterForm, SavedEncounterList } from "./SavedEncounters";
 import {
@@ -184,6 +185,7 @@ function Tracker({ campaign, enc }: { campaign: PanelProps["campaign"]; enc: Enc
   const [awarding, setAwarding] = useState(false);
   const [keepTokens, setKeepTokens] = useState(false);
   const [saving, setSaving] = useState(false);
+  const turnFade = useTurnFade(); // the ember glow fades to the next row (instant under reduced motion)
   const hasParty = enc.combatants.some((c) => c.kind === "party" && c.partyId);
   // Party HP is written back first; XP (if any) lands after, so its level-up sees the final HP.
   const finish = async (award: (() => Promise<void>) | null, keep = keepTokens) => {
@@ -222,7 +224,7 @@ function Tracker({ campaign, enc }: { campaign: PanelProps["campaign"]; enc: Enc
           const tieUp = i > 0 && c.initiative !== undefined && enc.combatants[i - 1].initiative === c.initiative;
           const tieDown = i < n - 1 && c.initiative !== undefined && enc.combatants[i + 1].initiative === c.initiative;
           return (
-            <li key={c.id} aria-label={c.name} aria-current={active ? "true" : undefined} className={(active ? "init-row active" : "init-row") + (collapsed ? " collapsed" : "") + (c.id === selectedId ? " selected" : "") + rowStateClass(c)}>
+            <li key={c.id} aria-label={c.name} aria-current={active ? "true" : undefined} style={turnFade} className={(active ? "init-row active" : "init-row") + (collapsed ? " collapsed" : "") + (c.id === selectedId ? " selected" : "") + rowStateClass(c)}>
               <div className="init-top">
                 <InitiativeInput id={c.id} name={c.name} value={c.initiative} needsRoll={c.kind === "party" && c.initiative === undefined}
                   onCommit={(v) => update((e) => setInitiative(e, c.id, v))} />
