@@ -21,11 +21,6 @@ function passiveSkill(m: PartyMember, key: string): number | null {
   return 10 + skillBonus({ ...DEFAULT_ABILITIES, ...m.abilities }, skill, m.level, m.skills?.[key]);
 }
 
-/** Fraction of max HP left, 0-100. */
-function hpPercent(m: PartyMember): number {
-  return m.maxHp > 0 ? Math.max(0, Math.min(100, (currentHpOf(m) / m.maxHp) * 100)) : 0;
-}
-
 const TABS = ["Overview", "Abilities", "Skills", "Gear", "Spells", "Story"] as const;
 type Tab = (typeof TABS)[number];
 
@@ -86,7 +81,7 @@ function Overview({ m }: { m: PartyMember }) {
           {hp <= 0 && m.maxHp > 0
             ? <span className="hp-flag down-flag">Down</span>
             : isBloodied({ hp, maxHp: m.maxHp }) && <span className="hp-flag bloodied-flag">Bloodied</span>}
-          <HpBar hp={hp} max={m.maxHp} party />
+          <HpBar hp={hp} max={m.maxHp} party byState />
         </span>
         <span>Passive Perception {passivePerceptionOf(m)}</span>
         {insight !== null && <span>Passive Insight {insight}</span>}
@@ -274,9 +269,7 @@ function PlayerCardPanel({ campaign }: PanelProps) {
         {members.map((m) => (
           <button key={m.id} aria-pressed={m.id === current.id} onClick={() => setSelected(m.id)}>
             {firstName(m.name)}
-            <span className={`hp-bar side-party player-hp ${hpPercent(m) > 50 ? "ok" : hpPercent(m) > 25 ? "bloodied" : "down"}`} aria-hidden="true">
-              <span style={{ width: `${hpPercent(m)}%` }} />
-            </span>
+            <HpBar hp={currentHpOf(m)} max={m.maxHp} party byState />
           </button>
         ))}
       </div>

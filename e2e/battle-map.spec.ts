@@ -5,7 +5,7 @@ async function openCombat(page: Page, name: string) {
   await page.goto("/");
   await page.getByRole("textbox", { name: "New campaign name" }).fill(name);
   await page.getByRole("button", { name: "Create campaign" }).click();
-  await page.getByRole("listitem", { name }).getByRole("button", { name: "Open" }).click();
+  await page.getByRole("listitem", { name }).getByRole("button", { name: /^Open / }).click();
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   await page.getByRole("navigation", { name: "Modes" }).getByRole("button", { name: /Combat/ }).click();
   await page.getByRole("button", { name: /start encounter/i }).click();

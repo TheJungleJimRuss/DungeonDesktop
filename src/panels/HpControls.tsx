@@ -50,12 +50,15 @@ export const rowStateClass = (c: Combatant) =>
 /** Death save marks: filled for each recorded save, hollow for the rest (●●○). Shape, not colour, carries the count. */
 export const savePips = (n: number) => "●".repeat(Math.min(3, n)) + "○".repeat(Math.max(0, 3 - n));
 
+/** HP state class for a bar coloured by state: down at 0 HP, bloodied at half or less, else ok. */
+export const hpStateClass = (hp: number, max: number) => (max > 0 && hp <= 0 ? "down" : max > 0 && hp * 2 <= max ? "bloodied" : "ok");
+
 /** An HP bar: jade for the party, rubric for everyone else (both Themes); a tick marks half HP (Bloodied).
- *  Decorative: the HP numbers are always written next to it. */
-export function HpBar({ hp, max, party }: { hp: number; max: number; party: boolean }) {
+ *  `byState` colours it by HP state instead (Player card). Decorative: the HP numbers are always written next to it. */
+export function HpBar({ hp, max, party, byState = false }: { hp: number; max: number; party: boolean; byState?: boolean }) {
   const pct = max > 0 ? Math.min(100, Math.max(0, (hp / max) * 100)) : 0;
   return (
-    <span className={"hp-bar side-" + (party ? "party" : "monster")} aria-hidden="true">
+    <span className={"hp-bar side-" + (party ? "party" : "monster") + (byState ? " " + hpStateClass(hp, max) : "")} aria-hidden="true">
       <span style={{ width: `${pct}%` }} />
     </span>
   );

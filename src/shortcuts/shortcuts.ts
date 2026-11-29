@@ -59,18 +59,19 @@ export function isTyping(t: EventTarget | null): boolean {
   return !!el && (el.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(el.tagName));
 }
 
-const dialogOpen = () => !!document.querySelector('[role="dialog"], dialog[open]');
+/** An open dialog or Row menu (src/ui/RowMenu.tsx) pauses every shortcut and panel claim. */
+const overlayOpen = () => !!document.querySelector('[role="dialog"], dialog[open], [role="menu"]');
 
 /** Escape still leaves from a field of an editor form (those open with the cursor in them); the
  *  unsaved-changes guard (src/ui/unsaved.ts) asks first when something was typed. */
 const escapeFromEditor = (e: KeyboardEvent) =>
   e.key === "Escape" && !!(e.target as HTMLElement | null)?.closest?.("form[data-guard-unsaved]");
 
-/** Window-level keydown handler: skips typing and open dialogs, runs each event at most once.
+/** Window-level keydown handler: skips typing, open dialogs and open menus, runs each event at most once.
  *  Since typing is already excluded, a bare key also triggers its Alt shortcut ("1" runs Alt+1). */
 export function handleKeydown(e: KeyboardEvent) {
   if (handled.has(e) || e.defaultPrevented || e.isComposing || e.repeat) return;
-  if ((isTyping(e.target) && !escapeFromEditor(e)) || dialogOpen()) return;
+  if ((isTyping(e.target) && !escapeFromEditor(e)) || overlayOpen()) return;
   const combo = comboOf(e);
   const claim = [...claims].reverse().find((c) => c.combo === combo);
   if (claim) { handled.add(e); e.preventDefault(); claim.handler(); return; }

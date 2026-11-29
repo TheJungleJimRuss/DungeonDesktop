@@ -150,14 +150,18 @@ describe("Customizable Dashboard", () => {
     const entries = (await stored("Alpha")).dashboard;
     await user.click(screen.getByRole("button", { name: /all campaigns/i }));
 
-    await user.click(within(screen.getByRole("listitem", { name: "Alpha" })).getByRole("button", { name: "Duplicate" }));
+    await user.click(within(screen.getByRole("listitem", { name: "Alpha" })).getByRole("button", { name: /actions for/i }));
+    await user.click(within(screen.getByRole("listitem", { name: "Alpha" })).getByRole("menuitem", { name: "Duplicate" }));
     await screen.findByText("Alpha (copy)");
     expect((await stored("Alpha (copy)")).dashboard).toEqual(entries);
 
-    await user.click(within(screen.getByRole("listitem", { name: "Alpha" })).getByRole("button", { name: /export/i }));
+    await user.click(within(await screen.findByRole("listitem", { name: "Alpha" })).getByRole("button", { name: /actions for/i }));
+
+    await user.click(within(screen.getByRole("listitem", { name: "Alpha" })).getByRole("menuitem", { name: /export/i }));
     await waitFor(() => expect(blobs).toHaveLength(1));
     const text = await blobs[0].text();
-    await user.click(within(screen.getByRole("listitem", { name: "Alpha" })).getByRole("button", { name: /delete/i }));
+    await user.click(within(await screen.findByRole("listitem", { name: "Alpha" })).getByRole("button", { name: /actions for/i }));
+    await user.click(within(screen.getByRole("listitem", { name: "Alpha" })).getByRole("menuitem", { name: /delete/i }));
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: /delete campaign/i }));
     await waitFor(() => expect(screen.queryByRole("listitem", { name: "Alpha" })).toBeNull());
     await user.upload(screen.getByLabelText(/import campaign file/i), new File([text], "c.json", { type: "application/json" }));
@@ -171,7 +175,8 @@ describe("Customizable Dashboard", () => {
     const user = userEvent.setup();
     render(<App />);
     await createCampaign(user, "Alpha");
-    await user.click(within(screen.getByRole("listitem", { name: "Alpha" })).getByRole("button", { name: /export/i }));
+    await user.click(within(await screen.findByRole("listitem", { name: "Alpha" })).getByRole("button", { name: /actions for/i }));
+    await user.click(within(screen.getByRole("listitem", { name: "Alpha" })).getByRole("menuitem", { name: /export/i }));
     await waitFor(() => expect(blobs).toHaveLength(1));
     const doc = JSON.parse(await blobs[0].text());
     doc.campaign.dashboard =
@@ -183,7 +188,8 @@ describe("Customizable Dashboard", () => {
         "junk",
         { panelId: "scenes", x: 20, y: 0, w: 40, h: 60 },
       ] };
-    await user.click(within(screen.getByRole("listitem", { name: "Alpha" })).getByRole("button", { name: /delete/i }));
+    await user.click(within(await screen.findByRole("listitem", { name: "Alpha" })).getByRole("button", { name: /actions for/i }));
+    await user.click(within(screen.getByRole("listitem", { name: "Alpha" })).getByRole("menuitem", { name: /delete/i }));
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: /delete campaign/i }));
     await waitFor(() => expect(screen.queryByRole("listitem", { name: "Alpha" })).toBeNull());
     await user.upload(screen.getByLabelText(/import campaign file/i), new File([JSON.stringify(doc)], "c.json", { type: "application/json" }));

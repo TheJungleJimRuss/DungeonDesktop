@@ -31,7 +31,7 @@ async function openDashboard(page: Page, name: string) {
   await page.goto("/");
   await page.getByRole("textbox", { name: "New campaign name" }).fill(name);
   await page.getByRole("button", { name: "Create campaign" }).click();
-  await page.getByRole("listitem", { name }).getByRole("button", { name: "Open" }).click();
+  await page.getByRole("listitem", { name }).getByRole("button", { name: /^Open / }).click();
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
 }
 
@@ -82,7 +82,7 @@ test("panels stay where dropped (gaps allowed), push others down, resize in fine
   const before = await Promise.all(names.map((n) => rel(page, n)));
   await page.getByRole("button", { name: "Done" }).click();
   await page.reload();
-  await page.getByRole("listitem", { name: "Grid Camp" }).getByRole("button", { name: "Open" }).click();
+  await page.getByRole("listitem", { name: "Grid Camp" }).getByRole("button", { name: /^Open / }).click();
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   for (const [i, n] of names.entries()) {
     await expect.poll(async () => {

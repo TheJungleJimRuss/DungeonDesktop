@@ -22,7 +22,7 @@ test("a loaded site works offline: campaigns, search and Stat Blocks", async ({ 
 
   await context.setOffline(true);
   await page.reload();
-  await page.getByRole("listitem", { name: "Offline Camp" }).getByRole("button", { name: "Open" }).click();
+  await page.getByRole("listitem", { name: "Offline Camp" }).getByRole("button", { name: /^Open / }).click();
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   await page.keyboard.press("Control+k");
   const dialog = page.getByRole("dialog", { name: "Global search" });

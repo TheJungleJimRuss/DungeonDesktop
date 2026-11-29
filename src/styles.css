@@ -431,6 +431,8 @@ button.star-btn { min-width:36px; } button.star-btn[aria-pressed="true"] { color
 .shortcut-list { margin:0 0 12px; display:flex; flex-direction:column; gap:4px; }
 .shortcut-list > div { display:flex; justify-content:space-between; gap:16px; border-bottom:1px solid var(--c-line); padding:3px 0; }
 .shortcut-list dt { margin:0; } .shortcut-list dd { margin:0; }
+/* Wide screens: two columns so the list fits a 900px-high window without scrolling. */
+@media (min-width: 900px) { .shortcut-dialog { width:min(860px, calc(100vw - 32px)); max-width:none; } .shortcut-list { display:grid; grid-template-columns:1fr 1fr; column-gap:28px; } }
 .map-scroll { overflow:hidden; border-radius:6px; }
 .map-canvas { display:block; }
 .map-scroll .map-canvas { height:max(280px, calc(100vh - 270px)); } /* a fixed-height canvas: the panel reads its pixel size, so the viewBox always matches it and nothing is letterboxed */
@@ -604,11 +606,6 @@ button.ghost.danger:hover:not(:disabled) { color:var(--c-danger); border-color:v
   background:radial-gradient(ellipse at 50% -8%, color-mix(in srgb, var(--c-gold) 16%, transparent), transparent 62%), var(--c-panel);
   box-shadow:inset 0 0 0 3px var(--c-panel), inset 0 0 0 4px color-mix(in srgb, var(--c-gold) 60%, transparent), var(--shade);
 }
-.picker::before, .picker::after {
-  content:"❦" / ""; position:absolute; top:-10px; font:14px/1 var(--font-body); color:var(--c-gold);
-  background:var(--c-page); padding:0 2px; pointer-events:none;
-}
-.picker::before { left:-12px; } .picker::after { right:-12px; transform:scaleX(-1); }
 .picker-theme { position:absolute; top:12px; right:12px; }
 .picker-head { text-align:center; margin-bottom:24px; }
 .picker .picker-head .picker-brand {
@@ -621,34 +618,6 @@ button.ghost.danger:hover:not(:disabled) { color:var(--c-danger); border-color:v
 .picker-note { font-style:italic; }
 .picker-create { background:var(--c-panel-raised); border-color:color-mix(in srgb, var(--c-gold) 60%, transparent); border-radius:4px; }
 .picker .import { margin-bottom:12px; }
-.picker .campaign-list { gap:14px; margin-top:20px; }
-/* A volume: spine on the left, name in the title face, two page edges peeking out under the fore-edge. */
-.picker .campaign-list li {
-  --spine:var(--c-accent); --edge:color-mix(in srgb, var(--c-gold) 60%, transparent);
-  background:var(--c-panel-raised); border:1px solid var(--edge); border-radius:3px 10px 10px 3px; padding:12px 12px 12px 34px;
-  box-shadow:2px 2px 0 -1px var(--c-panel-raised), 2px 2px 0 0 var(--edge), 4px 4px 0 -1px var(--c-panel-raised), 4px 4px 0 0 var(--edge);
-  transition:border-color .12s, transform .12s;
-}
-.picker .campaign-list li:nth-child(even) { --spine:var(--c-party); }
-.picker .campaign-list li::before {
-  content:""; position:absolute; left:-1px; top:-1px; bottom:-1px; width:20px; border-radius:3px 0 0 3px; pointer-events:none;
-  background:
-    linear-gradient(to bottom, transparent 0 16%, var(--c-gold) 16% calc(16% + 2px), transparent calc(16% + 2px) calc(84% - 2px), var(--c-gold) calc(84% - 2px) 84%, transparent 84%),
-    linear-gradient(90deg, color-mix(in srgb, var(--spine) 70%, black), var(--spine) 35%, color-mix(in srgb, var(--spine) 85%, white) 55%, var(--spine) 75%, color-mix(in srgb, var(--spine) 65%, black));
-}
-.picker .campaign-list li:hover { border-color:var(--c-gold); transform:translateY(-1px); }
-.picker .campaign-info .name { font-family:var(--font-title); font-weight:600; font-size:22px; line-height:1.15; color:var(--c-title); }
-.picker .campaign-meta { font-style:italic; }
-@media (max-width:560px) {
-  .picker { width:calc(100% - 24px); margin-top:20px; padding:44px 14px 20px; }
-  .picker .campaign-list li { padding-left:30px; }
-  .picker .campaign-actions { justify-content:flex-start; }
-}
-@media (max-width: 560px) {
-  .campaign-list li.row .campaign-info { flex-basis:100%; }
-  .campaign-actions { width:100%; justify-content:flex-start; }
-  .campaign-actions .primary { margin-left:auto; }
-}
 
 /* ---- Design system: tonal steps, hairlines, keycap edges. Last in file so it wins. ---- */
 h1 { font-size:18px; font-weight:600; } h2 { font-size:15px; font-weight:600; } h3 { font-size:14px; font-weight:600; }
@@ -661,7 +630,8 @@ button, input, select, textarea { font-size:14px; color:var(--c-text-strong); ba
 button { min-height:28px; padding:4px 10px; color:var(--c-text-muted); }
 input, select, textarea { min-height:28px; padding:4px 10px; }
 button:where(:not(.primary):not(.ghost):not(.danger)) { background:var(--c-panel-raised); border-color:var(--c-line-strong); color:var(--c-text-muted); }
-button:hover:not(:disabled), button:where(:not(.primary):not(.ghost):not(.danger)):hover:not(:disabled) { background:var(--c-hover); border-color:var(--c-line); color:var(--c-text); }
+/* Hover: a tint plus a gilt edge, so it shows in Night too (user call 2026-11-28). */
+button:hover:not(:disabled), button:where(:not(.primary):not(.ghost):not(.danger)):hover:not(:disabled) { background:var(--c-hover); border-color:color-mix(in srgb, var(--c-gold) 60%, var(--c-line)); color:var(--c-text); }
 input:hover:not(:disabled), select:hover:not(:disabled), textarea:hover:not(:disabled) { border-color:var(--c-line-strong); }
 button:active:not(:disabled) { transform:none; background:var(--c-active); }
 button.primary, .skip-link { font-weight:500; text-shadow:none; }
@@ -902,7 +872,7 @@ kbd { font-family:var(--font-mono); }
 
 /* ---- Frames, top bar and dialogs (spec 0013 ticket 05) ---- */
 /* Ornate frames, dense content: a gold double rule (the 1px border plus an inner rule drawn as an inset shadow, so
-   it takes no layout space), ❦ fleurons on the top corners, and an arched top on every dialog. Pure CSS. */
+   it takes no layout space), gilt corner brackets, and an arched top on every dialog. Pure CSS. */
 :root {
   --frame-rule:color-mix(in srgb, var(--c-gold) 60%, transparent);
   /* First layer paints a 3px gap in the surface colour, the second the 1px gold rule just inside it. */
@@ -913,15 +883,6 @@ kbd { font-family:var(--font-mono); }
 .panel { position:relative; border-color:var(--c-gold); border-radius:4px; box-shadow:var(--frame-inset); }
 .panel:hover, .mode-grid .panel:hover, .dashboard-grid:not(.customizing) .panel:hover { border-color:var(--c-gold); }
 .dashboard-grid.customizing .panel { border-color:var(--select-edge); box-shadow:var(--frame-inset), 0 0 14px color-mix(in srgb, var(--c-link) 18%, transparent); }
-.dashboard-grid .panel-head { position:relative; top:0; } /* a containing block for the fleurons; top:0 undoes the sticky offset */
-/* Fleurons ride on the panel head (it stays put while a Mode panel's body scrolls) and sit over the frame's
-   top corners, breaking both rules there. `/ ""` keeps them out of the accessibility tree. */
-.panel > .panel-head::before, .panel > .panel-head::after {
-  content:"❦" / ""; position:absolute; top:-10px; font:12px/1 var(--font-body); color:var(--c-gold);
-  background:var(--c-panel); padding:0 1px; pointer-events:none; text-transform:none; letter-spacing:0;
-}
-.panel > .panel-head::before { left:-11px; }
-.panel > .panel-head::after { right:-11px; transform:scaleX(-1); }
 
 /* Top bar: a gold double rule under it, the Campaign name in the title colour, Mode tabs in small caps with the
    current one in rubric on a gold underline. */
@@ -934,14 +895,10 @@ kbd { font-family:var(--font-mono); }
 }
 
 /* Dialogs: everything with role="dialog" (Global Search, confirmations, Award XP, Paste stat block, shortcut help,
-   Link Stat Block, the old-Maps notice) gets the arched frame, with one fleuron at the apex. */
+   Link Stat Block, the old-Maps notice) gets the arched frame, with a gilt clasp at the apex. */
 .dialog, [role="dialog"] {
   position:relative; background:var(--c-panel); color:var(--c-text-strong); border:1px solid var(--c-gold);
   border-radius:var(--arch); padding:24px 18px 16px; box-shadow:var(--frame-inset), var(--shade);
-}
-.dialog::before, [role="dialog"]::before {
-  content:"❦" / ""; position:absolute; top:0; left:50%; transform:translateX(-50%); font:14px/1 var(--font-body);
-  color:var(--c-gold); background:var(--c-panel); padding:0 3px; pointer-events:none;
 }
 [role="dialog"] > h2 { text-align:center; }
 .award-xp { padding:24px 14px 12px; }
@@ -970,6 +927,8 @@ a:focus-visible { outline:2px solid var(--c-focus); outline-offset:2px; border-r
 .hp-bar > span { display:block; height:100%; border-radius:inherit; background:currentColor; }
 .hp-bar::after { content:""; position:absolute; left:50%; top:0; bottom:0; width:1px; background:var(--c-text-muted); opacity:.75; }
 .hp-bar.side-party { color:var(--c-party); filter:none; } .hp-bar.side-monster { color:var(--c-monster); filter:none; }
+/* Player card bars are coloured by HP state (user call 2026-11-28); the tracker keeps side colours. */
+.hp-bar.side-party.bloodied { color:var(--c-hp-bloodied); } .hp-bar.side-party.down { color:var(--c-hp-down); } .player-picker .hp-bar { min-width:48px; }
 .init-vitals .hp-bar { width:96px; }
 :root[data-theme="night"] .hp-bar.side-monster > span { box-shadow:0 0 6px color-mix(in srgb, var(--c-monster) 60%, transparent); }
 /* States: each its own colour AND its own shape: Bloodied a solid edge, Dying a dashed one, Defeated a double one;
@@ -1019,4 +978,100 @@ input[type="checkbox"]:not(:focus-visible), input[type="radio"]:not(:focus-visib
 /* Small headings set in the small-caps face, like the Stat Block's sections, instead of letter-spaced capitals. */
 .sheet-card h4, .ce-set > legend, .ce-sub > legend, .search-group, .sheet-form .list-editor > .muted {
   font-family:var(--font-caps); font-size:14px; text-transform:none; letter-spacing:.04em;
+}
+
+/* ---- Gilt corners and the contents-page picker (user calls 2026-11-28) ---- */
+/* Frames are accented by gilt corner brackets (like a book cover's corner-pieces) instead of fleurons. Each bracket
+   is two short gold bars painted as background layers of an overlay, so it needs no markup and takes no layout. */
+:root { --bracket:14px; --bracket-w:2px; }
+.panel::after, .picker::after {
+  content:""; position:absolute; inset:0; pointer-events:none; z-index:2; border-radius:inherit;
+  --g:linear-gradient(var(--c-gold), var(--c-gold));
+  background:
+    var(--g) top left / var(--bracket) var(--bracket-w) no-repeat, var(--g) top left / var(--bracket-w) var(--bracket) no-repeat,
+    var(--g) top right / var(--bracket) var(--bracket-w) no-repeat, var(--g) top right / var(--bracket-w) var(--bracket) no-repeat,
+    var(--g) bottom left / var(--bracket) var(--bracket-w) no-repeat, var(--g) bottom left / var(--bracket-w) var(--bracket) no-repeat,
+    var(--g) bottom right / var(--bracket) var(--bracket-w) no-repeat, var(--g) bottom right / var(--bracket-w) var(--bracket) no-repeat;
+}
+.picker::after { --bracket:22px; }
+/* Dialogs: bottom corner brackets under the arch, and a short gilt clasp at its apex. */
+.dialog::after, [role="dialog"]::after {
+  content:""; position:absolute; inset:0; pointer-events:none; border-radius:inherit;
+  --g:linear-gradient(var(--c-gold), var(--c-gold));
+  background:
+    var(--g) top center / 36px 3px no-repeat,
+    var(--g) bottom left / var(--bracket) var(--bracket-w) no-repeat, var(--g) bottom left / var(--bracket-w) var(--bracket) no-repeat,
+    var(--g) bottom right / var(--bracket) var(--bracket-w) no-repeat, var(--g) bottom right / var(--bracket-w) var(--bracket) no-repeat;
+}
+/* The cover's divider: a small gold lozenge between the two rules. */
+.picker-rule .lozenge { display:block; width:7px; height:7px; background:var(--c-gold); transform:rotate(45deg); }
+
+/* Text actions (spec 0015): every secondary action reads as a word, not a button. Muted ink with a faint underline,
+   rubric on hover, the focus ring, and at least a 24x24 click area (WCAG 2.5.8). Variants: .title (names that open
+   things), .danger (red), .glyph (no underline: × ★ − + ? ⋯). button.link is the old name for the muted one (ticket 09
+   removes it). */
+button.text-action, button.link {
+  display:inline-block; min-height:24px; min-width:24px; padding:2px 2px; margin:0; vertical-align:baseline;
+  background:none; border:0; box-shadow:none; border-radius:2px; font:inherit; line-height:1.25; color:var(--c-text-muted);
+  text-decoration:underline; text-decoration-thickness:1px; text-decoration-color:color-mix(in srgb, currentColor 35%, transparent);
+  text-underline-offset:3px; cursor:pointer;
+}
+button.text-action:hover:not(:disabled), button.link:hover:not(:disabled) {
+  background:none; border:0; box-shadow:none; color:var(--c-rubric); text-decoration-color:currentColor;
+}
+button.text-action:active:not(:disabled), button.link:active:not(:disabled) { background:none; transform:none; }
+button.text-action:focus-visible, button.link:focus-visible {
+  background:none; border:0; box-shadow:none; color:var(--c-rubric); outline:2px solid var(--c-focus); outline-offset:2px;
+}
+button.text-action.title { color:var(--c-title); }
+button.text-action.danger, button.text-action.danger:hover:not(:disabled), button.text-action.danger:focus-visible { color:var(--c-danger); background:none; border:0; }
+button.text-action.glyph { text-decoration:none; text-align:center; }
+
+/* Text toggles: a set of pressed/current choices. The current one is rubric with a 2px gold underline (never colour
+   alone); the others are muted ink. */
+button.text-toggle {
+  display:inline-block; min-height:24px; min-width:24px; padding:2px 4px 0; margin:0; background:none; border:0; box-shadow:none;
+  border-bottom:2px solid transparent; border-radius:0; font:inherit; line-height:1.25; color:var(--c-text-muted); cursor:pointer;
+}
+button.text-toggle:hover:not(:disabled) { background:none; border:0; border-bottom:2px solid transparent; box-shadow:none; color:var(--c-rubric); }
+button.text-toggle:active:not(:disabled) { background:none; transform:none; }
+button.text-toggle:focus-visible { background:none; box-shadow:none; outline:2px solid var(--c-focus); outline-offset:2px; }
+button.text-toggle[aria-pressed="true"], button.text-toggle[aria-current]:not([aria-current="false"]),
+button.text-toggle[aria-pressed="true"]:hover:not(:disabled), button.text-toggle[aria-current]:not([aria-current="false"]):hover:not(:disabled) {
+  color:var(--c-rubric); border-bottom:2px solid var(--c-gold);
+}
+
+/* The picker as a book's contents page: name, dotted leader, where it was left; actions behind a ⋯ menu. */
+.picker-create { gap:12px; }
+.picker-create button.text-action { white-space:nowrap; }
+.picker .import > button.text-action { background:none; border:0; }
+.picker .import { display:inline-block; margin:0 18px 0 0; }
+.picker .campaign-list { gap:0; margin-top:24px; border-top:1px solid var(--frame-rule); }
+.picker .campaign-list li {
+  display:flex; align-items:baseline; gap:10px; flex-wrap:nowrap; padding:12px 2px; position:relative;
+  background:none; border:0; border-bottom:1px solid var(--frame-rule); border-radius:0; box-shadow:none; transform:none;
+}
+.picker .campaign-list li:hover { background:none; border-color:var(--frame-rule); }
+.picker .campaign-list li::before { content:none; }
+.picker button.toc-name { font-family:var(--font-title); font-size:24px; line-height:1.15; color:var(--c-title); text-decoration:none;
+  text-align:left; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:60%; }
+.picker button.toc-name:hover { color:var(--c-rubric); text-decoration:underline; text-decoration-thickness:1px; }
+.toc-leader { flex:1; min-width:24px; border-bottom:2px dotted color-mix(in srgb, var(--c-text-muted) 55%, transparent); transform:translateY(-4px); }
+.picker .campaign-meta { font-style:italic; font-size:14px; white-space:nowrap; }
+.row-menu { position:relative; align-self:center; }
+.row-menu button.row-menu-trigger { font-size:20px; line-height:20px; padding:2px 4px; letter-spacing:.05em; }
+.row-menu button.row-menu-trigger[aria-expanded="true"] { color:var(--c-rubric); }
+.row-menu-list { position:absolute; right:0; top:calc(100% + 6px); z-index:20; min-width:150px; display:flex; flex-direction:column; padding:6px 0;
+  background:var(--c-panel-raised); border:1px solid var(--c-gold); border-radius:4px; box-shadow:var(--shade); }
+.row-menu-list.start { right:auto; left:0; }
+.row-menu-list [role="menuitem"] { display:block; width:100%; text-align:left; background:none; border:0; box-shadow:none; border-radius:0;
+  padding:6px 14px; color:var(--c-text); font-family:var(--font-body); }
+.row-menu-list [role="menuitem"]:hover:not(:disabled), .row-menu-list [role="menuitem"]:focus-visible { background:var(--c-hover); border:0; color:var(--c-text-strong); }
+.row-menu-list [role="menuitem"].danger { color:var(--c-danger); border:0; }
+@media (max-width:560px) {
+  .picker { width:calc(100% - 24px); margin-top:20px; padding:44px 14px 20px; }
+  .picker .campaign-list li { flex-wrap:wrap; }
+  .picker button.toc-name { max-width:calc(100% - 40px); }
+  .toc-leader { display:none; }
+  .picker .campaign-meta { order:3; flex-basis:100%; }
 }

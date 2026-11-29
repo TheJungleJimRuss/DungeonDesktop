@@ -24,7 +24,8 @@ async function createCampaign(user: User, name: string) {
 const upload = (user: User, content: string, name = "c.json") =>
   user.upload(screen.getByLabelText(/import campaign file/i), new File([content], name, { type: "application/json" }));
 async function exportText(user: User, name: string) {
-  await user.click(within(screen.getByRole("listitem", { name })).getByRole("button", { name: /export/i }));
+  await user.click(within(screen.getByRole("listitem", { name })).getByRole("button", { name: /actions for/i }));
+    await user.click(within(screen.getByRole("listitem", { name })).getByRole("menuitem", { name: /export/i }));
   await waitFor(() => expect(blobs).toHaveLength(1));
   return blobs[0].text();
 }
@@ -52,7 +53,8 @@ describe("Campaign export and import", () => {
     blobs = [];
     const full = await exportText(user, "Round Trip");
 
-    await user.click(within(screen.getByRole("listitem", { name: "Round Trip" })).getByRole("button", { name: /delete/i }));
+    await user.click(within(screen.getByRole("listitem", { name: "Round Trip" })).getByRole("button", { name: /actions for/i }));
+    await user.click(within(screen.getByRole("listitem", { name: "Round Trip" })).getByRole("menuitem", { name: /delete/i }));
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: /delete campaign/i }));
     await screen.findByText(/no campaigns yet/i);
     for (const c of COLLECTIONS) expect(await db.getAll(c)).toHaveLength(0);
@@ -70,7 +72,8 @@ describe("Campaign export and import", () => {
     render(<App />);
     await createCampaign(user, "Source");
     const text = await exportText(user, "Source");
-    await user.click(within(screen.getByRole("listitem", { name: "Source" })).getByRole("button", { name: /delete/i }));
+    await user.click(within(screen.getByRole("listitem", { name: "Source" })).getByRole("button", { name: /actions for/i }));
+    await user.click(within(screen.getByRole("listitem", { name: "Source" })).getByRole("menuitem", { name: /delete/i }));
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: /delete campaign/i }));
     await screen.findByText(/no campaigns yet/i);
     await upload(user, text);
@@ -83,7 +86,8 @@ describe("Campaign export and import", () => {
     render(<App />);
     await createCampaign(user, "Original");
     const text = await exportText(user, "Original");
-    await user.click(within(screen.getByRole("listitem", { name: "Original" })).getByRole("button", { name: /rename/i }));
+    await user.click(within(screen.getByRole("listitem", { name: "Original" })).getByRole("button", { name: /actions for/i }));
+    await user.click(within(screen.getByRole("listitem", { name: "Original" })).getByRole("menuitem", { name: /rename/i }));
     const input = screen.getByRole("textbox", { name: /^campaign name$/i });
     await user.clear(input);
     await user.type(input, "Newer");

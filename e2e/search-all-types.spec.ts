@@ -4,7 +4,7 @@ test("a spell found in global search opens as a card", async ({ page }) => {
   await page.goto("/");
   await page.getByRole("textbox", { name: "New campaign name" }).fill("Search Camp");
   await page.getByRole("button", { name: "Create campaign" }).click();
-  await page.getByRole("listitem", { name: "Search Camp" }).getByRole("button", { name: "Open" }).click();
+  await page.getByRole("listitem", { name: "Search Camp" }).getByRole("button", { name: /^Open / }).click();
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
 
   await page.keyboard.press("Control+k");

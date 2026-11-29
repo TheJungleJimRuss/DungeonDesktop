@@ -4,27 +4,18 @@ import type { Campaign, CampaignExport } from "../storage";
 
 const fileName = (name: string) => `${name.trim().replace(/[^\w\-]+/g, "-").replace(/^-+|-+$/g, "") || "campaign"}.dungeon.json`;
 
-export function ExportButton({ campaign, onError }: { campaign: Campaign; onError: (msg: string) => void }) {
-  return (
-    <button
-      className="ghost"
-      aria-label={`Export ${campaign.name}`}
-      onClick={async () => {
-        const data = await repo.exportCampaign(campaign.id);
-        if (!data) return onError(`"${campaign.name}" no longer exists, so it cannot be exported.`);
-        const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
-        const a = document.createElement("a");
-        a.href = url;
-        a.download = fileName(campaign.name);
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-      }}
-    >
-      Export
-    </button>
-  );
+/** Downloads the Campaign as a JSON file (the picker's Row menu Export item). */
+export async function downloadCampaign(campaign: Campaign, onError: (msg: string) => void) {
+  const data = await repo.exportCampaign(campaign.id);
+  if (!data) return onError(`"${campaign.name}" no longer exists, so it cannot be exported.`);
+  const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: "application/json" }));
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = fileName(campaign.name);
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  URL.revokeObjectURL(url);
 }
 
 export function ImportCampaign({ onImported }: { onImported: () => void }) {
@@ -54,7 +45,7 @@ export function ImportCampaign({ onImported }: { onImported: () => void }) {
 
   return (
     <div className="import">
-      <button onClick={() => input.current?.click()}>Import campaign</button>
+      <button className="text-action" onClick={() => input.current?.click()}>Import campaign</button>
       <input
         ref={input}
         type="file"
@@ -107,7 +98,7 @@ export function UpdateCampaigns({ onUpdated }: { onUpdated: () => void }) {
 
   return (
     <div className="import">
-      <button disabled={busy} onClick={() => input.current?.click()}>Update campaigns from files</button>
+      <button className="text-action" disabled={busy} onClick={() => input.current?.click()}>Update campaigns from files</button>
       <input
         ref={input}
         type="file"

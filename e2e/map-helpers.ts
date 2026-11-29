@@ -5,7 +5,7 @@ export async function openMap(page: Page, name: string) {
   await page.goto("/");
   await page.getByRole("textbox", { name: "New campaign name" }).fill(name);
   await page.getByRole("button", { name: "Create campaign" }).click();
-  await page.getByRole("listitem", { name }).getByRole("button", { name: "Open" }).click();
+  await page.getByRole("listitem", { name }).getByRole("button", { name: /^Open / }).click();
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   await page.keyboard.press("Alt+2");
   const map = page.getByRole("region", { name: "Map" });
@@ -44,7 +44,7 @@ export const setStoredView = (page: Page, mapId: string, v: View) =>
 /** After a reload: opens the campaign again and goes to the Map panel (the last Map is remembered). */
 export async function reopenMap(page: Page, name: string) {
   await page.goto("/");
-  await page.getByRole("listitem", { name }).getByRole("button", { name: "Open" }).click();
+  await page.getByRole("listitem", { name }).getByRole("button", { name: /^Open / }).click();
   await expect(page.getByRole("heading", { name: "Dashboard" })).toBeVisible();
   await page.keyboard.press("Alt+2");
   const map = page.getByRole("region", { name: "Map" });

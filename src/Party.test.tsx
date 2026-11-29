@@ -70,11 +70,13 @@ describe("Player card", () => {
     const id = await createCampaign(user, "Portable");
     await addPartyMember(id, ARIN);
     const item = await screen.findByRole("listitem", { name: "Portable" });
-    await user.click(within(item).getByRole("button", { name: /export/i }));
+    await user.click(within(item).getByRole("button", { name: /actions for/i }));
+    await user.click(within(item).getByRole("menuitem", { name: /export/i }));
     const text = await blobs[0].text();
     expect(text).toContain("Arin");
 
-    await user.click(within(item).getByRole("button", { name: /delete/i }));
+    await user.click(within(item).getByRole("button", { name: /actions for/i }));
+    await user.click(within(item).getByRole("menuitem", { name: /delete/i }));
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: /delete campaign/i }));
     await screen.findByText(/no campaigns yet/i);
     await user.upload(screen.getByLabelText(/import campaign file/i), new File([text], "c.json", { type: "application/json" }));

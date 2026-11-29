@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useState } from "react";
 import * as repo from "../storage";
 import type { Campaign } from "../storage";
-import { ExportButton, ImportCampaign, UpdateCampaigns } from "./CampaignPortability";
+import { downloadCampaign, ImportCampaign, UpdateCampaigns } from "./CampaignPortability";
+import RowMenu from "./RowMenu";
 import { getMode } from "../modes/modes";
 import ThemeButton from "./ThemeButton";
 
@@ -47,7 +48,7 @@ export default function CampaignPicker({ onOpen }: { onOpen: (c: Campaign) => vo
       <header className="picker-head">
         <div className="picker-theme"><ThemeButton /></div>
         <h1 className="picker-brand">Dungeon Desktop</h1>
-        <p className="picker-rule" aria-hidden="true"><span>❦</span></p>
+        <p className="picker-rule" aria-hidden="true"><span className="lozenge" /></p>
         <h2 className="picker-title">Choose a campaign</h2>
         <p className="muted picker-note">Everything stays on this device. Export a campaign to back it up or move it.</p>
       </header>
@@ -64,7 +65,7 @@ export default function CampaignPicker({ onOpen }: { onOpen: (c: Campaign) => vo
         }}
       >
         <input aria-label="New campaign name" placeholder="New campaign name" value={newName} onChange={(e) => { setNewName(e.target.value); setNameError(false); }} aria-invalid={nameError || undefined} />
-        <button type="submit" className="primary">Create campaign</button>
+        <button type="submit" className="text-action">Create campaign</button>
       </form>
       {nameError && <p role="alert" className="import-error">Enter a campaign name first.</p>}
 
@@ -90,25 +91,23 @@ export default function CampaignPicker({ onOpen }: { onOpen: (c: Campaign) => vo
                   }}
                 >
                   <input aria-label="Campaign name" autoFocus value={renaming.name} onChange={(e) => setRenaming({ id: c.id, name: e.target.value })} />
-                  <button type="submit" className="primary">Save</button>
-                  <button type="button" onClick={() => setRenaming(null)}>Cancel</button>
+                  <button type="submit" className="text-action">Save</button>
+                  <button type="button" className="text-action" onClick={() => setRenaming(null)}>Cancel</button>
                 </form>
               ) : (
                 <>
-                  <div className="grow campaign-info">
-                    <span className="name">{c.name}</span>
-                    <span className="campaign-meta muted">
-                      Created {relativeDay(c.createdAt)}
-                      {getMode(c.lastMode) && <> · last in {getMode(c.lastMode)!.label}</>}
-                    </span>
-                  </div>
-                  <div className="campaign-actions row">
-                    <button className="ghost" onClick={() => setRenaming({ id: c.id, name: c.name })}>Rename</button>
-                    <button className="ghost" onClick={run(() => repo.duplicateCampaign(c.id))}>Duplicate</button>
-                    <ExportButton campaign={c} onError={setExportError} />
-                    <button className="ghost danger" onClick={() => setDeleting(c)}>Delete</button>
-                    <button className="primary" onClick={() => onOpen(c)}>Open</button>
-                  </div>
+                  {/* A contents-page entry: the name opens the Campaign, a dotted leader runs to where it was left. */}
+                  <button className="text-action title toc-name" aria-label={`Open ${c.name}`} onClick={() => onOpen(c)}>{c.name}</button>
+                  <span className="toc-leader" aria-hidden="true" />
+                  <span className="campaign-meta muted">
+                    {getMode(c.lastMode) ? <>{getMode(c.lastMode)!.label}, </> : null}created {relativeDay(c.createdAt)}
+                  </span>
+                  <RowMenu label={`Actions for ${c.name}`} items={[
+                    { label: "Rename", onSelect: () => setRenaming({ id: c.id, name: c.name }) },
+                    { label: "Duplicate", onSelect: () => void run(() => repo.duplicateCampaign(c.id))() },
+                    { label: "Export", onSelect: () => void downloadCampaign(c, setExportError) },
+                    { label: "Delete", danger: true, onSelect: () => setDeleting(c) },
+                  ]} />
                 </>
               )}
             </li>

@@ -70,4 +70,10 @@ _Avoid_: import (that is a Campaign JSON file)
 **Theme**: The app's look, chosen per device: Day (Gilded Codex, vellum and rubric red) or Night (Night Grimoire, leather and gold). Until the DM picks one on a device, it follows the computer's light/dark setting. Both Themes share type, layout and meaning; only colours differ.
 _Avoid_: skin, dark mode / light mode (say Night / Day)
 
+**Main action**: The one action a panel or form offers in its current state (Save while editing, Start encounter before a fight, Next turn during it, Roll). It is the only thing drawn as a button; every other action is a text action.
+_Avoid_: primary button, CTA
+
+**Row menu**: The ⋯ beside an item in a list (a Campaign, NPC, Scene, Combatant…) that holds the item's other actions: Rename, Duplicate, Move up/down, Remove and so on. Clicking the item's name opens or selects it.
+_Avoid_: kebab, overflow menu, context menu
+
 **Ink palette**: The fixed set of colours offered for Areas, Markers and Tokens, chosen to read on both Themes. Jade means the party and rubric red means monsters in either Theme.

@@ -246,9 +246,11 @@ describe("Sessions and scenes", () => {
     expect(sessions().getByText(/no sessions yet/i)).toBeInTheDocument();
     // export Alpha, delete, import
     await user.click(screen.getByRole("button", { name: /all campaigns/i }));
-    await user.click(within(await screen.findByRole("listitem", { name: "Alpha" })).getByRole("button", { name: /export/i }));
+    await user.click(within(await screen.findByRole("listitem", { name: "Alpha" })).getByRole("button", { name: /actions for/i }));
+    await user.click(within(screen.getByRole("listitem", { name: "Alpha" })).getByRole("menuitem", { name: /export/i }));
     const text = await blobs[0].text();
-    await user.click(within(screen.getByRole("listitem", { name: "Alpha" })).getByRole("button", { name: /delete/i }));
+    await user.click(within(await screen.findByRole("listitem", { name: "Alpha" })).getByRole("button", { name: /actions for/i }));
+    await user.click(within(screen.getByRole("listitem", { name: "Alpha" })).getByRole("menuitem", { name: /delete/i }));
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: /delete campaign/i }));
     await user.upload(screen.getByLabelText(/import campaign file/i), new File([text], "c.json", { type: "application/json" }));
     await openExisting(user, "Alpha");
