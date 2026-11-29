@@ -83,6 +83,8 @@ export const CONTRAST_PAIRS: ContrastPair[] = [
   ...pairs("body", ["text-muted", "rubric", "link"], ["hover", "active"]),
   ...pairs("body", ["on-accent"], ["accent"]),
   ...pairs("ui", ["gold", "line-strong", "focus", "ember", "party", "monster"], SURFACES),
+  // Frames and the current Mode tab's gold underline (ticket 05), and focus rings next to pressed/hovered controls
+  ...pairs("ui", ["gold", "focus"], ["hover", "active"]),
   ...pairs("large", ["token-text"], ["party", "monster"]),
   ...pairs("body", ["map-label", "map-ink"], ["map-bg", "map-panel"]),
   ...pairs("ui", ["map-wall", "map-door", "map-route", "map-area-line", "map-select", "party", "monster", "map-ember"], ["map-bg"]),
