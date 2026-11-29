@@ -26,7 +26,9 @@ describe("Party tab and character sheets", () => {
     await user.clear(p.getByLabelText("Level")); await user.type(p.getByLabelText("Level"), "5");
     await user.clear(p.getByLabelText("INT score")); await user.type(p.getByLabelText("INT score"), "18");
     // Intelligence save is already ticked: the Mage class grants it.
-    await user.selectOptions(p.getByLabelText(/^Arcana/), "expertise");
+    await user.selectOptions(p.getByRole("combobox", { name: "Arcana proficiency" }), "expertise");
+    expect(p.getByRole("combobox", { name: "Arcana proficiency" })).toHaveValue("expertise");
+    expect(p.getByRole("combobox", { name: "Athletics proficiency" })).toHaveValue("");
     await user.selectOptions(p.getByLabelText("Spellcasting ability"), "int");
     await user.clear(p.getByLabelText("Level 1 slots")); await user.type(p.getByLabelText("Level 1 slots"), "4");
     await user.type(p.getByLabelText("Attack name"), "Dagger");

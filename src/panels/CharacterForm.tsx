@@ -466,10 +466,11 @@ export default function CharacterForm({ initial, onSave, onCancel }: { initial: 
       </fieldset>
       <Section title="Skills" open={Object.keys(w.skills ?? {}).length > 0} className="skills-grid">
         {SKILLS.map((s) => (
-          <label key={s.key} className="inline">{s.label} ({s.ability.toUpperCase()})
-            <select value={w.skills?.[s.key] ?? ""} onChange={(e) => setSkill(s.key, e.target.value as SkillLevel | "")}>
+          <label key={s.key} className="skill-pick">
+            <select aria-label={`${s.label} proficiency`} value={w.skills?.[s.key] ?? ""} onChange={(e) => setSkill(s.key, e.target.value as SkillLevel | "")}>
               <option value="">—</option><option value="proficient">Proficient</option><option value="expertise">Expertise</option>
             </select>
+            <span>{s.label} <span className="muted">({s.ability.toUpperCase()})</span></span>
           </label>
         ))}
       </Section>

@@ -317,6 +317,10 @@ button.text-action.inspiration[aria-pressed="true"] { color:var(--c-rubric); }
 .sheet-section-body.skills-grid { grid-template-columns:repeat(auto-fill, minmax(230px,1fr)); }
 .sheet-form label.inline { flex-direction:row; align-items:center; justify-content:space-between; gap:8px; }
 .sheet-form label.inline select { max-width:110px; }
+.sheet-form label.skill-pick { flex-direction:row; align-items:center; gap:8px; color:var(--c-text); font-size:13px; }
+.sheet-form label.skill-pick select { width:96px; flex:none; }
+.sheet-section-body.skills-grid { column-gap:24px; }
+.sheet-form label.skill-pick:has(option[value='']:not(:checked)) { color:var(--c-text-strong); font-weight:600; }
 .sheet-form .slot-row, .sheet-form .coin-row { display:grid; grid-template-columns:repeat(auto-fill, minmax(72px,1fr)); gap:6px; }
 .sheet-form .sheet-section-body > .list-editor, .sheet-form .sheet-section-body > .attack-new { grid-column:1 / -1; }
 /* Keep cells at a natural size instead of stretching across the panel */
