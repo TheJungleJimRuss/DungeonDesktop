@@ -1,0 +1,13 @@
+/* Book type (spec 0013 ticket 03): self-hosted, latin subset, woff2 only, so the service worker precaches them and
+   the app needs no font request off its own origin. Grenze Gotisch (titles), Alegreya (text) and Alegreya SC (small
+   caps on buttons and Mode tabs) are SIL Open Font License 1.1 (credited in src/srd/attribution.ts). */
+@font-face { font-family:"Alegreya"; font-style:normal; font-weight:400; font-display:swap; src:url("@fontsource/alegreya/files/alegreya-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family:"Alegreya"; font-style:normal; font-weight:500; font-display:swap; src:url("@fontsource/alegreya/files/alegreya-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family:"Alegreya"; font-style:normal; font-weight:600; font-display:swap; src:url("@fontsource/alegreya/files/alegreya-latin-600-normal.woff2") format("woff2"); }
+@font-face { font-family:"Alegreya"; font-style:normal; font-weight:700; font-display:swap; src:url("@fontsource/alegreya/files/alegreya-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family:"Alegreya"; font-style:italic; font-weight:400; font-display:swap; src:url("@fontsource/alegreya/files/alegreya-latin-400-italic.woff2") format("woff2"); }
+@font-face { font-family:"Alegreya"; font-style:italic; font-weight:700; font-display:swap; src:url("@fontsource/alegreya/files/alegreya-latin-700-italic.woff2") format("woff2"); }
+@font-face { font-family:"Alegreya SC"; font-style:normal; font-weight:400; font-display:swap; src:url("@fontsource/alegreya-sc/files/alegreya-sc-latin-400-normal.woff2") format("woff2"); }
+@font-face { font-family:"Alegreya SC"; font-style:normal; font-weight:500; font-display:swap; src:url("@fontsource/alegreya-sc/files/alegreya-sc-latin-500-normal.woff2") format("woff2"); }
+@font-face { font-family:"Alegreya SC"; font-style:normal; font-weight:700; font-display:swap; src:url("@fontsource/alegreya-sc/files/alegreya-sc-latin-700-normal.woff2") format("woff2"); }
+@font-face { font-family:"Grenze Gotisch"; font-style:normal; font-weight:600; font-display:swap; src:url("@fontsource/grenze-gotisch/files/grenze-gotisch-latin-600-normal.woff2") format("woff2"); }

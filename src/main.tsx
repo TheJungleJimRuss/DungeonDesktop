@@ -3,6 +3,7 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import UpdatePrompt from "./offline/UpdatePrompt";
 import { registerServiceWorker } from "./offline/updates";
+import "./theme/fonts.css";
 import "./styles.css";
 import { applyTheme, currentTheme } from "./theme/theme";
 

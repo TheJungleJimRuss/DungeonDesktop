@@ -15,7 +15,7 @@ import { confirmLeave, trackUnsaved } from "./unsaved";
 import ShortcutHelp from "./ShortcutHelp";
 import { selectionIdOf, selectStatBlock } from "../srd/selection";
 import { customSelectionId } from "../storage/customEntries";
-import { SRD_ATTRIBUTION, SRD_CHANGES } from "../srd/attribution";
+import { FONT_CREDIT, SRD_ATTRIBUTION, SRD_CHANGES } from "../srd/attribution";
 
 /** Registers Esc and one switch shortcut per Mode with the central shortcut layer. */
 function ModeShortcuts({ select }: { select: (id: ModeId | null) => void }) {
@@ -149,7 +149,7 @@ export default function Dashboard({ campaign, onExit }: { campaign: Campaign; on
           onOpenCustom={(c) => { selectStatBlock(campaign.id, customSelectionId(c.id)); setDrawer(true); setSearching(false); }}
           onOpen={(h) => { selectStatBlock(campaign.id, selectionIdOf(h)); setDrawer(true); setSearching(false); }} />
       )}
-      <footer className="srd-attribution muted">{SRD_ATTRIBUTION} {SRD_CHANGES}</footer>
+      <footer className="srd-attribution muted">{SRD_ATTRIBUTION} {SRD_CHANGES} {FONT_CREDIT}</footer>
     </div>
   );
 }
