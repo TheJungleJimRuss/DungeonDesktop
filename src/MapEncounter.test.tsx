@@ -188,6 +188,68 @@ describe("Tokens linked to Combatants", () => {
     expect(map.getByRole("button", { name: "Token Cultist" })).toHaveAttribute("aria-pressed", "false");
   });
 
+  describe("active turn glow", () => {
+    /** A stubbed prefers-reduced-motion query (other queries, such as the Theme's, never match). */
+    const stubReducedMotion = (reduced: boolean) =>
+      vi.stubGlobal("matchMedia", (q: string) => ({ matches: q.includes("reduced-motion") && reduced, media: q, addEventListener() {}, removeEventListener() {} }));
+    afterEach(() => vi.unstubAllGlobals());
+    const turnRing = (token: HTMLElement) => token.querySelector<SVGElement>(".token-turn");
+    const fade = (el: Element | null) => (el as HTMLElement | SVGElement | null)?.style.transitionDuration;
+
+    async function twoTokens(user: User) {
+      const { map } = await openCombat(user);
+      await addAdhoc(user, "Bandit", "10");
+      await addAdhoc(user, "Cultist", "9");
+      await user.click(map.getByRole("button", { name: /add tokens for all combatants/i }));
+      await map.findByRole("button", { name: "Token Bandit" });
+      await map.findByRole("button", { name: "Token Cultist" });
+      return map;
+    }
+
+    it("Next turn moves the glow from the row and Token of one combatant to the next, fading over 200 ms", async () => {
+      stubReducedMotion(false);
+      const user = userEvent.setup();
+      render(<App />);
+      const map = await twoTokens(user);
+      const token = (name: string) => map.getByRole("button", { name: `Token ${name}` });
+      await waitFor(() => expect(row("Bandit")).toHaveAttribute("aria-current", "true"));
+      expect(token("Bandit")).toHaveAttribute("aria-current", "true");
+      expect(token("Cultist")).not.toHaveAttribute("aria-current");
+      expect(turnRing(token("Bandit"))).toHaveAttribute("opacity", "1");
+      expect(turnRing(token("Cultist"))).toHaveAttribute("opacity", "0"); // kept, so it can fade in
+      expect(fade(row("Bandit"))).toBe("200ms");
+      expect(fade(turnRing(token("Bandit")))).toBe("200ms");
+
+      await user.click(screen.getByRole("button", { name: /next turn/i }));
+      await waitFor(() => expect(row("Cultist")).toHaveAttribute("aria-current", "true"));
+      expect(row("Bandit")).not.toHaveAttribute("aria-current");
+      await waitFor(() => expect(token("Cultist")).toHaveAttribute("aria-current", "true"));
+      expect(token("Bandit")).not.toHaveAttribute("aria-current");
+      expect(turnRing(token("Cultist"))).toHaveAttribute("opacity", "1");
+      expect(turnRing(token("Bandit"))).toHaveAttribute("opacity", "0");
+    });
+
+    it("moves instantly with reduced motion", async () => {
+      stubReducedMotion(true);
+      const user = userEvent.setup();
+      render(<App />);
+      const map = await twoTokens(user);
+      await waitFor(() => expect(row("Bandit")).toHaveAttribute("aria-current", "true"));
+      expect(fade(row("Bandit"))).toBe("0ms");
+      expect(fade(turnRing(map.getByRole("button", { name: "Token Bandit" })))).toBe("0ms");
+      expect(fade(turnRing(map.getByRole("button", { name: "Token Cultist" })))).toBe("0ms");
+    });
+
+    it("free Tokens carry no turn ring", async () => {
+      const user = userEvent.setup();
+      render(<App />);
+      const { map } = await openCombat(user);
+      await user.type(map.getByLabelText("Token name"), "Rock");
+      await user.click(map.getByRole("button", { name: /^add token$/i }));
+      expect(turnRing(await map.findByRole("button", { name: "Token Rock" }))).toBeNull();
+    });
+  });
+
   it("links a free token to an unplaced Combatant from the token list, and unlinks it keeping the name", async () => {
     const user = userEvent.setup();
     render(<App />);
