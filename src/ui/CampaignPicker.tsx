@@ -3,6 +3,7 @@ import * as repo from "../storage";
 import type { Campaign } from "../storage";
 import { ExportButton, ImportCampaign, UpdateCampaigns } from "./CampaignPortability";
 import { getMode } from "../modes/modes";
+import ThemeButton from "./ThemeButton";
 
 const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
 /** "today", "yesterday", "3 days ago", "2 months ago"... */
@@ -42,10 +43,13 @@ export default function CampaignPicker({ onOpen }: { onOpen: (c: Campaign) => vo
 
   return (
     <main className="picker">
+      {/* The cover: the app name in blackletter between gold rules, like the front board of a bound book. */}
       <header className="picker-head">
-        <p className="picker-brand">Dungeon Desktop</p>
-        <h1>Choose a campaign</h1>
-        <p className="muted">Everything stays on this device. Export a campaign to back it up or move it.</p>
+        <div className="picker-theme"><ThemeButton /></div>
+        <h1 className="picker-brand">Dungeon Desktop</h1>
+        <p className="picker-rule" aria-hidden="true"><span>❦</span></p>
+        <h2 className="picker-title">Choose a campaign</h2>
+        <p className="muted picker-note">Everything stays on this device. Export a campaign to back it up or move it.</p>
       </header>
       <form
         className="row picker-create"

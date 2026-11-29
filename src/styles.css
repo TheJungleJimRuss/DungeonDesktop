@@ -590,6 +590,56 @@ button.ghost.danger:hover:not(:disabled) { color:var(--c-danger); border-color:v
 .campaign-actions { gap:2px; flex-wrap:wrap; justify-content:flex-end; }
 .campaign-actions .primary { margin-left:8px; padding-inline:16px; }
 .picker-empty { padding:32px 16px; }
+
+/* ---- Campaign picker cover (spec 0013 ticket 08) ---- */
+/* Opening the app opens the book: the picker is a framed front board with the app name in blackletter between gold
+   rules, and each Campaign is a bound volume (a leather spine with gold bands, stacked page edges on the fore-edge). */
+.picker {
+  position:relative; box-sizing:border-box; width:min(720px, calc(100% - 32px)); max-width:none; margin:min(8vh, 64px) auto 48px;
+  padding:44px 32px 32px; border:1px solid var(--c-gold); border-radius:4px;
+  background:radial-gradient(ellipse at 50% -8%, color-mix(in srgb, var(--c-gold) 16%, transparent), transparent 62%), var(--c-panel);
+  box-shadow:inset 0 0 0 3px var(--c-panel), inset 0 0 0 4px color-mix(in srgb, var(--c-gold) 60%, transparent), var(--shade);
+}
+.picker::before, .picker::after {
+  content:"❦" / ""; position:absolute; top:-10px; font:14px/1 var(--font-body); color:var(--c-gold);
+  background:var(--c-page); padding:0 2px; pointer-events:none;
+}
+.picker::before { left:-12px; } .picker::after { right:-12px; transform:scaleX(-1); }
+.picker-theme { position:absolute; top:12px; right:12px; }
+.picker-head { text-align:center; margin-bottom:24px; }
+.picker .picker-head .picker-brand {
+  font-family:var(--font-title); font-weight:600; font-size:clamp(44px, 11vw, 76px); line-height:1; letter-spacing:.01em;
+  text-transform:none; color:var(--c-title); margin:0 !important; text-shadow:0 0 18px color-mix(in srgb, var(--c-ember) 22%, transparent);
+}
+.picker-rule { display:flex; align-items:center; gap:10px; margin:10px auto 12px !important; max-width:360px; color:var(--c-gold); font-size:16px; line-height:1; }
+.picker-rule::before, .picker-rule::after { content:""; flex:1; height:1px; border-block:1px solid color-mix(in srgb, var(--c-gold) 60%, transparent); }
+.picker .picker-head .picker-title { font-family:var(--font-caps); font-weight:700; font-size:19px; letter-spacing:.06em; color:var(--c-text-strong); margin:0 0 4px; }
+.picker-note { font-style:italic; }
+.picker-create { background:var(--c-panel-raised); border-color:color-mix(in srgb, var(--c-gold) 60%, transparent); border-radius:4px; }
+.picker .import { margin-bottom:12px; }
+.picker .campaign-list { gap:14px; margin-top:20px; }
+/* A volume: spine on the left, name in the title face, two page edges peeking out under the fore-edge. */
+.picker .campaign-list li {
+  --spine:var(--c-accent); --edge:color-mix(in srgb, var(--c-gold) 60%, transparent);
+  background:var(--c-panel-raised); border:1px solid var(--edge); border-radius:3px 10px 10px 3px; padding:12px 12px 12px 34px;
+  box-shadow:2px 2px 0 -1px var(--c-panel-raised), 2px 2px 0 0 var(--edge), 4px 4px 0 -1px var(--c-panel-raised), 4px 4px 0 0 var(--edge);
+  transition:border-color .12s, transform .12s;
+}
+.picker .campaign-list li:nth-child(even) { --spine:var(--c-party); }
+.picker .campaign-list li::before {
+  content:""; position:absolute; left:-1px; top:-1px; bottom:-1px; width:20px; border-radius:3px 0 0 3px; pointer-events:none;
+  background:
+    linear-gradient(to bottom, transparent 0 16%, var(--c-gold) 16% calc(16% + 2px), transparent calc(16% + 2px) calc(84% - 2px), var(--c-gold) calc(84% - 2px) 84%, transparent 84%),
+    linear-gradient(90deg, color-mix(in srgb, var(--spine) 70%, black), var(--spine) 35%, color-mix(in srgb, var(--spine) 85%, white) 55%, var(--spine) 75%, color-mix(in srgb, var(--spine) 65%, black));
+}
+.picker .campaign-list li:hover { border-color:var(--c-gold); transform:translateY(-1px); }
+.picker .campaign-info .name { font-family:var(--font-title); font-weight:600; font-size:22px; line-height:1.15; color:var(--c-title); }
+.picker .campaign-meta { font-style:italic; }
+@media (max-width:560px) {
+  .picker { width:calc(100% - 24px); margin-top:20px; padding:44px 14px 20px; }
+  .picker .campaign-list li { padding-left:30px; }
+  .picker .campaign-actions { justify-content:flex-start; }
+}
 @media (max-width: 560px) {
   .campaign-list li.row .campaign-info { flex-basis:100%; }
   .campaign-actions { width:100%; justify-content:flex-start; }
