@@ -1,10 +1,9 @@
-import { nextThemeChoice, resolveTheme } from "./theme";
+import { otherTheme, resolveTheme } from "./theme";
 
 describe("Theme choice", () => {
-  it("cycles Day → Night → System → Day", () => {
-    expect(nextThemeChoice("day")).toBe("night");
-    expect(nextThemeChoice("night")).toBe("system");
-    expect(nextThemeChoice("system")).toBe("day");
+  it("toggles between Day and Night", () => {
+    expect(otherTheme("day")).toBe("night");
+    expect(otherTheme("night")).toBe("day");
   });
 
   it("resolves System from the computer's light/dark setting, and Day/Night as chosen", () => {

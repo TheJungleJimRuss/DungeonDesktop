@@ -32,26 +32,34 @@ beforeEach(() => localStorage.clear());
 afterEach(() => vi.unstubAllGlobals());
 
 describe("Theme button", () => {
-  it("starts on System and cycles Day → Night → System, saying the current choice", async () => {
+  it("starts on the computer's setting and toggles Day ↔ Night, saying the current Theme", async () => {
     const user = userEvent.setup();
     render(<App />);
     await openCampaign(user);
-    expect(themeButton()).toHaveAccessibleName("Theme: System (click for Day)");
-    expect(themeButton()).toHaveAttribute("title", "Theme: System (click for Day)");
+    expect(themeButton()).toHaveAccessibleName("Theme: Day (click for Night)");
+    expect(themeButton()).toHaveAttribute("title", "Theme: Day (click for Night)");
     expect(rootTheme()).toBe("day"); // no matchMedia in jsdom: treated as not dark
+
+    await user.click(themeButton());
+    expect(themeButton()).toHaveAccessibleName("Theme: Night (click for Day)");
+    expect(rootTheme()).toBe("night");
+    expect(document.documentElement.style.colorScheme).toBe("dark");
 
     await user.click(themeButton());
     expect(themeButton()).toHaveAccessibleName("Theme: Day (click for Night)");
     expect(rootTheme()).toBe("day");
     expect(document.documentElement.style.colorScheme).toBe("light");
+  });
 
-    await user.click(themeButton());
-    expect(themeButton()).toHaveAccessibleName("Theme: Night (click for System)");
+  it("starts in Night on a dark computer, and the first click goes to Day", async () => {
+    stubDarkQuery(true);
+    const user = userEvent.setup();
+    render(<App />);
+    await openCampaign(user);
     expect(rootTheme()).toBe("night");
-    expect(document.documentElement.style.colorScheme).toBe("dark");
-
+    expect(themeButton()).toHaveAccessibleName("Theme: Night (click for Day)");
     await user.click(themeButton());
-    expect(themeButton()).toHaveAccessibleName("Theme: System (click for Day)");
+    expect(rootTheme()).toBe("day");
   });
 
   it("keeps the choice on this device across a reload", async () => {
@@ -59,12 +67,11 @@ describe("Theme button", () => {
     const first = render(<App />);
     await openCampaign(user);
     await user.click(themeButton());
-    await user.click(themeButton());
     first.unmount();
 
     render(<App />);
     await user.click(within(await screen.findByRole("listitem", { name: "Alpha" })).getByRole("button", { name: /open/i }));
-    expect(await screen.findByRole("button", { name: "Theme: Night (click for System)" })).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Theme: Night (click for Day)" })).toBeInTheDocument();
     expect(rootTheme()).toBe("night");
   });
 
@@ -73,11 +80,11 @@ describe("Theme button", () => {
     render(<App />);
     await openCampaign(user);
     act(() => setThemeChoice("night"));
-    expect(themeButton()).toHaveAccessibleName("Theme: Night (click for System)");
+    expect(themeButton()).toHaveAccessibleName("Theme: Night (click for Day)");
     expect(rootTheme()).toBe("night");
   });
 
-  it("on System, switches when the computer switches light/dark", async () => {
+  it("with no choice yet, switches when the computer switches light/dark", async () => {
     const os = stubDarkQuery(false);
     const user = userEvent.setup();
     render(<App />);
@@ -85,7 +92,8 @@ describe("Theme button", () => {
     expect(rootTheme()).toBe("day");
     os.set(true);
     expect(rootTheme()).toBe("night");
-    await user.click(themeButton()); // Day: the computer no longer matters
+    await user.click(themeButton()); // Day chosen: the computer no longer matters
+    expect(rootTheme()).toBe("day");
     os.set(false);
     os.set(true);
     expect(rootTheme()).toBe("day");
@@ -97,6 +105,6 @@ describe("Theme button", () => {
     await openCampaign(user);
     expect(themeButton()).not.toHaveAttribute("aria-keyshortcuts");
     await user.keyboard("t");
-    expect(themeButton()).toHaveAccessibleName("Theme: System (click for Day)");
+    expect(themeButton()).toHaveAccessibleName("Theme: Day (click for Night)");
   });
 });

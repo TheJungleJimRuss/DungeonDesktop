@@ -22,6 +22,8 @@ Both share the same type, layout, spacing and meaning; only colours change. A su
 bar cycles Day → Night → System (System follows the computer's light/dark setting, and is the default). The choice is
 kept per device.
 
+> Changed 2026-11-28 (user request): the Theme button toggles Day ↔ Night only; there is no System option. With nothing chosen yet on a device, the app follows the computer's light/dark setting (and keeps following it until the first click). `nextThemeChoice` became `otherTheme(theme)`.
+
 Across the whole app:
 
 - **Type:** blackletter (Grenze Gotisch) for titles only: campaign name, Mode and panel titles, Stat Block and NPC

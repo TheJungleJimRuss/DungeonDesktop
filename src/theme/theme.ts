@@ -2,15 +2,16 @@ import { useCallback, useLayoutEffect, useSyncExternalStore } from "react";
 import { notifyChange, onChange } from "../sync/changeBus";
 import { cssVarsFor } from "./palette";
 
+/** "system" = nothing chosen yet on this device: the computer's light/dark setting decides. */
 export type ThemeChoice = "day" | "night" | "system";
 export type Theme = "day" | "night";
 
-/** The Theme button's order: Day → Night → System → Day. */
-export function nextThemeChoice(choice: ThemeChoice): ThemeChoice {
-  return choice === "day" ? "night" : choice === "night" ? "system" : "day";
+/** The Theme button toggles the Theme on screen: Day ↔ Night. */
+export function otherTheme(theme: Theme): Theme {
+  return theme === "day" ? "night" : "day";
 }
 
-/** The effective Theme: System follows the computer's light/dark setting. */
+/** The effective Theme: with no choice yet, the computer's light/dark setting. */
 export function resolveTheme(choice: ThemeChoice, osPrefersDark: boolean): Theme {
   if (choice === "system") return osPrefersDark ? "night" : "day";
   return choice;
@@ -66,13 +67,13 @@ function subscribe(cb: () => void): () => void {
 }
 const snapshot = () => `${getThemeChoice()}|${osPrefersDark() ? "dark" : "light"}`;
 
-/** The Theme choice, the effective Theme, and `cycle` (Day → Night → System). Follows other tabs and, on
- *  System, the computer's light/dark setting. */
-export function useTheme(): { choice: ThemeChoice; theme: Theme; cycle: () => void } {
+/** The effective Theme and `toggle` (Day ↔ Night, saved on this device). Follows other tabs and, until the
+ *  first toggle, the computer's light/dark setting. */
+export function useTheme(): { theme: Theme; toggle: () => void } {
   const [choice, os] = useSyncExternalStore(subscribe, snapshot).split("|") as [ThemeChoice, string];
   const theme = resolveTheme(choice, os === "dark");
-  const cycle = useCallback(() => setThemeChoice(nextThemeChoice(getThemeChoice())), []);
-  return { choice, theme, cycle };
+  const toggle = useCallback(() => setThemeChoice(otherTheme(currentTheme())), []);
+  return { theme, toggle };
 }
 
 /** Mount once (App): keeps the root element in the effective Theme. */
