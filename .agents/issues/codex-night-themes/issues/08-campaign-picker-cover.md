@@ -6,9 +6,9 @@ Spec: docs/specs/0013-codex-and-night-themes.md (story 36)
 
 **Blocked by:** 05 Frames, top bar and dialogs
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Cover layout in Day and Night, works at narrow widths (no horizontal scroll at ~400px)
-- [ ] Campaign create/open/export/import unchanged for tests (accessible names kept)
-- [ ] Theme button available on the picker
-- [ ] App and portability tests green; checked by eye
+- [x] Cover layout in Day and Night, works at narrow widths (no horizontal scroll at ~400px)
+- [x] Campaign create/open/export/import unchanged for tests (accessible names kept)
+- [x] Theme button available on the picker
+- [x] App and portability tests green; checked by eye

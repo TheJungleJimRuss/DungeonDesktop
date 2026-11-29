@@ -107,4 +107,15 @@ describe("Theme button", () => {
     await user.keyboard("t");
     expect(themeButton()).toHaveAccessibleName("Theme: Day (click for Night)");
   });
+
+  it("is on the Campaign picker too, and the choice carries into the Campaign", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await screen.findByRole("heading", { name: /choose a campaign/i });
+    await user.click(themeButton());
+    expect(themeButton()).toHaveAccessibleName("Theme: Night (click for Day)");
+    expect(rootTheme()).toBe("night");
+    await openCampaign(user);
+    expect(themeButton()).toHaveAccessibleName("Theme: Night (click for Day)");
+  });
 });
