@@ -286,3 +286,34 @@ describe("SRD packs", () => {
     expect(s.getAllByLabelText("Quantity of Torch in Explorer's Pack")[1]).toHaveValue(10);
   });
 });
+
+describe("Collapsible sheet sections", () => {
+  it("folds a section from its heading and remembers it for every sheet", async () => {
+    localStorage.removeItem("dungeon-desktop:sheet-collapsed");
+    const user = userEvent.setup();
+    const { unmount } = render(<App />);
+    await openCampaign(user, "Folds");
+    await user.click(screen.getByRole("button", { name: /^party/i }));
+    const panel = await screen.findByRole("region", { name: /character sheets/i });
+    const p = within(panel);
+    await user.click(p.getByRole("button", { name: /add character/i }));
+    await user.type(p.getByLabelText("Name"), "Bram");
+    await user.click(p.getByRole("button", { name: /save member/i }));
+    const sheet = within(await p.findByRole("article", { name: "Bram character sheet" }));
+
+    const skills = sheet.getByRole("button", { name: "Skills" });
+    expect(skills).toHaveAttribute("aria-expanded", "true");
+    expect(sheet.getByText("Athletics")).toBeVisible();
+    await user.click(skills);
+    expect(skills).toHaveAttribute("aria-expanded", "false");
+    expect(sheet.queryByText("Athletics")).not.toBeVisible();
+    // Other sections stay open.
+    expect(sheet.getByRole("button", { name: "Saving throws" })).toHaveAttribute("aria-expanded", "true");
+    expect(localStorage.getItem("dungeon-desktop:sheet-collapsed")).toBe(JSON.stringify(["Skills"]));
+
+    await user.click(skills);
+    expect(sheet.getByText("Athletics")).toBeVisible();
+    expect(localStorage.getItem("dungeon-desktop:sheet-collapsed")).toBe("[]");
+    unmount();
+  });
+});

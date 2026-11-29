@@ -16,6 +16,7 @@ import { EmptyState } from "../ui/PanelStates";
 import RowMenu from "../ui/RowMenu";
 import { InspirationStar } from "./InspirationStar";
 import { useSrdEquipment } from "../ui/useSrdEquipment";
+import SheetCard from "../ui/SheetCard";
 
 /** Small one-line adder shown at the foot of a sheet section; `counted` adds a count field. */
 function AddInline({ label, onAdd, extra, counted, list }: { label: string; onAdd: (text: string, count: number) => void; extra?: { label: string; onAdd: (text: string, count: number) => void }; counted?: boolean; list?: string }) {
@@ -92,16 +93,16 @@ const EMPTY: PartyMemberInput = { name: "", class: "", level: 1, ac: 10, maxHp: 
 
 function Text({ title, body }: { title: string; body?: string }) {
   if (!body?.trim()) return null;
-  return <section className="sheet-card sheet-text"><h4>{title}</h4><p>{body}</p></section>;
+  return <SheetCard title={title} className="sheet-text"><p>{body}</p></SheetCard>;
 }
 
 function Items({ title, items, noun, onChange }: { title: string; items?: string[] | string; noun: string; onChange: (next: string[]) => void }) {
   const list = asList(items);
   return (
-    <section className="sheet-card sheet-text"><h4>{title}</h4>
+    <SheetCard title={title} className="sheet-text">
       <ul className="sheet-items">{list.map((x, i) => <li key={i}>{x}<RemoveBtn label={x} onClick={() => onChange(list.filter((_, j) => j !== i))} /></li>)}</ul>
       <AddInline label={noun} onAdd={(t) => onChange([...list, t])} />
-    </section>
+    </SheetCard>
   );
 }
 
@@ -156,28 +157,25 @@ function Sheet({ m }: { m: PartyMember }) {
       </div>
 
       <div className="sheet-grid">
-        <section className="sheet-card">
-          <h4>Saving throws</h4>
+        <SheetCard title="Saving throws">
           <ul className="sheet-list">
             {ABILITIES.map((a) => {
               const prof = (m.saveProficiencies ?? []).includes(a);
               return <li key={a}><span aria-hidden>{prof ? "●" : "○"}</span> {ABILITY_NAMES[a]} {roll(`${ABILITY_NAMES[a]} save`, saveBonus(ab, a, m.level, prof))}</li>;
             })}
           </ul>
-        </section>
-        <section className="sheet-card">
-          <h4>Skills</h4>
+        </SheetCard>
+        <SheetCard title="Skills">
           <ul className="sheet-list">
             {SKILLS.map((s) => {
               const p = m.skills?.[s.key];
               return <li key={s.key}><span aria-hidden>{p === "expertise" ? "◆" : p ? "●" : "○"}</span> {s.label} <span className="muted">({s.ability.toUpperCase()})</span> {roll(s.label, skillBonus(ab, s, m.level, p))}</li>;
             })}
           </ul>
-        </section>
+        </SheetCard>
 
       {casting && (
-        <section className="sheet-card">
-          <h4>Spellcasting</h4>
+        <SheetCard title="Spellcasting">
           <p>{ABILITY_NAMES[casting]} · Spell save DC {spellSaveDc(ab, casting, m.level)} · Spell attack {signed(spellAttackBonus(ab, casting, m.level))}</p>
           <ul className="sheet-slots">
             {SPELL_LEVELS.filter((_, i) => (slotsMax[i] ?? 0) > 0).map((l) => {
@@ -191,10 +189,10 @@ function Sheet({ m }: { m: PartyMember }) {
               );
             })}
           </ul>
-        </section>
+        </SheetCard>
       )}
 
-      <section className="sheet-card sheet-text"><h4>Attacks</h4>
+      <SheetCard title="Attacks" className="sheet-text">
         <ul className="sheet-items">
           {attacks.map((a, i) => (
             <li key={i}>{a.name}
@@ -220,12 +218,12 @@ function Sheet({ m }: { m: PartyMember }) {
         <AttackSearch label="Find weapon or spell" onPick={(a) => patch({ attacks: [...attacks, { ...a }] })} />
         <AddInline label="attack" onAdd={(t) => patch({ attacks: [...attacks, { name: t, ability: "str", proficient: true, count: 0, die: 0, bonus: 0, type: "" }] })} />
         <p className="muted hint">Found weapons and spells come with dice; for a custom attack set dice with Edit sheet.</p>
-      </section>
+      </SheetCard>
       <Items title="Spells" noun="spell" items={m.spells} onChange={(spells) => patch({ spells })} />
       <Items title="Features and traits" noun="trait" items={m.features} onChange={(features) => patch({ features })} />
       <Items title="Proficiencies" noun="proficiency" items={m.proficiencies} onChange={(proficiencies) => patch({ proficiencies })} />
       <Items title="Languages" noun="language" items={asLanguages(m.languages)} onChange={(languages) => patch({ languages })} />
-      <section className="sheet-card sheet-text"><h4>Equipment</h4>
+      <SheetCard title="Equipment" className="sheet-text">
         <ul className="sheet-items">
           {equipment.map((e, i) => (
             isPack(e)
@@ -238,8 +236,8 @@ function Sheet({ m }: { m: PartyMember }) {
         </ul>
         <AddInline counted list={srdGear.listId} label="item" onAdd={(name, n) => patch({ equipment: [...equipment, newEquipmentEntry(name, n, srdGear.items)] })} extra={{ label: "Add pack", onAdd: (name, n) => patch({ equipment: [...equipment, newEquipmentEntry(name, n, srdGear.items, true)] }) }} />
         {srdGear.datalist}
-      </section>
-      <section className="sheet-card sheet-text"><h4>Coin</h4><CoinPurse m={m} /></section>
+      </SheetCard>
+      <SheetCard title="Coin" className="sheet-text"><CoinPurse m={m} /></SheetCard>
       <Text title="Personality" body={m.personality} />
       <Text title="Backstory" body={m.backstory} />
       <Text title="Notes" body={m.notes} />

@@ -1063,3 +1063,15 @@ button.text-action.roll-link { min-height:0; min-width:0; padding:0 1px; }
 /* List rows whose name is a text toggle keep their two-line layout (name over muted detail); text-toggle's inline-block
    comes later in the file, so restate the flex column here. */
 button.text-toggle.npc-item, button.text-action.npc-item { display:flex; }
+
+/* Collapsible sheet sections (src/ui/SheetCard.tsx): the heading is a bare button that keeps the heading's look. */
+.sheet-card h4 button.sheet-fold {
+  display:flex; align-items:baseline; gap:6px; width:100%; min-height:24px; margin:0; padding:0; background:none; border:0; box-shadow:none;
+  border-radius:0; font:inherit; letter-spacing:inherit; text-transform:inherit; color:inherit; text-align:left; cursor:pointer;
+}
+.sheet-card h4 button.sheet-fold:hover:not(:disabled) { background:none; border:0; box-shadow:none; color:var(--c-title); }
+.sheet-card h4 button.sheet-fold:active:not(:disabled) { background:none; transform:none; }
+.sheet-card h4 button.sheet-fold:focus-visible { background:none; box-shadow:none; outline:2px solid var(--c-focus); outline-offset:2px; }
+.sheet-fold-mark { display:inline-block; width:1em; font-size:12px; }
+.sheet-card.collapsed { padding-bottom:4px; }
+.sheet-card.collapsed h4 { margin-bottom:0; border-bottom-color:transparent; }
