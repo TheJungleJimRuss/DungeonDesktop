@@ -900,3 +900,57 @@ a:focus-visible { outline:2px solid var(--c-focus); outline-offset:2px; border-r
 .picker-create input:focus-visible, .picker-create input:focus { box-shadow:none; }
 /* Active turn (spec 0013 ticket 06): a still ember glow on the current combatant's row; it fades to the next row on Next turn. */
 .init-row.active { border-color:var(--c-ember); box-shadow:0 0 0 1px color-mix(in srgb, var(--c-ember) 55%, transparent), 0 0 16px color-mix(in srgb, var(--c-ember) 32%, transparent); }
+
+/* ---- Initiative tracker and Stat Block (spec 0013 ticket 07) ---- */
+/* Initiative number in the title face, ruled like a ledger entry; the active row's number turns ember. */
+.init-top .init-input { width:46px; font:600 21px/1.1 var(--font-title); font-variant-numeric:tabular-nums lining-nums; color:var(--c-title);
+  background:transparent; border-color:transparent; border-bottom:1px dotted var(--c-line-strong); border-radius:0; padding:1px 2px; }
+.init-top .init-input:hover, .init-top .init-input:focus { border-color:var(--c-line-strong); border-style:solid; border-radius:var(--r-small); }
+.init-row .init-input.needs-roll { border:1px dashed var(--c-danger); border-radius:var(--r-small); }
+.init-row.active .init-top .init-input { color:var(--c-ember); }
+/* HP: a bar under the numbers on every row, jade for the party and rubric for monsters in both Themes.
+   A tick at half marks Bloodied, so the state reads from the bar's shape too. */
+.init-vitals { display:flex; flex-direction:column; align-items:flex-end; gap:2px; margin-left:auto; }
+.hp-bar { position:relative; display:block; height:7px; border-radius:999px; overflow:hidden;
+  background:color-mix(in srgb, var(--c-line) 55%, var(--c-panel)); box-shadow:inset 0 0 0 1px var(--c-line); }
+.hp-bar > span { display:block; height:100%; border-radius:inherit; background:currentColor; }
+.hp-bar::after { content:""; position:absolute; left:50%; top:0; bottom:0; width:1px; background:var(--c-text-muted); opacity:.75; }
+.hp-bar.side-party { color:var(--c-party); filter:none; } .hp-bar.side-monster { color:var(--c-monster); filter:none; }
+.init-vitals .hp-bar { width:96px; }
+:root[data-theme="night"] .hp-bar.side-monster > span { box-shadow:0 0 6px color-mix(in srgb, var(--c-monster) 60%, transparent); }
+/* States: each its own colour AND its own shape: Bloodied a solid edge, Dying a dashed one, Defeated a double one;
+   the word is always written too (flag, or "· Dying ✓●○○ ✗●●○" on a collapsed row). */
+.hp-flag { font-family:var(--font-caps); font-size:12px; letter-spacing:.03em; padding:0 7px; border-radius:999px; line-height:1.5; }
+.bloodied-flag { border-style:solid; } .dying-flag { border-style:dashed; } .defeated-flag { border:3px double currentColor; }
+.down-flag { color:var(--c-hp-down); border:3px double currentColor; }
+.init-row.bloodied { border-left:3px solid var(--c-hp-bloodied); }
+.init-row.dying { border-left:3px dashed var(--c-dying); }
+.init-row.defeated { border-left:3px double var(--c-defeated); }
+.init-row.defeated .init-hp { color:var(--c-defeated); }
+.save-tally { white-space:nowrap; }
+.save-pips { color:var(--c-dying); letter-spacing:.1em; font-size:11px; }
+/* Conditions: small-caps chips in the condition colour (violet, apart from links and HP states). */
+.condition-chip { border-radius:999px; background:color-mix(in srgb, var(--c-condition) 8%, transparent); overflow:hidden; }
+.condition-chip button { font-family:var(--font-caps); font-size:12px; letter-spacing:.03em; }
+.condition-summary { display:inline-flex; flex-wrap:wrap; gap:3px; }
+.condition-summary .condition-chip { margin:0; padding:0 7px; font:12px/1.5 var(--font-caps); letter-spacing:.03em; }
+/* Player card: the same HP box as a tracker row (numbers, state flag, jade bar). */
+.hp-box { display:inline-flex; flex-wrap:wrap; align-items:center; gap:2px 6px; }
+.hp-box .hp-bar { flex-basis:100%; max-width:110px; }
+.player-picker .hp-bar { height:5px; }
+
+/* Stat Block as a bestiary page: an arched, gold-ruled header with the blackletter name and a coloured initial,
+   rubric rules, a small-caps ability row in tabular figures, bold italic action names. */
+.stat-block .sb-head { text-align:center; margin:0 0 8px; padding:16px 12px 6px; background:var(--c-panel-raised);
+  border:1px solid var(--c-gold); border-bottom:3px double var(--c-rubric); border-radius:90px 90px 0 0 / 24px 24px 0 0; }
+.stat-block .sb-name { font-size:26px; color:var(--c-title); }
+.stat-block .sb-name::first-letter { color:var(--c-initial); font-size:1.4em; }
+:root[data-theme="night"] .stat-block .sb-name::first-letter { text-shadow:0 0 10px color-mix(in srgb, var(--c-ember) 50%, transparent); }
+.stat-block .sb-sub { margin:2px 0 0; color:var(--c-text-muted); }
+.sb-abilities { border-block:1px solid var(--c-rubric); margin:8px 0; }
+.sb-abilities th, .sb-abilities td { border:0; padding:2px; }
+.sb-abilities th { font-family:var(--font-caps); text-transform:lowercase; letter-spacing:.06em; font-weight:700; font-size:13px; color:var(--c-title); }
+.sb-abilities .sb-score { display:block; font-weight:700; font-size:14px; color:var(--c-text-strong); }
+.sb-abilities .sb-mod { display:block; color:var(--c-text-muted); }
+.stat-block .sb-section h3 { font-family:var(--font-caps); font-size:15px; letter-spacing:.04em; color:var(--c-title); border-bottom:1px solid var(--c-rubric); }
+.stat-block .sb-section p > strong > em { color:var(--c-text-strong); }

@@ -14,6 +14,21 @@ function useConditions(): Condition[] {
 /** Strips the SRD's **bold** markers for plain display. */
 const plain = (s: string) => s.replace(/\*\*/g, "");
 
+/** Read-only condition chips for a collapsed tracker row, so a condition never hides behind the fold. */
+export function ConditionSummary({ c }: { c: Combatant }) {
+  const all = useConditions();
+  const applied = c.conditions ?? [];
+  if (!applied.length) return null;
+  const byId = new Map(all.map((x) => [x.id, x]));
+  return (
+    <span className="condition-summary">
+      {applied.map((x) => (
+        <span key={x.id} className="condition-chip">{byId.get(x.id)?.name ?? x.id}{x.rounds !== undefined && ` (${x.rounds})`}</span>
+      ))}
+    </span>
+  );
+}
+
 /** Condition chips for one combatant (click a chip for its rules text) plus an apply form. */
 export function ConditionControls({ c, update }: { c: Combatant; update: Update }) {
   const all = useConditions();
