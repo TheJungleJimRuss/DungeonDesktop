@@ -6,10 +6,10 @@ Spec: docs/specs/0013-codex-and-night-themes.md (stories 41, 42)
 
 **Blocked by:** 06 Themed Map and turn glow, 07 Initiative tracker and Stat Block, 08 Campaign picker cover
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Every panel and dialog checked in Day and Night; fixes made
-- [ ] No horizontal overflow and zero console errors on each Mode
-- [ ] Contrast test still green; full Vitest and e2e green
-- [ ] Screenshots of both Themes delivered (not assertions)
-- [ ] Project notes updated; spec 0013 marked done
+- [x] Every panel and dialog checked in Day and Night; fixes made
+- [x] No horizontal overflow and zero console errors on each Mode
+- [x] Contrast test still green; full Vitest and e2e green (except the two known e2e failures: battle-map ruler, map-holes pillar)
+- [x] Screenshots of both Themes delivered (not assertions)
+- [x] Project notes updated; spec 0013 marked done

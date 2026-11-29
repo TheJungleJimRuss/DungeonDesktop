@@ -1,6 +1,6 @@
 # 0013 Codex and Night Themes (UI style overhaul)
 
-Status: approved 2026-11-28
+Status: done 2026-11-28 (approved 2026-11-28; tickets 01-09 built)
 Labels: ready-for-agent
 Source: user request 2026-11-28 ("a full stylistic UI overhaul, very stylized"). Two rounds of style mocks
 (docs/style-options/style-options.html, style-options-2.html); the DM picked Gilded Codex as the day look and
