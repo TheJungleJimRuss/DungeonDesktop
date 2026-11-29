@@ -7,10 +7,10 @@ import { currentHpOf, listParty, writeBackPartyHp, type PartyMember } from "../s
 import { monsterFromEntry, useCustomEntries } from "../storage/customEntries";
 import { endEncounter, saveEncounter, startEncounter, useActiveEncounter } from "../storage/encounters";
 import { useMaps } from "../storage/maps";
-import { DefeatModeToggle, HpControls, rowStateClass, useHpRolls } from "./HpControls";
+import { DefeatModeToggle, HpBar, HpControls, HpStateText, rowStateClass, useHpRolls } from "./HpControls";
 import { useChangeVersion } from "../sync/changeBus";
 import { CombatExtras, LairRow, monsterCombatants } from "./CombatExtras";
-import { ConditionControls, ConditionNotices } from "./ConditionControls";
+import { ConditionControls, ConditionNotices, ConditionSummary } from "./ConditionControls";
 import { advanceTurnWithConditions } from "../combat/conditions";
 import AwardXpStep from "./AwardXpStep";
 import AddNpcCombatants from "./AddNpcCombatants";
@@ -20,7 +20,7 @@ import { useTurnFade } from "../theme/motion";
 import { pickCombatant, useCombatPick } from "../combat/combatSelection";
 import { SaveEncounterButton, SaveEncounterForm, SavedEncounterList } from "./SavedEncounters";
 import {
-  abilityMod, addCombatant, isDying, maxHpOf, moveTie, removeCombatant, rewindTurn, setInitiative,
+  abilityMod, addCombatant, maxHpOf, moveTie, removeCombatant, rewindTurn, setInitiative,
   type Encounter, type NewCombatant,
 } from "../combat/rules";
 
@@ -233,7 +233,13 @@ function Tracker({ campaign, enc }: { campaign: PanelProps["campaign"]; enc: Enc
                       {c.name} <span className="muted" aria-hidden="true">{collapsed ? "▸" : "▾"}</span>
                     </button>
                   : <span className="name">{c.name}</span>}
-                {collapsed && c.kind !== "lair" && <span className="init-hp">{c.hp}/{maxHpOf(c)} HP{isDying(c) ? " · Dying" : ""}</span>}
+                {collapsed && <ConditionSummary c={c} />}
+                {c.kind !== "lair" && (
+                  <span className="init-vitals">
+                    {collapsed && <span className="init-hp">{c.hp}/{maxHpOf(c)} HP<HpStateText c={c} /></span>}
+                    <HpBar hp={c.hp} max={maxHpOf(c)} party={c.kind === "party"} />
+                  </span>
+                )}
                 <span className="init-tools">
                   <button aria-label={`Move ${c.name} up`} disabled={!tieUp} onClick={() => update((e) => moveTie(e, c.id, "up"))}>↑</button>
                   <button aria-label={`Move ${c.name} down`} disabled={!tieDown} onClick={() => update((e) => moveTie(e, c.id, "down"))}>↓</button>

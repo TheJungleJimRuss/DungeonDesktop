@@ -11,6 +11,8 @@ import {
 import { Loading, EmptyState } from "../ui/PanelStates";
 import CoinPurse from "./CoinPurse";
 import XpAward from "./XpAward";
+import { HpBar } from "./HpControls";
+import { isBloodied } from "../combat/rules";
 
 /** 10 + skill modifier; null when the member has no sheet abilities to work from. */
 function passiveSkill(m: PartyMember, key: string): number | null {
@@ -79,7 +81,13 @@ function Overview({ m }: { m: PartyMember }) {
       <div className="party-stats">
         <span>AC {m.ac}</span>
         <span>Proficiency {signed(proficiencyBonus(m.level))}</span>
-        <span>HP {hp}/{m.maxHp}</span>
+        <span className="hp-box">
+          <span className="hp">HP {hp}/{m.maxHp}</span>
+          {hp <= 0 && m.maxHp > 0
+            ? <span className="hp-flag down-flag">Down</span>
+            : isBloodied({ hp, maxHp: m.maxHp }) && <span className="hp-flag bloodied-flag">Bloodied</span>}
+          <HpBar hp={hp} max={m.maxHp} party />
+        </span>
         <span>Passive Perception {passivePerceptionOf(m)}</span>
         {insight !== null && <span>Passive Insight {insight}</span>}
         {investigation !== null && <span>Passive Investigation {investigation}</span>}
@@ -266,7 +274,7 @@ function PlayerCardPanel({ campaign }: PanelProps) {
         {members.map((m) => (
           <button key={m.id} aria-pressed={m.id === current.id} onClick={() => setSelected(m.id)}>
             {firstName(m.name)}
-            <span className={`hp-bar player-hp ${hpPercent(m) > 50 ? "ok" : hpPercent(m) > 25 ? "bloodied" : "down"}`} aria-hidden="true">
+            <span className={`hp-bar side-party player-hp ${hpPercent(m) > 50 ? "ok" : hpPercent(m) > 25 ? "bloodied" : "down"}`} aria-hidden="true">
               <span style={{ width: `${hpPercent(m)}%` }} />
             </span>
           </button>

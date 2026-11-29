@@ -20,6 +20,8 @@ export const ROLES = [
   "shadow", "scrim",
   // Rules and focus
   "line", "line-strong", "focus",
+  // The Stat Block name's coloured initial (ticket 07): jade on Day's vellum, rubric by candlelight
+  "initial",
   // Sides (HP bars, Tokens, turn markers): jade = party, rubric = monster in both Themes
   "party", "monster", "token-text",
   // Map
@@ -38,7 +40,7 @@ export const THEMES: Record<Theme, Palette> = {
     "hp-ok": "#2f6b5e", "hp-bloodied": "#875400", "hp-down": "#a3261c", dying: "#7a2a6a", defeated: "#5c5248", condition: "#5b3d9e",
     accent: "#8e1b1b", "on-accent": "#fbf3e0",
     shadow: "#4a3520", scrim: "#2b1d12",
-    line: "#d8c497", "line-strong": "#93702f", focus: "#2f6b5e",
+    line: "#d8c497", "line-strong": "#93702f", focus: "#2f6b5e", initial: "#2f6b5e",
     party: "#2f6b5e", monster: "#8e1b1b", "token-text": "#fbf3e0",
     "map-bg": "#f3e8cd", "map-grid": "#dccba2", "map-wall": "#2b1d12", "map-door": "#8e1b1b", "map-route": "#93702f",
     "map-label": "#2f5f53", "map-area-line": "#2f6b5e", "map-select": "#2f4f8a",
@@ -52,7 +54,7 @@ export const THEMES: Record<Theme, Palette> = {
     "hp-ok": "#6fbea4", "hp-bloodied": "#e6b04f", "hp-down": "#f08a76", dying: "#e08ac8", defeated: "#a39a90", condition: "#b9a3f0",
     accent: "#a3281c", "on-accent": "#f6e3bd",
     shadow: "#000000", scrim: "#0a0505",
-    line: "#3d2620", "line-strong": "#8a6a3a", focus: "#ff7b3a",
+    line: "#3d2620", "line-strong": "#8a6a3a", focus: "#ff7b3a", initial: "#ec7058",
     party: "#2f7a66", monster: "#c4402f", "token-text": "#fbf0d8",
     // The Map stays parchment by night too (user decision 2026-11-28): a dimmed vellum with Day's inks.
     "map-bg": "#e4d5b0", "map-grid": "#cbb78a", "map-wall": "#2b1d12", "map-door": "#8e1b1b", "map-route": "#7d5f26",
@@ -86,6 +88,8 @@ export const CONTRAST_PAIRS: ContrastPair[] = [
   // Frames and the current Mode tab's gold underline (ticket 05), and focus rings next to pressed/hovered controls
   ...pairs("ui", ["gold", "focus"], ["hover", "active"]),
   ...pairs("large", ["token-text"], ["party", "monster"]),
+  // Stat Block (ticket 07): the coloured initial is a large title letter; ability labels use `title` (listed above)
+  ...pairs("large", ["initial"], SURFACES),
   ...pairs("body", ["map-label", "map-ink"], ["map-bg", "map-panel"]),
   ...pairs("ui", ["map-wall", "map-door", "map-route", "map-area-line", "map-select", "party", "monster", "map-ember"], ["map-bg"]),
 ];

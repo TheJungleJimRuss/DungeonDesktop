@@ -27,14 +27,16 @@ export default function StatBlock({ monster: raw, rollable }: { monster: Monster
   const xp = m.xpInLair ? `XP ${m.xp.toLocaleString("en-US")}, or ${m.xpInLair.toLocaleString("en-US")} in lair` : `XP ${m.xp.toLocaleString("en-US")}`;
   return (
     <article className="stat-block" aria-label={`${m.name} Stat Block`}>
-      <h3 className="sb-name">{m.name}</h3>
-      <p className="sb-sub"><em>{m.size} {m.type}, {m.alignment}</em></p>
+      <header className="sb-head">
+        <h3 className="sb-name">{m.name}</h3>
+        <p className="sb-sub"><em>{m.size} {m.type}, {m.alignment}</em></p>
+      </header>
       <Line label="AC" value={`${m.ac}${m.acNote ? ` (${m.acNote})` : ""}`} />
       <Line label="HP" value={`${m.hp} (${m.hpRoll})`} />
       <Line label="Speed" value={m.speed} />
       <table className="sb-abilities" aria-label="Ability scores">
         <thead><tr>{ABILITIES.map(([, l]) => <th key={l}>{l}</th>)}</tr></thead>
-        <tbody><tr>{ABILITIES.map(([k, l]) => <td key={l} aria-label={l}>{m.abilities[k]} ({signed(mod(m.abilities[k]))})</td>)}</tr></tbody>
+        <tbody><tr>{ABILITIES.map(([k, l]) => <td key={l} aria-label={l}><span className="sb-score">{m.abilities[k]}</span> <span className="sb-mod">({signed(mod(m.abilities[k]))})</span></td>)}</tr></tbody>
       </table>
       <Line label="Saving Throws" value={m.saves.join(", ")} />
       <Line label="Skills" value={m.skills.join(", ")} />

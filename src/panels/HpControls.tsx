@@ -47,6 +47,31 @@ async function defensesOf(c: Combatant): Promise<Defenses> {
 export const rowStateClass = (c: Combatant) =>
   isDefeated(c) ? " defeated" : isDying(c) ? " dying" : isBloodied(c) ? " bloodied" : "";
 
+/** Death save marks: filled for each recorded save, hollow for the rest (●●○). Shape, not colour, carries the count. */
+export const savePips = (n: number) => "●".repeat(Math.min(3, n)) + "○".repeat(Math.max(0, 3 - n));
+
+/** An HP bar: jade for the party, rubric for everyone else (both Themes); a tick marks half HP (Bloodied).
+ *  Decorative: the HP numbers are always written next to it. */
+export function HpBar({ hp, max, party }: { hp: number; max: number; party: boolean }) {
+  const pct = max > 0 ? Math.min(100, Math.max(0, (hp / max) * 100)) : 0;
+  return (
+    <span className={"hp-bar side-" + (party ? "party" : "monster")} aria-hidden="true">
+      <span style={{ width: `${pct}%` }} />
+    </span>
+  );
+}
+
+/** The state word for a collapsed row: Dead / Defeated, Dying (with its death-save marks) or Bloodied. */
+export function HpStateText({ c }: { c: Combatant }) {
+  if (isDefeated(c)) return <> · {c.kind === "party" ? "Dead" : "Defeated"}</>;
+  if (isDying(c)) {
+    const s = c.deathSaves ?? { successes: 0, failures: 0 };
+    return <> · Dying <span className="save-pips" aria-hidden="true">✓{savePips(s.successes)} ✗{savePips(s.failures)}</span></>;
+  }
+  if (isBloodied(c)) return <> · Bloodied</>;
+  return null;
+}
+
 /** Death save tally and buttons for a party member at 0 HP. */
 function DeathSaves({ c, update }: { c: Combatant; update: Update }) {
   const s = c.deathSaves ?? { successes: 0, failures: 0 };
@@ -56,8 +81,8 @@ function DeathSaves({ c, update }: { c: Combatant; update: Update }) {
   return (
     <span className="death-saves row" role="group" aria-label={`Death saves ${c.name}`}>
       <span className="hp-flag dying-flag">Dying</span>
-      <span aria-label={`Death save successes ${c.name}`}>✓ {s.successes}/3</span>
-      <span aria-label={`Death save failures ${c.name}`}>✗ {s.failures}/3</span>
+      <span className="save-tally" aria-label={`Death save successes ${c.name}`}>✓ <span className="save-pips" aria-hidden="true">{savePips(s.successes)}</span><span className="visually-hidden">{s.successes}/3</span></span>
+      <span className="save-tally" aria-label={`Death save failures ${c.name}`}>✗ <span className="save-pips" aria-hidden="true">{savePips(s.failures)}</span><span className="visually-hidden">{s.failures}/3</span></span>
       <button aria-label={`Death save success ${c.name}`} onClick={() => record("success")}>Success</button>
       <button aria-label={`Death save failure ${c.name}`} onClick={() => record("failure")}>Failure</button>
     </span>

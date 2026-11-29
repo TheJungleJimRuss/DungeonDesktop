@@ -6,10 +6,10 @@ Spec: docs/specs/0013-codex-and-night-themes.md (stories 16, 20, 21, 26)
 
 **Blocked by:** 05 Frames, top bar and dialogs
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Party vs monster HP colours from party/monster roles in both Themes
-- [ ] Dying, Defeated, Bloodied and conditions distinguishable without colour alone (shape or text too)
-- [ ] Stat Block treatment applies everywhere a Stat Block shows (Combat, Stat Blocks panel, side drawer, NPC stat block)
-- [ ] Player card HP box matches the tracker
-- [ ] Combat and Stat Block Vitest suites green; checked by eye in Day and Night
+- [x] Party vs monster HP colours from party/monster roles in both Themes
+- [x] Dying, Defeated, Bloodied and conditions distinguishable without colour alone (shape or text too)
+- [x] Stat Block treatment applies everywhere a Stat Block shows (Combat, Stat Blocks panel, side drawer, NPC stat block)
+- [x] Player card HP box matches the tracker
+- [x] Combat and Stat Block Vitest suites green; checked by eye in Day and Night
