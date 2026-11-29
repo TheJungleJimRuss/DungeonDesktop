@@ -143,7 +143,7 @@ export function NpcView({ campaignId, npc, onEdit, onDelete, actions }: { campai
   return (
     <article className="npc-view">
       <div className="row">
-        <h3 className="grow">{npc.name || "Unnamed"}</h3>
+        <h3 className="grow npc-name">{npc.name || "Unnamed"}</h3>
         {actions}
         {onEdit && <button onClick={onEdit}>Edit</button>}
         {onDelete && <button className="danger" onClick={onDelete}>Delete</button>}

@@ -6,11 +6,11 @@ Spec: docs/specs/0013-codex-and-night-themes.md (stories 13-16, 40)
 
 **Blocked by:** 02 Stylesheet on Theme colours
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Fonts self-hosted (no third-party request) and present in the production build's precache list
-- [ ] Blackletter only on the title roles listed above
-- [ ] 14px body, small caps controls, tabular numbers where digits line up
-- [ ] SIL OFL licence noted beside the SRD attribution notes
-- [ ] e2e specs whose boundingBox positions moved (dashboard drag, map markers, battle map, map scale) repaired; full Vitest and e2e green
-- [ ] Offline e2e still passes
+- [x] Fonts self-hosted (no third-party request) and present in the production build's precache list
+- [x] Blackletter only on the title roles listed above
+- [x] 14px body, small caps controls, tabular numbers where digits line up
+- [x] SIL OFL licence noted beside the SRD attribution notes
+- [x] e2e specs whose boundingBox positions moved (dashboard drag, map markers, battle map, map scale) repaired (none needed repair); full Vitest green; e2e green except two failures that also fail without this ticket (battle-map "ruler measures", map-holes "pillar Shape ... can be clicked")
+- [x] Offline e2e still passes

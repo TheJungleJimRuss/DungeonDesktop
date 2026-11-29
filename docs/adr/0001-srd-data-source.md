@@ -58,3 +58,7 @@ Every upstream file added by spec 0004, with the SHA-256 the build checks (`scri
 | `5e-SRD-Weapon-Mastery-Properties.json` | `0932ec552adfc63fdf87d8e5c3fad4035a728092c78e1c8a32a8712c4ce6d969` |
 | `5e-SRD-Alignments.json` | `9dddd583e53ba11cef7f377384d5bd78e050fbaf67b093eed811ac41a65e5ba5` |
 | `5e-SRD-Ability-Scores.json` | `27f117bcef477273774f8e1c6554ac6a4d2e43551d5a2cb6d4277fb0945e0a6e` |
+
+## Addendum: bundled fonts (spec 0013, ticket 03)
+
+Not SRD data, but the other third-party material the app ships, so its licence note lives here too. Grenze Gotisch (titles), Alegreya and Alegreya SC (text and small caps) come from the `@fontsource/grenze-gotisch`, `@fontsource/alegreya` and `@fontsource/alegreya-sc` packages (5.3.0), latin subset, woff2 only (`src/theme/fonts.css`). All three are licensed under the SIL Open Font License 1.1, which allows bundling and redistribution with software as long as the fonts are not sold on their own and keep their copyright and licence notice; the full licence text ships in each package's `LICENSE`. They are self-hosted so the service worker precaches them and no font request leaves the app's origin. The footer shows the credit from `FONT_CREDIT` in `src/srd/attribution.ts` beside the SRD notice.
