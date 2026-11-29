@@ -27,7 +27,7 @@ export function BackgroundView({ b, onOpen }: { b: Background; onOpen?: OpenRef 
       <p className="sb-sub"><em>Background{b.source ? ` (${b.source}, not in SRD 5.2.1)` : ""}</em></p>
       <Line label="Ability Scores" value={b.abilityScores.join(", ")} />
       <p className="sb-line"><strong>Feat</strong>{" "}
-        {onOpen && b.feat.id ? <button type="button" className="link" onClick={() => onOpen("feat", b.feat.id)}>{b.feat.name}</button> : b.feat.name}</p>
+        {onOpen && b.feat.id ? <button type="button" className="text-action title" onClick={() => onOpen("feat", b.feat.id)}>{b.feat.name}</button> : b.feat.name}</p>
       <Line label="Skill Proficiencies" value={b.skills.join(", ")} />
       <Line label="Tool Proficiencies" value={b.tools.join(", ")} />
       {b.proficiencyChoices?.map((c) => <Line key={c} label="Choice" value={c} />)}
@@ -63,7 +63,7 @@ function Links({ label, type, refs, onOpen }: { label: string; type: "species" |
   return (
     <p className="sb-line"><strong>{label}</strong>{" "}
       {refs.map((r, i) => (
-        <span key={r.id}>{i > 0 && ", "}{onOpen ? <button type="button" className="link" onClick={() => onOpen(type, r.id)}>{r.name}</button> : r.name}</span>
+        <span key={r.id}>{i > 0 && ", "}{onOpen ? <button type="button" className="text-action title" onClick={() => onOpen(type, r.id)}>{r.name}</button> : r.name}</span>
       ))}
     </p>
   );
@@ -86,7 +86,7 @@ function TraitList({ refs, onOpen }: { refs: NameRef[]; onOpen?: OpenRef }) {
           <details key={r.id}>
             <summary>{r.name}</summary>
             {t && <RichText text={t.description} />}
-            {onOpen && <button type="button" className="link" onClick={() => onOpen("trait", r.id)}>Open {r.name}</button>}
+            {onOpen && <button type="button" className="text-action title" onClick={() => onOpen("trait", r.id)}>Open {r.name}</button>}
           </details>
         );
       })}

@@ -4,10 +4,10 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Map tools are text tabs; V/L/P/M keys and Esc behaviour are unchanged
-- [ ] Line/Area/Marker editors and segment types use text actions and toggles
-- [ ] Tokens have a Row menu; Map Esc/Delete claims don't fire while it is open (tested)
-- [ ] Existing map vitest and e2e specs pass
-- [ ] Browser-checked in Day and Night
+- [x] Map tools are text tabs; V/L/P/M keys and Esc behaviour are unchanged
+- [x] Line/Area/Marker editors and segment types use text actions and toggles
+- [x] Tokens have a Row menu; Map Esc/Delete claims don't fire while it is open (tested)
+- [x] Existing map vitest and e2e specs pass
+- [x] Browser-checked in Day and Night

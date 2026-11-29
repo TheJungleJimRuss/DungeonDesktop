@@ -4,11 +4,11 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Each editor shows Save as its only boxed button; Cancel is text
-- [ ] Add links read "+ Add …" under their lists; × glyphs keep names like "Remove Rapier"
-- [ ] Monster editor entries reorder from a Row menu, with the first/last items' missing moves
-- [ ] The unsaved-changes guard still works (text actions still mark the form dirty where they did)
-- [ ] Existing editor, paste and character tests pass
-- [ ] Browser-checked in Day and Night
+- [x] Each editor shows Save as its only boxed button; Cancel is text
+- [x] Add links read "+ Add …" under their lists; × glyphs keep names like "Remove Rapier"
+- [x] Monster editor entries reorder from a Row menu, with the first/last items' missing moves
+- [x] The unsaved-changes guard still works (text actions still mark the form dirty where they did)
+- [x] Existing editor, paste and character tests pass
+- [x] Browser-checked in Day and Night

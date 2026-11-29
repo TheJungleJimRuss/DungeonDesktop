@@ -15,7 +15,12 @@ export function LineEditor({ line, label, length, segment, onSegment, onSplit, o
   onRoute: (route: boolean) => void; onDelete: () => void;
 }) {
   const kinds = new Set(line.segments);
-  const options = KINDS.map(([v, t]) => <option key={v} value={v}>{t}</option>);
+  /** Plain / Wall / Door as text toggles; `value` null (a mixed Line) presses none. */
+  const kindToggles = (name: string, value: SegmentKind | null, index: number | null) => (
+    <span className="row segment-kinds" role="group" aria-label={name}>
+      {KINDS.map(([v, t]) => <button key={v} type="button" className="text-toggle" aria-pressed={value === v} onClick={() => onKind(index, v)}>{t}</button>)}
+    </span>
+  );
   const one = segment !== null && segment < line.segments.length ? segment : null;
   return (
     <div className="row map-line-editor" role="group" aria-label={`Edit ${label}`}>
@@ -24,27 +29,22 @@ export function LineEditor({ line, label, length, segment, onSegment, onSplit, o
       {line.route && one === null && <span className="muted">Click a segment on the map to pick it; double-click it to add a point.</span>}
       {line.route && one !== null && <>
         <span>Segment {one + 1}</span>
-        <button onClick={() => onSplit(one)}>Split segment</button>
-        <button onClick={() => onSegment(null)}>Deselect segment</button>
+        <button className="text-action" onClick={() => onSplit(one)}>Split segment</button>
+        <button className="text-action" onClick={() => onSegment(null)}>Deselect segment</button>
       </>}
       {!line.route && one === null && <>
-        <label>All segments{" "}
-          <select aria-label={`${label} type`} value={kinds.size === 1 ? line.segments[0] : "mixed"} onChange={(e) => onKind(null, e.target.value as SegmentKind)}>
-            {kinds.size > 1 && <option value="mixed" disabled>Mixed</option>}
-            {options}
-          </select>
-        </label>
+        <span>All segments</span>
+        {kindToggles(`${label} type`, kinds.size === 1 ? line.segments[0] : null, null)}
         <span className="muted">Click a segment on the map to change just that one; double-click it to add a point.</span>
       </>}
       {!line.route && one !== null && <>
-        <label>Segment {one + 1}{" "}
-          <select aria-label={`Segment ${one + 1} type`} value={line.segments[one]} onChange={(e) => onKind(one, e.target.value as SegmentKind)}>{options}</select>
-        </label>
-        <button onClick={() => onSplit(one)}>Split segment</button>
-        <button onClick={() => onSegment(null)}>All segments</button>
+        <span>Segment {one + 1}</span>
+        {kindToggles(`Segment ${one + 1} type`, line.segments[one], one)}
+        <button className="text-action" onClick={() => onSplit(one)}>Split segment</button>
+        <button className="text-action" onClick={() => onSegment(null)}>All segments</button>
       </>}
-      {!line.closed && <button onClick={() => onRoute(!line.route)} title={line.route ? "Turn this Route back into a Line" : "Turn this Line into a Route that shows its length"}>{line.route ? "Unmake route" : "Make route"}</button>}
-      <button className="danger" aria-label={`Delete ${label}`} onClick={onDelete}>Delete</button>
+      {!line.closed && <button className="text-action" onClick={() => onRoute(!line.route)} title={line.route ? "Turn this Route back into a Line" : "Turn this Line into a Route that shows its length"}>{line.route ? "Unmake route" : "Make route"}</button>}
+      <button className="text-action danger" aria-label={`Delete ${label}`} onClick={onDelete}>Delete</button>
     </div>
   );
 }

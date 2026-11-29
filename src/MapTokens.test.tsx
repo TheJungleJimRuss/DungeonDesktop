@@ -56,7 +56,8 @@ describe("Tokens on a Map", () => {
     const name = panel.getByLabelText("Name of Goblin");
     await user.clear(name); await user.type(name, "Boss{Enter}");
     await panel.findByRole("button", { name: "Token Boss" });
-    await user.click(panel.getByRole("button", { name: "Delete token Boss" }));
+    await user.click(panel.getByRole("button", { name: "Actions for Boss" }));
+    await user.click(panel.getByRole("menuitem", { name: "Delete" }));
     await waitFor(() => expect(panel.queryByRole("button", { name: "Token Boss" })).not.toBeInTheDocument());
     await waitFor(async () => expect((await listMaps(id))[0].tokens).toHaveLength(0));
   });
@@ -75,6 +76,35 @@ describe("Tokens on a Map", () => {
     await user.click(panel.getByRole("button", { name: "Token Bob" }));
     await user.keyboard("{Backspace}");
     await waitFor(async () => expect((await listMaps(id))[0].tokens).toEqual([]));
+  });
+
+  it("with a Token's Row menu open, Escape closes only the menu and Delete removes nothing", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const { id, panel } = await openMap(user);
+    const a = await addToken(user, panel, "Ann");
+    await addToken(user, panel, "Bob");
+    await user.click(a); // selected: its row offers the ink palette
+    const annRow = () => within(panel.getByRole("listitem", { name: "Token row Ann" }));
+    expect(await annRow().findByRole("group", { name: "Ink palette for Ann" })).toBeInTheDocument();
+
+    const trigger = panel.getByRole("button", { name: "Actions for Ann" });
+    await user.click(trigger);
+    expect(screen.getByRole("menu", { name: "Actions for Ann" })).toBeInTheDocument();
+    await user.keyboard("{Delete}");
+    await user.keyboard("{Backspace}");
+    expect((await listMaps(id))[0].tokens).toHaveLength(2);
+    expect(screen.getByRole("menu", { name: "Actions for Ann" })).toBeInTheDocument();
+
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("menu")).not.toBeInTheDocument();
+    expect(trigger).toHaveFocus();
+    // the Token stays selected, the tool stays Select and the Map stays open (no Dashboard)
+    expect(annRow().getByRole("group", { name: "Ink palette for Ann" })).toBeInTheDocument();
+    expect(panel.getByRole("button", { name: "Select" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("region", { name: "Map" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: /dashboard/i })).not.toBeInTheDocument();
+    expect((await listMaps(id))[0].tokens).toHaveLength(2);
   });
 
   it("places new Tokens on free squares and keeps them through export and import", async () => {

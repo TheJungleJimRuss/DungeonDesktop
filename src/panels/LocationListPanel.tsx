@@ -7,6 +7,7 @@ import {
 import { useNpcs } from "../storage/npcs";
 import { LocationView } from "./LocationViewPanel";
 import { Loading, EmptyState } from "../ui/PanelStates";
+import RowMenu from "../ui/RowMenu";
 
 function LocationListPanel({ campaign }: PanelProps) {
   const locations = useLocations(campaign.id);
@@ -16,6 +17,9 @@ function LocationListPanel({ campaign }: PanelProps) {
   const [newType, setNewType] = useState<LocationType>(DEFAULT_LOCATION_TYPE);
   const [typeFilter, setTypeFilter] = useState("");
   const [starredOnly, setStarredOnly] = useState(false);
+  /** Shared with the Location view below, so a row's Edit / Delete and the view's own do the same thing. */
+  const [editing, setEditing] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
 
   const add = (e: React.FormEvent) => {
     e.preventDefault();
@@ -37,7 +41,8 @@ function LocationListPanel({ campaign }: PanelProps) {
         <select aria-label="New location type" value={newType} onChange={(e) => setNewType(e.target.value as LocationType)}>
           {LOCATION_TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
         </select>
-        <button type="submit" className="primary">Add location</button>
+        {/* While the Location form is open its Save is the one boxed button. */}
+        <button type="submit" className={editing !== null && editing === selected ? "text-action" : "primary"}>Add location</button>
       </form>
       {locations.length > 0 && (
         <div className="loc-filters">
@@ -45,7 +50,7 @@ function LocationListPanel({ campaign }: PanelProps) {
             <option value="">All types</option>
             {LOCATION_TYPES.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
           </select>
-          <button aria-pressed={starredOnly} onClick={() => setStarredOnly(!starredOnly)}>★ Starred only</button>
+          <button className="text-toggle" aria-pressed={starredOnly} onClick={() => setStarredOnly(!starredOnly)}>★ Starred only</button>
         </div>
       )}
       {locations.length === 0 ? (
@@ -58,19 +63,25 @@ function LocationListPanel({ campaign }: PanelProps) {
             const type = locationTypeOf(l);
             return (
               <li key={l.id} className="loc-row">
-                <button className="npc-item" aria-pressed={selected === l.id} onClick={() => selectLocation(campaign.id, l.id)}>
+                <button className="text-toggle npc-item" aria-pressed={selected === l.id} onClick={() => selectLocation(campaign.id, l.id)}>
                   <span className="name"><span className="loc-dot" style={{ background: type.color }} aria-hidden="true" /> {l.name}</span>
                   <span className="muted">{type.label} · {count === 1 ? "1 NPC" : `${count} NPCs`}</span>
                 </button>
-                <button className="star-btn" aria-pressed={!!l.starred} aria-label={`${l.starred ? "Unstar" : "Star"} ${l.name} in list`}
-                  onClick={() => void setLocationStarred(l.id, !l.starred)}>{l.starred ? "★" : "☆"}</button>
+                <button className="text-action glyph star" aria-pressed={!!l.starred} aria-label={`${l.starred ? "Unstar" : "Star"} ${l.name} in list`}
+                  title={l.starred ? "Unstar" : "Star"} onClick={() => void setLocationStarred(l.id, !l.starred)}>
+                  <span aria-hidden="true">{l.starred ? "★" : "☆"}</span>
+                </button>
+                <RowMenu label={`Actions for ${l.name}`} items={[
+                  { label: "Edit", onSelect: () => { selectLocation(campaign.id, l.id); setEditing(l.id); } },
+                  { label: "Delete", danger: true, onSelect: () => setDeleting(l.id) },
+                ]} />
               </li>
             );
           })}
         </ul>)
       )}
       <hr />
-      <LocationView campaign={campaign} />
+      <LocationView campaign={campaign} editing={editing} setEditing={setEditing} deleting={deleting} setDeleting={setDeleting} />
     </div>
   );
 }

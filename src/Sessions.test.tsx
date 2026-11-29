@@ -79,7 +79,8 @@ describe("Sessions and scenes", () => {
     expect(sessions().queryByRole("button", { name: /cragmaw hideout \(current\)/i })).not.toBeInTheDocument();
     await user.type(sessions().getByLabelText(/^summary/i), "Into the cave");
     await user.click(sessions().getByRole("button", { name: /save session/i }));
-    await user.click(sessions().getByRole("button", { name: /mark as current/i }));
+    await user.click(sessions().getByRole("button", { name: "Actions for Cragmaw Hideout" }));
+    await user.click(sessions().getByRole("menuitem", { name: "Mark as current" }));
     expect(await sessions().findByRole("button", { name: /cragmaw hideout \(current\)/i })).toBeInTheDocument();
     expect(sessions().getByRole("button", { name: /^goblin ambush$/i })).toBeInTheDocument();
     await toDashboard(user);
@@ -104,12 +105,13 @@ describe("Sessions and scenes", () => {
     await user.type(t, "Ambush at dawn");
     await user.click(scenes().getByRole("button", { name: /save scene/i }));
     await scenes().findByRole("article", { name: "Scene Ambush at dawn" });
-    await user.click(scenes().getByRole("button", { name: /^delete ambush at dawn/i }));
+    await user.click(scenes().getByRole("button", { name: "Actions for Ambush at dawn" }));
+    await user.click(scenes().getByRole("menuitem", { name: "Delete" }));
     await user.click(scenes().getByRole("button", { name: /confirm delete/i }));
     expect(await scenes().findByText(/no scenes yet/i)).toBeInTheDocument();
   });
 
-  it("reorders scenes with the move buttons and by dragging", async () => {
+  it("reorders scenes from their Row menus, leaving out the first's Move up and the last's Move down", async () => {
     const user = userEvent.setup();
     render(<App />);
     await openCampaign(user, "Alpha");
@@ -117,11 +119,42 @@ describe("Sessions and scenes", () => {
     await addSession(user, "S1");
     for (const t of ["A", "B", "C"]) await addScene(user, { title: t });
     expect(order()).toEqual(["A", "B", "C"]);
-    expect(scenes().getByRole("button", { name: /move a up/i })).toBeDisabled();
-    await user.click(scenes().getByRole("button", { name: /move c up/i }));
+    const actions = (t: string) => scenes().getByRole("button", { name: `Actions for ${t}` });
+    const items = () => scenes().getAllByRole("menuitem").map((m) => m.textContent);
+
+    await user.click(actions("A"));
+    expect(items()).toEqual(["Move down", "Delete"]);
+    await user.keyboard("{Escape}");
+    await user.click(actions("B"));
+    expect(items()).toEqual(["Move up", "Move down", "Delete"]);
+    await user.keyboard("{Escape}");
+    await user.click(actions("C"));
+    expect(items()).toEqual(["Move up", "Delete"]);
+
+    await user.click(scenes().getByRole("menuitem", { name: "Move up" }));
     await vi.waitFor(() => expect(order()).toEqual(["A", "C", "B"]));
-    await user.click(scenes().getByRole("button", { name: /move a down/i }));
+    await vi.waitFor(() => expect(actions("C")).toHaveFocus());
+    await user.click(actions("A"));
+    await user.click(scenes().getByRole("menuitem", { name: "Move down" }));
     await vi.waitFor(() => expect(order()).toEqual(["C", "A", "B"]));
+    await vi.waitFor(() => expect(actions("A")).toHaveFocus());
+    // Now first, C has lost its Move up; B, still last, has no Move down.
+    await user.click(actions("C"));
+    expect(items()).toEqual(["Move down", "Delete"]);
+    await user.keyboard("{Escape}");
+    await user.click(actions("B"));
+    expect(items()).toEqual(["Move up", "Delete"]);
+    await user.keyboard("{Escape}");
+  });
+
+  it("reorders scenes by dragging", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openCampaign(user, "Alpha");
+    await openPrep(user);
+    await addSession(user, "S1");
+    for (const t of ["C", "A", "B"]) await addScene(user, { title: t });
+    expect(order()).toEqual(["C", "A", "B"]);
     const items = scenes().getAllByRole("listitem").filter((li) => li.classList.contains("scene"));
     fireEvent.dragStart(items[2]);
     fireEvent.dragOver(items[0]);
@@ -204,7 +237,8 @@ describe("Sessions and scenes", () => {
     await user.click(scenes().getByRole("checkbox", { name: "used" }));
     await user.click(scenes().getByRole("checkbox", { name: "done one" }));
     await user.click(scenes().getByRole("checkbox", { name: /played played/i }));
-    await user.click(sessions().getByRole("button", { name: /carry over/i }));
+    await user.click(sessions().getByRole("button", { name: "Actions for Night 1" }));
+    await user.click(sessions().getByRole("menuitem", { name: /carry over/i }));
     // the new session is current and selected
     await sessions().findByRole("button", { name: /next after night 1 \(current\)/i });
     await scenes().findByRole("heading", { level: 3, name: "Next after Night 1" });

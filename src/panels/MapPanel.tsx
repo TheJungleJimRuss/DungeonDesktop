@@ -40,6 +40,7 @@ import { findTargets, findView, lineBounds, lineCentre, type FindTarget } from "
 import { BATTLE_KEY, FIND_KEY, FIT_KEY, TOOL_KEYS, type Tool } from "../map/keys";
 import { INK_DEFAULTS } from "../theme/inks";
 import { InkSwatches } from "../ui/InkSwatches";
+import RowMenu from "../ui/RowMenu";
 
 const SCALE_MIN_PX = 4; // a scale never shrinks a Line's larger side below this on screen (it would become unreachable)
 const PAN_SLOP_PX = 3; // a press that moves less than this is a click, not a pan (or a Token drag)
@@ -516,18 +517,18 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
           )}
         </span>
         {TOOLS.map(([t, label, help]) => (
-          <button key={t} aria-pressed={tool === t} aria-keyshortcuts={TOOL_KEYS[t]} title={`${help} (${TOOL_KEYS[t]})`} onClick={() => pickTool(t)}>
+          <button key={t} className="text-toggle" aria-pressed={tool === t} aria-keyshortcuts={TOOL_KEYS[t]} title={`${help} (${TOOL_KEYS[t]})`} onClick={() => pickTool(t)}>
             {label}<kbd className="tool-key" aria-hidden="true">{TOOL_KEYS[t]}</kbd>
           </button>
         ))}
         <span className="row zoom-ctl" role="group" aria-label="Zoom">
-          <button aria-label="Zoom out" title="Zoom out (-)" onClick={() => zoomBy(1 / ZOOM_STEP)}>−</button>
+          <button className="text-action glyph" aria-label="Zoom out" title="Zoom out (-)" onClick={() => zoomBy(1 / ZOOM_STEP)}>−</button>
           <span className="muted" aria-live="polite">{formatZoom(pxPerSquare)}</span>
-          <button aria-label="Zoom in" title="Zoom in (+)" onClick={() => zoomBy(ZOOM_STEP)}>+</button>
-          <button aria-keyshortcuts={FIT_KEY} onClick={() => setView(fitView(mapBounds(map), size))} title={`Zoom to everything drawn on the Map (battle scale at the start point when it is empty) (${FIT_KEY})`}>Fit all</button>
+          <button className="text-action glyph" aria-label="Zoom in" title="Zoom in (+)" onClick={() => zoomBy(ZOOM_STEP)}>+</button>
+          <button className="text-action" aria-keyshortcuts={FIT_KEY} onClick={() => setView(fitView(mapBounds(map), size))} title={`Zoom to everything drawn on the Map (battle scale at the start point when it is empty) (${FIT_KEY})`}>Fit all</button>
           {map.showGrid && <span className="muted" aria-label="Grid scale" title="What one grid square stands for at this zoom">1 square = {formatSquares(gridSquares)}</span>}
         </span>
-        {rule && <button onClick={() => setRule(null)}>Clear measurement</button>}
+        {rule && <button className="text-action" onClick={() => setRule(null)}>Clear measurement</button>}
       </div>
       {/* Always one line tall, so the canvas never shifts while drawing or measuring (a shift moves the next click). */}
       <div className="map-status">
@@ -537,7 +538,7 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
           <span role="group" aria-label="Cut notch" className="row">
             <span>Cut notch? The new outline of {selLabel} is shown dashed</span>
             <button className="danger" onClick={confirmNotch}>Yes</button>
-            <button onClick={cancelNotch}>No</button>
+            <button className="text-action" onClick={cancelNotch}>No</button>
           </span>
         )}
         {refusedText && <span role="status" aria-label="Point drag">{refusedText}</span>}
@@ -736,13 +737,13 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
         <input aria-label="Token colour" type="color" value={color} onChange={(e) => setColor(e.target.value)} />
         <InkSwatches value={color} label="Ink palette for the new Token" onPick={setColor} />
         <button type="submit" className="primary" disabled={!name.trim()}>Add token</button>
-        {!map.partyToken && <button type="button" onClick={() => void change((m) => ({ ...m, partyToken: freeSquare(m, nearView) }))}>Add party token</button>}
-        {enc && <button type="button" onClick={() => void change((m) => withCombatantTokens(m, enc.combatants, enc.spot))}>Add tokens for all combatants</button>}
+        {!map.partyToken && <button type="button" className="text-action" onClick={() => void change((m) => ({ ...m, partyToken: freeSquare(m, nearView) }))}>Add party token</button>}
+        {enc && <button type="button" className="text-action" onClick={() => void change((m) => withCombatantTokens(m, enc.combatants, enc.spot))}>Add tokens for all combatants</button>}
       </form>
       {map.partyToken && (
         <div className="row" aria-label="Party token row">
           <span className="grow">★ Party token</span>
-          <button onClick={() => void change(({ partyToken: _gone, ...m }) => m as MapRecord)}>Remove party token</button>
+          <RowMenu label="Actions for Party token" items={[{ label: "Remove", danger: true, onSelect: () => void change(({ partyToken: _gone, ...m }) => m as MapRecord) }]} />
         </div>
       )}
       {shown.length > 0 && (
@@ -760,7 +761,7 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
                   {enc.combatants.filter((c) => c.kind !== "lair" && (c.id === t.combatantId || !placed.has(c.id))).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               )}
-              <button aria-label={`Delete token ${label}`} onClick={() => void change((m) => ({ ...m, tokens: m.tokens.filter((k) => k.id !== t.id) }))}>Delete</button>
+              <RowMenu label={`Actions for ${label}`} items={[{ label: "Delete", danger: true, onSelect: () => void change((m) => ({ ...m, tokens: m.tokens.filter((k) => k.id !== t.id) })) }]} />
             </li>
           ))}
         </ul>
@@ -813,14 +814,14 @@ function MapPanel({ campaign }: PanelProps) {
             {maps.map((m) => <option key={m.id} value={m.id}>{m.name}</option>)}
           </select>
         )}
-        <button onClick={add} disabled={locked}>New map</button>
-        <button onClick={() => { setConfirming(false); setRenaming(true); }} disabled={renaming}>Rename</button>
+        <button className="text-action" onClick={add} disabled={locked}>New map</button>
+        <button className="text-action" onClick={() => { setConfirming(false); setRenaming(true); }} disabled={renaming}>Rename</button>
         {confirming ? (
           <>
             <button className="danger" onClick={remove}>Yes, delete it</button>
-            <button onClick={() => setConfirming(false)}>Cancel</button>
+            <button className="text-action" onClick={() => setConfirming(false)}>Cancel</button>
           </>
-        ) : <button onClick={() => setConfirming(true)} disabled={inUse} title={inUse ? "The running Encounter is played on this Map" : undefined}>Delete map</button>}
+        ) : <button className="text-action danger" onClick={() => setConfirming(true)} disabled={inUse} title={inUse ? "The running Encounter is played on this Map" : undefined}>Delete map</button>}
       </div>
       <MapView_ key={current.id} map={current} enc={inUse ? enc! : undefined} />
     </div>

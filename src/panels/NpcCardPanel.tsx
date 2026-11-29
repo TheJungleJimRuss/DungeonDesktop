@@ -7,6 +7,7 @@ import { useCustomEntries } from "../storage/customEntries";
 import { useLocations } from "../storage/locations";
 import { useScratchNotes } from "../storage/notes";
 import type { PanelProps } from "./registry";
+import type { NpcActions } from "./NpcListPanel";
 import {
   NEW_NPC, createNpc, deleteNpc, emptyNpcDraft, selectNpc, updateNpc, useNpcs, useSelectedNpcId,
   type Npc, type NpcDraft,
@@ -67,19 +68,19 @@ function NpcForm({ campaignId, initial, onSave, onCancel }: { campaignId: string
           {d.secrets.map((s) => (
             <li key={s.id} className="row">
               <span className="grow">{s.text}</span>
-              <button type="button" aria-label={`Remove secret ${s.text}`}
-                onClick={() => setD({ ...d, secrets: d.secrets.filter((x) => x.id !== s.id) })}>Remove</button>
+              <button type="button" className="text-action glyph x" aria-label={`Remove secret ${s.text}`} title="Remove"
+                onClick={() => setD({ ...d, secrets: d.secrets.filter((x) => x.id !== s.id) })}>×</button>
             </li>
           ))}
         </ul>
         <div className="row">
           <input className="grow" aria-label="New secret" value={secret} onChange={(e) => setSecret(e.target.value)}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); addSecret(); } }} />
-          <button type="button" onClick={addSecret}>Add secret</button>
+          <button type="button" className="text-action" onClick={addSecret}>+ Add secret</button>
         </div>
       </fieldset>
       <div className="row end">
-        <button type="button" onClick={onCancel}>Cancel</button>
+        <button type="button" className="text-action" onClick={onCancel}>Cancel</button>
         <button type="submit" className="primary">Save</button>
       </div>
     </form>
@@ -106,13 +107,13 @@ function NpcStatBlockLink({ campaignId, npc }: { campaignId: string; npc: Npc })
       {res.status === "ok" && (
         <>
           <p>{res.sourceName} <span className="muted">AC {res.monster.ac}, HP {res.monster.hp}</span></p>
-          <button onClick={() => setShown(!shown)}>{shown ? "Hide Stat Block" : "Show Stat Block"}</button>
+          <button className="text-action" onClick={() => setShown(!shown)}>{shown ? "Hide Stat Block" : "Show Stat Block"}</button>
           {shown && <StatBlock monster={res.monster} />}
         </>
       )}
       <div className="row">
-        <button onClick={() => setPicking(true)}>{npc.statBlockId ? "Change Stat Block" : "Link Stat Block"}</button>
-        {npc.statBlockId && <button onClick={() => void updateNpc(npc.id, { statBlockId: undefined })}>Unlink Stat Block</button>}
+        <button className="text-action" onClick={() => setPicking(true)}>{npc.statBlockId ? "Change Stat Block" : "Link Stat Block"}</button>
+        {npc.statBlockId && <button className="text-action" onClick={() => void updateNpc(npc.id, { statBlockId: undefined })}>Unlink Stat Block</button>}
       </div>
       {picking && (
         <StatBlockPicker campaignId={campaignId} onClose={() => setPicking(false)}
@@ -145,8 +146,8 @@ export function NpcView({ campaignId, npc, onEdit, onDelete, actions }: { campai
       <div className="row">
         <h3 className="grow npc-name">{npc.name || "Unnamed"}</h3>
         {actions}
-        {onEdit && <button onClick={onEdit}>Edit</button>}
-        {onDelete && <button className="danger" onClick={onDelete}>Delete</button>}
+        {onEdit && <button className="text-action" onClick={onEdit}>Edit</button>}
+        {onDelete && <button className="text-action danger" onClick={onDelete}>Delete</button>}
       </div>
       <dl>
         {facts.filter(([, v]) => v.trim()).map(([k, v]) => (
@@ -172,55 +173,57 @@ export function NpcView({ campaignId, npc, onEdit, onDelete, actions }: { campai
 }
 
 /** The selected NPC's card (or the new/edit form). Embedded in the NPCs panel. */
-export function NpcCard({ campaign }: PanelProps) {
+export function NpcCard({ campaign, actions }: PanelProps & { actions: NpcActions }) {
   const npcs = useNpcs(campaign.id);
   const selected = useSelectedNpcId(campaign.id);
-  const [editing, setEditing] = useState<string | null>(null); // npc id being edited
-  const [confirming, setConfirming] = useState(false);
+  const { editing, setEditing, deleting, setDeleting } = actions;
 
   if (!npcs) return <Loading />;
+  const doomed = npcs.find((n) => n.id === deleting);
+  const confirm = doomed && (
+    <div className="backdrop">
+      <div role="dialog" aria-modal="true" aria-labelledby="del-npc-title" className="dialog">
+        <h2 id="del-npc-title">Delete "{doomed.name}"?</h2>
+        <p>This permanently removes the NPC and its secrets.</p>
+        <div className="row end">
+          <button className="text-action" onClick={() => setDeleting(null)}>Cancel</button>
+          <button className="danger" onClick={() => {
+            setDeleting(null);
+            if (selected === doomed.id) selectNpc(campaign.id, null);
+            if (editing === doomed.id) setEditing(null);
+            void deleteNpc(doomed.id);
+          }}>Delete NPC</button>
+        </div>
+      </div>
+    </div>
+  );
   if (selected === NEW_NPC) {
     return (
-      <NpcForm
+      <>{confirm}<NpcForm
         campaignId={campaign.id}
         initial={emptyNpcDraft()}
         onCancel={() => selectNpc(campaign.id, null)}
         onSave={(d) => void createNpc(campaign.id, d).then((n) => selectNpc(campaign.id, n.id))}
-      />
+      /></>
     );
   }
   const npc = npcs.find((n) => n.id === selected);
-  if (!npc) return <p className="muted">Select an NPC, or create a new one.</p>;
+  if (!npc) return <>{confirm}<p className="muted">Select an NPC, or create a new one.</p></>;
   if (editing === npc.id) {
     const { name, role, appearance, motivation, notes, secrets, factionTag, locationTag, locationId, statBlockId } = npc;
     return (
-      <NpcForm
+      <>{confirm}<NpcForm
         campaignId={campaign.id}
         initial={{ name, role, appearance, motivation, notes, secrets, factionTag, locationTag, locationId, statBlockId }}
         onCancel={() => setEditing(null)}
         onSave={(d) => void updateNpc(npc.id, d).then(() => setEditing(null))}
-      />
+      /></>
     );
   }
   return (
     <>
-      <NpcView campaignId={campaign.id} npc={npc} onEdit={() => setEditing(npc.id)} onDelete={() => setConfirming(true)} />
-      {confirming && (
-        <div className="backdrop">
-          <div role="dialog" aria-modal="true" aria-labelledby="del-npc-title" className="dialog">
-            <h2 id="del-npc-title">Delete "{npc.name}"?</h2>
-            <p>This permanently removes the NPC and its secrets.</p>
-            <div className="row end">
-              <button onClick={() => setConfirming(false)}>Cancel</button>
-              <button className="danger" onClick={() => {
-                setConfirming(false);
-                selectNpc(campaign.id, null);
-                void deleteNpc(npc.id);
-              }}>Delete NPC</button>
-            </div>
-          </div>
-        </div>
-      )}
+      <NpcView campaignId={campaign.id} npc={npc} onEdit={() => setEditing(npc.id)} onDelete={() => setDeleting(npc.id)} />
+      {confirm}
     </>
   );
 }

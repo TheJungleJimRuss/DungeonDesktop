@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from "react";
 import { registerPanel, type PanelProps } from "./registry";
-import { selectStatBlock } from "../srd/selection";
+import { selectStatBlock, useSelectedStatBlock } from "../srd/selection";
 import { MonsterEditor } from "./MonsterEditor";
 import {
   createCustomEntry, customSelectionId, deleteCustomEntry, emptyData, updateCustomEntry, useCustomEntries,
@@ -8,6 +8,7 @@ import {
 } from "../storage/customEntries";
 import { Loading, EmptyState } from "../ui/PanelStates";
 import { GUARD } from "../ui/unsaved";
+import RowMenu from "../ui/RowMenu";
 import { PasteDialog, UnreadNotice } from "../paste/PasteDialog";
 import { readItem } from "../paste/item";
 import { readSpell } from "../paste/spell";
@@ -74,7 +75,7 @@ function Editor({ campaignId, kind, entry, onDone }: { campaignId: string; kind:
     <>
     <form ref={formRef} {...GUARD} className="ce-form" aria-label={`Custom ${kind} editor`} onSubmit={(e) => void save(e)}>
       <Field label="Name" value={name} onChange={setName} autoFocus />
-      <button type="button" onClick={() => setPasting(true)}>Paste stat block</button>
+      <button type="button" className="text-action ce-build" onClick={() => setPasting(true)}>Paste stat block</button>
       {kind === "spell" && (
         <>
           <Field label="Level" value={f.level} onChange={set("level")} />
@@ -102,8 +103,8 @@ function Editor({ campaignId, kind, entry, onDone }: { campaignId: string; kind:
       )}
       <div className="row">
         <button type="submit" className="primary">Save</button>
-        <button type="button" onClick={() => onDone(null)}>Cancel</button>
-        {entry && <button type="button" className="danger" onClick={() => void deleteCustomEntry(entry.id).then(() => { selectStatBlock(campaignId, null); onDone(null); })}>Delete entry</button>}
+        <button type="button" className="text-action" onClick={() => onDone(null)}>Cancel</button>
+        {entry && <button type="button" className="text-action danger" onClick={() => void deleteCustomEntry(entry.id).then(() => { selectStatBlock(campaignId, null); onDone(null); })}>Delete entry</button>}
       </div>
     </form>
     <UnreadNotice lines={unread} />
@@ -116,14 +117,18 @@ function CustomEntriesBody({ campaign }: PanelProps) {
   const entries = useCustomEntries(campaign.id);
   /** `new:<kind>` drafts a new entry; otherwise the id of the entry being edited. */
   const [editing, setEditing] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const shownId = useSelectedStatBlock(campaign.id);
   if (!entries) return <Loading />;
   const editedEntry = editing && !editing.startsWith("new:") ? entries.find((e) => e.id === editing) : undefined;
   const done = (id: string | null) => { if (id) selectStatBlock(campaign.id, customSelectionId(id)); setEditing(null); };
   const kind = editing?.startsWith("new:") ? (editing.slice(4) as CustomKind) : editedEntry?.kind;
   return (
     <div className="custom-entries">
-      <div className="row">
-        {KINDS.map((k) => <button key={k} className="primary" onClick={() => setEditing(`new:${k}`)}>{`New ${k}`}</button>)}
+      <div className="row ce-new">
+        {KINDS.map((k) => (
+          <button key={k} className="text-action" aria-label={`New ${k}`} onClick={() => setEditing(`new:${k}`)}>{`+ New ${k}`}</button>
+        ))}
       </div>
       {kind === "monster" && <MonsterEditor key={editing} campaignId={campaign.id} entry={editedEntry} onDone={done} />}
       {kind && kind !== "monster" && (
@@ -134,11 +139,28 @@ function CustomEntriesBody({ campaign }: PanelProps) {
         <ul className="npc-items">
           {entries.map((e) => (
             <li key={e.id}>
-              <button className="npc-item" aria-pressed={editing === e.id}
-                onClick={() => { setEditing(e.id); selectStatBlock(campaign.id, customSelectionId(e.id)); }}>
-                <span className="name">{e.name}</span>
-                <span className="muted">Custom {e.kind}</span>
-              </button>
+              <div className="item-row">
+                <button className="text-toggle npc-item" aria-pressed={editing === e.id}
+                  onClick={() => { setEditing(e.id); selectStatBlock(campaign.id, customSelectionId(e.id)); }}>
+                  <span className="name">{e.name}</span>
+                  <span className="muted">Custom {e.kind}</span>
+                </button>
+                <RowMenu label={`Actions for ${e.name}`} items={[
+                  { label: "Show Stat Block", onSelect: () => selectStatBlock(campaign.id, customSelectionId(e.id)) },
+                  { label: "Delete entry", danger: true, onSelect: () => setDeleting(e.id) },
+                ]} />
+              </div>
+              {deleting === e.id && (
+                <div className="row" role="alert">
+                  <span>Delete "{e.name}"?</span>
+                  <button className="danger" autoFocus onClick={() => {
+                    setDeleting(null);
+                    if (editing === e.id) setEditing(null);
+                    void deleteCustomEntry(e.id).then(() => { if (shownId === customSelectionId(e.id)) selectStatBlock(campaign.id, null); });
+                  }}>Confirm delete entry</button>
+                  <button className="text-action" onClick={() => setDeleting(null)}>Cancel</button>
+                </div>
+              )}
             </li>
           ))}
         </ul>

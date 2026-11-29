@@ -1,6 +1,6 @@
 # 0015 Text actions and Row menus (fewer buttons)
 
-Status: approved 2026-11-28
+Status: done 2026-11-28 (approved 2026-11-28)
 Labels: ready-for-agent
 Source: user request 2026-11-28 ("Less things to be buttons and just be text you can click on"), after the Campaign
 picker was rebuilt as a contents page (Campaign name opens it, other actions in a ⋯ menu, Create/Import as text).

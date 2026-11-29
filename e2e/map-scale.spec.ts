@@ -78,7 +78,7 @@ test("drawing a wall and dragging a Token 1,000,000 squares from the start point
   await map.getByRole("button", { name: "Select", exact: true }).click();
   await page.mouse.click(...at(FAR + 4, FAR + 2.5));
   await map.getByRole("button", { name: "Segment 1 of Line 1" }).click();
-  await map.getByLabel("Segment 1 type").selectOption("wall");
+  await map.getByRole("group", { name: "Segment 1 type" }).getByRole("button", { name: "Wall" }).click();
   await expect.poll(async () => (await storedMap(page)).lines[0].segments).toEqual(["wall", "plain"]);
   // ...and it is drawn on those squares: its ends sit on (2, 2) and (6, 3) to within the stroke.
   at = await gridAt(map, view);

@@ -28,7 +28,7 @@ export function PasteDialog<T>({ read, onFill, onClose }: { read: (text: string)
         {empty && <p role="alert">Nothing in that text could be read.</p>}
         <div className="row end">
           <button type="button" className="primary" onClick={fill}>Fill</button>
-          <button type="button" onClick={onClose}>Cancel</button>
+          <button type="button" className="text-action" onClick={onClose}>Cancel</button>
         </div>
       </div>
     </div>

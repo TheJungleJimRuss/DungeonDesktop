@@ -9,6 +9,8 @@ import { useNpcs, type Npc } from "../storage/npcs";
 import { useScratchNotes } from "../storage/notes";
 import { Loading, EmptyState } from "../ui/PanelStates";
 import { GUARD } from "../ui/unsaved";
+import RowMenu from "../ui/RowMenu";
+import { useMovedFocus } from "../ui/useMovedFocus";
 
 function ItemsEditor({ label, items, onChange }: { label: string; items: SceneItem[]; onChange: (i: SceneItem[]) => void }) {
   const [text, setText] = useState("");
@@ -21,14 +23,15 @@ function ItemsEditor({ label, items, onChange }: { label: string; items: SceneIt
           <li key={it.id} className="row">
             <input className="grow" aria-label={`${label} text`} value={it.text}
               onChange={(e) => onChange(items.map((x) => (x.id === it.id ? { ...x, text: e.target.value } : x)))} />
-            <button type="button" aria-label={`Remove ${label} ${it.text}`} onClick={() => onChange(items.filter((x) => x.id !== it.id))}>Remove</button>
+            <button type="button" className="text-action glyph" aria-label={`Remove ${label} ${it.text}`} title="Remove"
+              onClick={() => onChange(items.filter((x) => x.id !== it.id))}>×</button>
           </li>
         ))}
       </ul>
       <div className="row">
         <input className="grow" aria-label={`New ${label}`} value={text} onChange={(e) => setText(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} />
-        <button type="button" onClick={add}>{`Add ${label}`}</button>
+        <button type="button" className="text-action" onClick={add}>{`+ Add ${label.toLowerCase()}`}</button>
       </div>
     </fieldset>
   );
@@ -67,7 +70,7 @@ function SceneForm({ scene, locations, npcs, onSave, onCancel }: {
         ))}
       </fieldset>
       <div className="row end">
-        <button type="button" onClick={onCancel}>Cancel</button>
+        <button type="button" className="text-action" onClick={onCancel}>Cancel</button>
         <button type="submit" className="primary">Save scene</button>
       </div>
     </form>
@@ -84,6 +87,8 @@ function ScenesPanel({ campaign }: PanelProps) {
   const [adding, setAdding] = useState(false);
   const [confirming, setConfirming] = useState<string | null>(null);
   const dragFrom = useRef<number | null>(null);
+  const sceneIds = sessions ? resolveSession(sessions, selected)?.scenes.map((sc) => sc.id) : undefined;
+  const markMoved = useMovedFocus(sceneIds, (id) => `scene-${id}`);
 
   if (!sessions || !locations || !npcs) return <Loading />;
   const session = resolveSession(sessions, selected);
@@ -93,21 +98,13 @@ function ScenesPanel({ campaign }: PanelProps) {
 
   return (
     <div className="scenes">
-      <div className="row">
-        <h3 className="grow">{session.title}</h3>
-        <button className="primary" onClick={() => { setAdding(true); setEditing(null); }}>Add scene</button>
-      </div>
-      {adding && (
-        <SceneForm scene={{ ...emptySceneDraft(), id: "new", played: false }} locations={locations} npcs={npcs}
-          onCancel={() => setAdding(false)}
-          onSave={(s) => { const { id: _i, played: _p, ...draft } = s; void addScene(session.id, draft).then(() => setAdding(false)); }} />
-      )}
+      <h3>{session.title}</h3>
       {session.scenes.length === 0 && !adding && <EmptyState>No scenes yet.</EmptyState>}
       <ol className="scene-items">
         {session.scenes.map((sc, i) => {
           const loc = locName(sc.locationId);
           return (
-            <li key={sc.id} className="scene" data-played={sc.played || undefined} draggable
+            <li key={sc.id} id={`scene-${sc.id}`} className="scene" data-played={sc.played || undefined} draggable
               onDragStart={(e) => { dragFrom.current = i; e.dataTransfer?.setData?.("text/plain", sc.id); }}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
@@ -122,10 +119,18 @@ function ScenesPanel({ campaign }: PanelProps) {
                 <article aria-label={`Scene ${sc.title}`}>
                   <div className="row">
                     <span className="drag-handle" aria-hidden="true" title="Drag to reorder">⠿</span>
-                    <h4 className="grow">{sc.title}</h4>
+                    <h4 className="grow">
+                      <button type="button" className="text-action title" aria-label={`Edit ${sc.title}`}
+                        onClick={() => { setEditing(sc.id); setAdding(false); }}>{sc.title}</button>
+                    </h4>
                     <label className="row"><input type="checkbox" checked={sc.played}
                       onChange={(e) => void setScenePlayed(session.id, sc.id, e.target.checked)} />
                       <span>{`Played ${sc.title}`}</span></label>
+                    <RowMenu label={`Actions for ${sc.title}`} items={[
+                      ...(i > 0 ? [{ label: "Move up", onSelect: () => { markMoved(sc.id); void moveScene(session.id, i, i - 1); } }] : []),
+                      ...(i < session.scenes.length - 1 ? [{ label: "Move down", onSelect: () => { markMoved(sc.id); void moveScene(session.id, i, i + 1); } }] : []),
+                      { label: "Delete", danger: true, onSelect: () => setConfirming(sc.id) },
+                    ]} />
                   </div>
                   {sc.goal && <p><strong>Goal:</strong> {sc.goal}</p>}
                   {sc.notes && <p className="location-notes">{sc.notes}</p>}
@@ -160,25 +165,27 @@ function ScenesPanel({ campaign }: PanelProps) {
                       </ul>
                     </div>
                   )}
-                  <div className="row">
-                    <button aria-label={`Move ${sc.title} up`} disabled={i === 0} onClick={() => void moveScene(session.id, i, i - 1)}>Up</button>
-                    <button aria-label={`Move ${sc.title} down`} disabled={i === session.scenes.length - 1} onClick={() => void moveScene(session.id, i, i + 1)}>Down</button>
-                    <button aria-label={`Edit ${sc.title}`} onClick={() => { setEditing(sc.id); setAdding(false); }}>Edit</button>
-                    {confirming === sc.id ? (
-                      <>
-                        <button className="danger" aria-label={`Confirm delete ${sc.title}`} onClick={() => { setConfirming(null); void deleteScene(session.id, sc.id); }}>Confirm delete</button>
-                        <button onClick={() => setConfirming(null)}>Cancel</button>
-                      </>
-                    ) : (
-                      <button className="danger" aria-label={`Delete ${sc.title}`} onClick={() => setConfirming(sc.id)}>Delete</button>
-                    )}
-                  </div>
+                  {confirming === sc.id && (
+                    <div className="row" role="group" aria-label={`Confirm delete ${sc.title}`}>
+                      <span className="muted">{`Delete "${sc.title}"?`}</span>
+                      <button className="danger" aria-label={`Confirm delete ${sc.title}`} autoFocus
+                        onClick={() => { setConfirming(null); void deleteScene(session.id, sc.id); }}>Confirm delete</button>
+                      <button className="text-action" onClick={() => setConfirming(null)}>Cancel</button>
+                    </div>
+                  )}
                 </article>
               )}
             </li>
           );
         })}
       </ol>
+      {adding ? (
+        <SceneForm scene={{ ...emptySceneDraft(), id: "new", played: false }} locations={locations} npcs={npcs}
+          onCancel={() => setAdding(false)}
+          onSave={(s) => { const { id: _i, played: _p, ...draft } = s; void addScene(session.id, draft).then(() => setAdding(false)); }} />
+      ) : (
+        <button type="button" className="text-action" onClick={() => { setAdding(true); setEditing(null); }}>+ Add scene</button>
+      )}
     </div>
   );
 }

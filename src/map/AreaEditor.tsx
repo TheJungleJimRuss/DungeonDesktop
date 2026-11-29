@@ -17,7 +17,7 @@ export function AreaEditor({ label, area, locations, onChange, onCreateLocation,
   /** True while one of the Area's Holes is selected: "Remove hole" (`onRemoveHole`) shows. */
   holeSelected: boolean; onRemoveHole: () => void;
 }) {
-  if (!area) return <div className="row map-area-editor"><button onClick={() => onChange(() => ({ kind: DEFAULT_AREA_KIND, color: DEFAULT_AREA_COLOR }))}>Make area</button></div>;
+  if (!area) return <div className="row map-area-editor"><button className="text-action" onClick={() => onChange(() => ({ kind: DEFAULT_AREA_KIND, color: DEFAULT_AREA_COLOR }))}>Make area</button></div>;
   // Changes are functions of the stored Area, so quick successive commits (tabbing through fields) never overwrite each other.
   const patch = (p: Partial<Area>) => onChange((a) => a && { ...a, ...p });
   const without = (key: "name" | "locationId", add?: Partial<Area>) => onChange((a) => { if (!a) return a; const { [key]: _old, ...rest } = a; return { ...rest, ...add }; });
@@ -44,9 +44,9 @@ export function AreaEditor({ label, area, locations, onChange, onCreateLocation,
       </select></label>
       <label title="A locked Area ignores single clicks (they reach what is under it); double-click it to select it"><input type="checkbox" aria-label="Area locked" checked={!!area.locked}
         onChange={(e) => { const locked = e.target.checked; onChange((a) => { if (!a) return a; const { locked: _old, ...rest } = a; return locked ? { ...rest, locked: true } : rest; }); }} /> Locked</label>
-      {holeSelected && <button onClick={onRemoveHole} title="Fill this Hole back in (Delete)">Remove hole</button>}
-      {!subtracting && <button onClick={onSubtract} title="Cut another Shape or Area out of this Area">Subtract shape</button>}
-      <button onClick={() => onChange(() => undefined)}>Unmake area</button>
+      {holeSelected && <button className="text-action" onClick={onRemoveHole} title="Fill this Hole back in (Delete)">Remove hole</button>}
+      {!subtracting && <button className="text-action" onClick={onSubtract} title="Cut another Shape or Area out of this Area">Subtract shape</button>}
+      <button className="text-action" onClick={() => onChange(() => undefined)}>Unmake area</button>
     </div>
   );
 }

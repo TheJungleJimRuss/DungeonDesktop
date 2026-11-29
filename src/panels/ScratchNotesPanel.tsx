@@ -8,6 +8,8 @@ import {
 } from "../storage/notes";
 import { Loading, EmptyState } from "../ui/PanelStates";
 import { GUARD } from "../ui/unsaved";
+import RowMenu from "../ui/RowMenu";
+import { firstWords } from "../ui/useMovedFocus";
 
 const sceneKey = (sessionId?: string, sceneId?: string) => (sessionId && sceneId ? `${sessionId}|${sceneId}` : "");
 const parseScene = (v: string): Pick<ScratchAttachment, "sessionId" | "sceneId"> => {
@@ -79,11 +81,12 @@ function ScratchNotesPanel({ campaign }: PanelProps) {
 
   return (
     <div className="pinned-notes">
+      {/* Newest notes come first, so the add form stays above the list it adds to. */}
       <form className="npc-form" onSubmit={add}>
         <textarea rows={2} aria-label="New scratch note" value={draft} onChange={(e) => setDraft(e.target.value)} />
         <div className="row">
           <Attach npcs={npcs} sessions={sessions} npcId={npcId} scene={sceneChoice} onNpc={setNpcChoice} onScene={setSceneChoice} />
-          <button className="primary" type="submit">Add scratch note</button>
+          <button className="text-action" type="submit">+ Add scratch note</button>
         </div>
       </form>
       {notes.length === 0 && <EmptyState>No scratch notes yet.</EmptyState>}
@@ -100,21 +103,21 @@ function ScratchNotesPanel({ campaign }: PanelProps) {
                     <Attach npcs={npcs} sessions={sessions} npcId={editing.npcId} scene={editing.scene}
                       onNpc={(v) => setEditing({ ...editing, npcId: v })} onScene={(v) => setEditing({ ...editing, scene: v })} />
                     <button type="submit" className="primary">Save scratch note</button>
-                    <button type="button" onClick={() => setEditing(null)}>Cancel</button>
+                    <button type="button" className="text-action" onClick={() => setEditing(null)}>Cancel</button>
                   </div>
                 </form>
               ) : (
                 <div className="row">
                   <div className="grow">
-                    <span data-note-text>{n.text}</span>
+                    <button type="button" className="text-action title note-text" data-note-text aria-label={`Edit scratch note: ${n.text}`}
+                      onClick={() => setEditing({ id: n.id, text: n.text, npcId: npcExists(n.npcId) ? n.npcId! : "", scene: scene ? sceneKey(n.sessionId, n.sceneId) : "" })}>{n.text}</button>
                     {(npcExists(n.npcId) || scene) && (
                       <div className="muted">{[npcExists(n.npcId) && `NPC: ${npcName(n.npcId!)}`, scene && `Scene: ${scene}`].filter(Boolean).join(" · ")}</div>
                     )}
                   </div>
-                  <button aria-label={`Edit scratch note: ${n.text}`}
-                    onClick={() => setEditing({ id: n.id, text: n.text, npcId: npcExists(n.npcId) ? n.npcId! : "", scene: scene ? sceneKey(n.sessionId, n.sceneId) : "" })}>Edit</button>
-                  <button className="danger" aria-label={`Delete scratch note: ${n.text}`}
-                    onClick={() => void removeScratchNote(n.id)}>Delete</button>
+                  <RowMenu label={`Actions for ${firstWords(n.text)}`} items={[
+                    { label: "Delete", danger: true, onSelect: () => void removeScratchNote(n.id) },
+                  ]} />
                 </div>
               )}
             </li>

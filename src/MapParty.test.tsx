@@ -57,7 +57,8 @@ describe("Party Token", () => {
     await waitFor(async () => expect((await listMaps(id))[0].partyToken).toEqual({ x: 1, y: 0 }));
     expect(panel.getAllByRole("button", { name: "Party token" })).toHaveLength(1);
     expect(tok).toHaveTextContent("★");
-    await user.click(panel.getByRole("button", { name: "Remove party token" }));
+    await user.click(panel.getByRole("button", { name: "Actions for Party token" }));
+    await user.click(panel.getByRole("menuitem", { name: "Remove" }));
     await waitFor(async () => expect((await listMaps(id))[0].partyToken).toBeUndefined());
     expect(panel.queryByRole("button", { name: "Party token" })).not.toBeInTheDocument();
     expect(panel.getByRole("button", { name: "Add party token" })).toBeInTheDocument();
@@ -147,7 +148,8 @@ describe("Party Token", () => {
     await user.keyboard("{ArrowRight}");
     await waitFor(async () => expect(await partyAt(id)).toBeDefined());
     const loc = await partyAt(id);
-    await user.click(panel.getByRole("button", { name: "Remove party token" }));
+    await user.click(panel.getByRole("button", { name: "Actions for Party token" }));
+    await user.click(panel.getByRole("menuitem", { name: "Remove" }));
     await waitFor(async () => expect((await listMaps(id))[0].partyToken).toBeUndefined());
     expect(await partyAt(id)).toBe(loc);
   });

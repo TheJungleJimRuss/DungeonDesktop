@@ -74,7 +74,7 @@ export default function QuickAdd({ campaign }: { campaign: Campaign }) {
             <form onSubmit={submit}>
               <div role="radiogroup" aria-label="What to add" className="row quick-add-kinds">
                 {KINDS.map((k) => (
-                  <button key={k.id} type="button" role="radio" aria-checked={kind === k.id}
+                  <button key={k.id} type="button" role="radio" className="text-toggle" aria-checked={kind === k.id}
                     onClick={() => { setKind(k.id); setStatus(""); nameRef.current?.focus(); }}>{k.label}</button>
                 ))}
               </div>
@@ -84,7 +84,7 @@ export default function QuickAdd({ campaign }: { campaign: Campaign }) {
               </label>
               <p role="status" className="muted">{status}</p>
               <div className="row end">
-                <button type="button" onClick={close}>Done</button>
+                <button type="button" className="text-action" onClick={close}>Done</button>
                 <button type="submit" className="primary">Add {label}</button>
               </div>
             </form>

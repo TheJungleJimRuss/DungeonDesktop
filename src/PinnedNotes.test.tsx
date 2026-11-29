@@ -29,6 +29,10 @@ async function addNote(user: User, text: string) {
   await user.click(within(panel()).getByRole("button", { name: /add note/i }));
   await within(panel()).findByText(text);
 }
+async function menu(user: User, note: string, item: string) {
+  await user.click(within(panel()).getByRole("button", { name: `Actions for ${note}` }));
+  await user.click(within(panel()).getByRole("menuitem", { name: item }));
+}
 const texts = () => within(panel()).queryAllByRole("listitem").map((li) => li.querySelector("[data-note-text]")?.textContent);
 
 describe("Pinned notes", () => {
@@ -58,17 +62,21 @@ describe("Pinned notes", () => {
     expect(texts()).toEqual(["New text"]);
   });
 
-  it("reorders with move up and down, and disables the ends", async () => {
+  it("reorders with Move up and Move down from the Row menu, which leaves them out at the ends", async () => {
     const user = userEvent.setup();
     render(<App />);
     await createCampaign(user, "A");
     await openCampaign(user, "A");
     for (const t of ["one", "two", "three"]) await addNote(user, t);
-    expect(within(panel()).getByRole("button", { name: /move up: one/i })).toBeDisabled();
-    expect(within(panel()).getByRole("button", { name: /move down: three/i })).toBeDisabled();
-    await user.click(within(panel()).getByRole("button", { name: /move up: three/i }));
+    await user.click(within(panel()).getByRole("button", { name: "Actions for one" }));
+    expect(within(panel()).queryByRole("menuitem", { name: "Move up" })).not.toBeInTheDocument();
+    await user.keyboard("{Escape}");
+    await user.click(within(panel()).getByRole("button", { name: "Actions for three" }));
+    expect(within(panel()).queryByRole("menuitem", { name: "Move down" })).not.toBeInTheDocument();
+    await user.click(within(panel()).getByRole("menuitem", { name: "Move up" }));
     await waitFor(() => expect(texts()).toEqual(["one", "three", "two"]));
-    await user.click(within(panel()).getByRole("button", { name: /move down: one/i }));
+    await waitFor(() => expect(within(panel()).getByRole("button", { name: "Actions for three" })).toHaveFocus());
+    await menu(user, "one", "Move down");
     await waitFor(() => expect(texts()).toEqual(["three", "one", "two"]));
   });
 
@@ -79,8 +87,8 @@ describe("Pinned notes", () => {
     await openCampaign(user, "A");
     await addNote(user, "keep");
     await addNote(user, "drop");
-    await user.click(within(panel()).getByRole("button", { name: /remove note: drop/i }));
-    expect(texts()).toEqual(["keep"]);
+    await menu(user, "drop", "Remove");
+    await waitFor(() => expect(texts()).toEqual(["keep"]));
   });
 
   it("persists order across reload and keeps Campaigns separate", async () => {
@@ -91,7 +99,8 @@ describe("Pinned notes", () => {
     await openCampaign(user, "A");
     await addNote(user, "a1");
     await addNote(user, "a2");
-    await user.click(within(panel()).getByRole("button", { name: /move up: a2/i }));
+    await menu(user, "a2", "Move up");
+    await waitFor(() => expect(texts()).toEqual(["a2", "a1"]));
     first.unmount();
 
     render(<App />);
@@ -110,7 +119,8 @@ describe("Pinned notes", () => {
     await openCampaign(user, "Exported");
     await addNote(user, "remember this");
     await addNote(user, "and this");
-    await user.click(within(panel()).getByRole("button", { name: /move up: and this/i }));
+    await menu(user, "and this", "Move up");
+    await waitFor(() => expect(texts()).toEqual(["and this", "remember this"]));
     await user.click(screen.getByRole("button", { name: /all campaigns/i }));
     await user.click(within(await screen.findByRole("listitem", { name: "Exported" })).getByRole("button", { name: /actions for/i }));
     await user.click(within(screen.getByRole("listitem", { name: "Exported" })).getByRole("menuitem", { name: /export/i }));

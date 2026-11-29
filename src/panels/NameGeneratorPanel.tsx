@@ -40,13 +40,13 @@ function NameGenerator({ campaign }: PanelProps) {
           {STYLES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
         </select>
         <button className="primary" onClick={() => reroll()}>Reroll</button>
-        <button onClick={() => setOpen(false)}>Hide</button>
+        <button className="text-action" onClick={() => setOpen(false)}>Hide</button>
       </div>
       <ul className="npc-items">
         {names.map((n) => (
           <li key={n} className="row">
             <span className="gen-name grow">{n}</span>
-            <button aria-label={`Create NPC ${n}`} onClick={() => void create(n)}>Create NPC</button>
+            <button className="text-action" aria-label={`Create NPC ${n}`} onClick={() => void create(n)}>Create NPC</button>
           </li>
         ))}
       </ul>

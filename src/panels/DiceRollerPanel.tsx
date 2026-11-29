@@ -6,6 +6,7 @@ import { useShortcut } from "../shortcuts/shortcuts";
 
 export const DICE_SHORTCUT = "Alt+D";
 export const DIE_TYPES = [4, 6, 8, 10, 12, 20, 100] as const;
+const MODES: [AdvMode, string][] = [["normal", "Normal"], ["advantage", "Advantage"], ["disadvantage", "Disadvantage"]];
 
 /** Builds a roller expression like "2d6+3" from the pickers. */
 export function buildExpression(count: number, sides: number, bonus: number): string {
@@ -40,22 +41,24 @@ function DiceRoller() {
       <form onSubmit={submit} className="dice-form" noValidate>
         <input ref={countInput} type="number" min={1} max={100} step={1} aria-label="Number of dice"
           className="dice-count" value={count} onChange={(e) => setCount(e.target.value)} />
-        <select aria-label="Die type" value={sides} onChange={(e) => setSides(Number(e.target.value))}>
-          {DIE_TYPES.map((s) => <option key={s} value={s}>d{s}</option>)}
-        </select>
+        <span className="dice-types" role="group" aria-label="Die type">
+          {DIE_TYPES.map((s) => (
+            <button key={s} type="button" className="text-toggle" aria-pressed={sides === s} onClick={() => setSides(s)}>d{s}</button>
+          ))}
+        </span>
         <label className="dice-bonus">
           <span aria-hidden>+</span>
           <input type="number" step={1} aria-label="Bonus" value={bonus}
             onChange={(e) => setBonus(e.target.value)} />
         </label>
-        <select aria-label="Advantage" value={mode} disabled={!singleD20}
-          title={singleD20 ? undefined : "Advantage applies to a single d20"}
-          onChange={(e) => setMode(e.target.value as AdvMode)}>
-          <option value="normal">Normal</option>
-          <option value="advantage">Advantage</option>
-          <option value="disadvantage">Disadvantage</option>
-        </select>
-        <button type="submit">Roll</button>
+        <span className="dice-modes" role="group" aria-label="Advantage"
+          title={singleD20 ? undefined : "Advantage applies to a single d20"}>
+          {MODES.map(([m, label]) => (
+            <button key={m} type="button" className="text-toggle" aria-pressed={mode === m} disabled={!singleD20}
+              onClick={() => setMode(m)}>{label}</button>
+          ))}
+        </span>
+        <button type="submit" className="primary">Roll</button>
       </form>
       <p className="muted dice-hint">Focus with {DICE_SHORTCUT}. Advantage applies to a single d20.</p>
       {error && <p role="alert" className="dice-error">{error}</p>}

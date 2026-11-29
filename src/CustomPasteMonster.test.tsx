@@ -67,7 +67,7 @@ describe("paste a monster", () => {
     expect(notice).toHaveTextContent("Hoard Many shiny buttons");
 
     await user.click(within(form).getByRole("button", { name: "Save" }));
-    expect(await within(p).findByRole("button", { name: /Gloomwick Warden/ })).toBeInTheDocument();
+    expect(await within(p).findByRole("button", { name: /^Gloomwick Warden/ })).toBeInTheDocument();
     expect(within(p).queryByRole("region", { name: "Lines not read" })).not.toBeInTheDocument();
 
     await user.keyboard("{Control>}k{/Control}");
@@ -98,7 +98,7 @@ describe("paste a monster", () => {
     await createCustomEntry(id, "monster", "My Warden", { ...emptyMonsterData(), hp: 40, languages: "Common" });
     await user.keyboard("{Alt>}4{/Alt}");
     const p = await screen.findByRole("region", { name: "Custom Entries" });
-    await user.click(await within(p).findByRole("button", { name: /My Warden/ }));
+    await user.click(await within(p).findByRole("button", { name: /^My Warden/ }));
     const form = within(p).getByRole("form", { name: "Custom monster editor" });
     await pasteIn(user, form, "Gloomwick Warden\nLarge Aberration, Lawful Evil\nAC 17\nHP 180 (19d10 + 76)");
     expect(within(form).getByLabelText("Name", { exact: true })).toHaveValue("My Warden");
@@ -131,7 +131,7 @@ describe("paste a monster", () => {
     await user.clear(within(form).getByLabelText("XP in lair", { exact: true }));
     await user.type(within(form).getByLabelText("XP in lair", { exact: true }), "2500");
     await user.click(within(form).getByRole("button", { name: "Save" }));
-    await user.click(await within(p).findByRole("button", { name: /Gloomwick Warden/ }));
+    await user.click(await within(p).findByRole("button", { name: /^Gloomwick Warden/ }));
     const again = within(p).getByRole("form", { name: "Custom monster editor" });
     expect(within(again).getByLabelText("Gear", { exact: true })).toHaveValue("Tin whistle");
     expect(within(again).getByLabelText("XP in lair", { exact: true })).toHaveValue(2500);

@@ -83,7 +83,8 @@ describe("saved encounters", () => {
     const item = within(saved).getByRole("listitem", { name: "Goblin ambush" });
     expect(item).toHaveTextContent(/Goblin Warrior ×2/);
 
-    await user.click(within(item).getByRole("button", { name: /rename/i }));
+    await user.click(within(item).getByRole("button", { name: "Actions for Goblin ambush" }));
+    await user.click(within(item).getByRole("menuitem", { name: "Rename" }));
     const box = screen.getByLabelText("New name for Goblin ambush");
     await user.clear(box);
     await user.type(box, "Ambush{Enter}");
@@ -96,7 +97,8 @@ describe("saved encounters", () => {
     await user.click(screen.getByRole("button", { name: /end encounter/i }));
     await user.click(await screen.findByRole("button", { name: /yes, end it/i }));
     await user.click(await screen.findByRole("button", { name: /end without xp/i }, { timeout: 4000 }));
-    await user.click(within(await screen.findByRole("listitem", { name: "Ambush" })).getByRole("button", { name: /delete/i }));
+    await user.click(within(await screen.findByRole("listitem", { name: "Ambush" })).getByRole("button", { name: "Actions for Ambush" }));
+    await user.click(within(screen.getByRole("listitem", { name: "Ambush" })).getByRole("menuitem", { name: "Delete" }));
     await waitFor(() => expect(screen.queryByRole("listitem", { name: "Ambush" })).not.toBeInTheDocument());
     expect((await exportCampaign(id))!.collections.savedEncounters).toHaveLength(0);
   });

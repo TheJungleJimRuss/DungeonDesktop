@@ -24,16 +24,17 @@ describe("Dice Roller panel", () => {
     render(<App />);
     await openCombat(user);
     const count = screen.getByRole("spinbutton", { name: /number of dice/i });
-    const die = screen.getByRole("combobox", { name: /die type/i });
+    const die = screen.getByRole("group", { name: /die type/i });
     const bonus = screen.getByRole("spinbutton", { name: /bonus/i });
-    const adv = screen.getByRole("combobox", { name: /advantage/i });
+    const adv = within(screen.getByRole("group", { name: /^advantage$/i })).getByRole("button", { name: "Advantage" });
     expect(count).not.toHaveFocus();
     await user.keyboard("{Alt>}d{/Alt}");
     expect(count).toHaveFocus();
 
     await user.clear(count);
     await user.type(count, "2");
-    await user.selectOptions(die, "d6");
+    await user.click(within(die).getByRole("button", { name: "d6" }));
+    expect(within(die).getByRole("button", { name: "d6" })).toHaveAttribute("aria-pressed", "true");
     await user.clear(bonus);
     await user.type(bonus, "3");
     expect(adv).toBeDisabled();
@@ -45,11 +46,12 @@ describe("Dice Roller panel", () => {
 
     await user.clear(count);
     await user.type(count, "1");
-    await user.selectOptions(die, "d20");
+    await user.click(within(die).getByRole("button", { name: "d20" }));
     await user.clear(bonus);
     await user.type(bonus, "5");
     expect(adv).toBeEnabled();
-    await user.selectOptions(adv, "advantage");
+    await user.click(adv);
+    expect(adv).toHaveAttribute("aria-pressed", "true");
     await user.click(screen.getByRole("button", { name: /^roll$/i }));
     expect(history).toHaveTextContent("[1, 20] advantage, kept 20");
     expect(within(history).getByText("25")).toBeInTheDocument();

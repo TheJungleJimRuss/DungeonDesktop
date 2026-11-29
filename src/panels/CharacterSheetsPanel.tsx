@@ -71,7 +71,7 @@ function PackEntry({ pack, list, onRemove, onAddItem, onRemoveItem, onChange }: 
   const n = pack.contents!.length;
   return (
     <li>
-      <button type="button" className="pack-toggle" aria-expanded={open} aria-label={`${open ? "Collapse" : "Expand"} ${pack.name}`} onClick={() => setOpen(!open)}>
+      <button type="button" className="text-action title pack" aria-expanded={open} aria-label={`${open ? "Collapse" : "Expand"} ${pack.name}`} onClick={() => setOpen(!open)}>
         <span aria-hidden="true">{open ? "▾" : "▸"}</span> {pack.name}
       </button>
       <Qty label={pack.name} value={pack.quantity} onChange={(quantity) => onChange({ ...pack, quantity })} />

@@ -32,7 +32,7 @@ export default function StatBlockPicker({ campaignId, onPick, onClose }: { campa
             </li>
           ))}
         </ul>
-        <div className="row end"><button onClick={onClose}>Cancel</button></div>
+        <div className="row end"><button className="text-action" onClick={onClose}>Cancel</button></div>
       </div>
     </div>
   );

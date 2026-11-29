@@ -5,11 +5,19 @@ import { useLocations } from "../storage/locations";
 import { NEW_NPC, selectNpc, useNpcs, useSelectedNpcId } from "../storage/npcs";
 import { NpcCard } from "./NpcCardPanel";
 import { Loading, EmptyState } from "../ui/PanelStates";
+import RowMenu from "../ui/RowMenu";
+
+/** Which NPC is open in its form (`editing`) or waiting on the Delete confirm (`deleting`). Kept by the panel so the
+ *  list's Row menus and the card's own Edit / Delete share them. */
+export interface NpcActions {
+  editing: string | null; setEditing: (id: string | null) => void;
+  deleting: string | null; setDeleting: (id: string | null) => void;
+}
 
 const distinct = (xs: string[]) => [...new Set(xs.map((x) => x.trim()).filter(Boolean))].sort((a, b) => a.localeCompare(b));
 
 /** Prep shows every NPC; Social starts scoped to the Party's current location (a location filter overrides it). */
-function NpcList({ campaign, social }: PanelProps & { social: boolean }) {
+function NpcList({ campaign, social, actions }: PanelProps & { social: boolean; actions: NpcActions }) {
   const npcs = useNpcs(campaign.id);
   const selected = useSelectedNpcId(campaign.id);
   const [query, setQuery] = useState("");
@@ -30,13 +38,16 @@ function NpcList({ campaign, social }: PanelProps & { social: boolean }) {
       (!scoped || n.locationId === partyLoc?.id),
   );
 
+  const formOpen = selected === NEW_NPC || (actions.editing !== null && actions.editing === selected);
+
   if (!npcs) return <Loading />;
   return (
     <div className="npc-list">
       <div className="row">
         <input type="search" className="grow" aria-label="Search NPCs by name" placeholder="Search by name"
           value={query} onChange={(e) => setQuery(e.target.value)} />
-        <button className="primary" onClick={() => selectNpc(campaign.id, NEW_NPC)}>New NPC</button>
+        {/* The form's Save is the panel's one boxed button while it is open, so New NPC steps back to a text action. */}
+        <button className={formOpen ? "text-action" : "primary"} onClick={() => selectNpc(campaign.id, NEW_NPC)}>New NPC</button>
       </div>
       <div className="row npc-filters">
         <select aria-label="Filter by faction" value={faction} onChange={(e) => setFaction(e.target.value)}>
@@ -52,9 +63,9 @@ function NpcList({ campaign, social }: PanelProps & { social: boolean }) {
         <p className="muted row">
           <span className="grow">{scoped ? `At party location: ${partyLoc.name}` : "Showing all NPCs"}</span>
           {scoped ? (
-            <button onClick={() => { setAtParty(false); setFaction(""); setLocation(""); }}>Show all NPCs</button>
+            <button className="text-action" onClick={() => { setAtParty(false); setFaction(""); setLocation(""); }}>Show all NPCs</button>
           ) : (
-            <button onClick={() => { setAtParty(true); setLocation(""); }}>Only at party location</button>
+            <button className="text-action" onClick={() => { setAtParty(true); setLocation(""); }}>Only at party location</button>
           )}
         </p>
       )}
@@ -65,11 +76,15 @@ function NpcList({ campaign, social }: PanelProps & { social: boolean }) {
       ) : (
         <ul className="npc-items">
           {shown.map((n) => (
-            <li key={n.id}>
-              <button className="npc-item" aria-pressed={selected === n.id} onClick={() => selectNpc(campaign.id, n.id)}>
+            <li key={n.id} className="item-row">
+              <button className="text-toggle npc-item" aria-pressed={selected === n.id} onClick={() => selectNpc(campaign.id, n.id)}>
                 <span className="name">{n.name || "Unnamed"}</span>
                 <span className="muted">{[n.role, n.factionTag].filter(Boolean).join(" · ")}</span>
               </button>
+              <RowMenu label={`Actions for ${n.name || "Unnamed"}`} items={[
+                { label: "Edit", onSelect: () => { selectNpc(campaign.id, n.id); actions.setEditing(n.id); } },
+                { label: "Delete", danger: true, onSelect: () => actions.setDeleting(n.id) },
+              ]} />
             </li>
           ))}
         </ul>
@@ -80,11 +95,14 @@ function NpcList({ campaign, social }: PanelProps & { social: boolean }) {
 
 /** List and the selected NPC's card side by side, in one panel. */
 function NpcsPanel(props: PanelProps & { social: boolean }) {
+  const [editing, setEditing] = useState<string | null>(null);
+  const [deleting, setDeleting] = useState<string | null>(null);
+  const actions: NpcActions = { editing, setEditing, deleting, setDeleting };
   return (
     <div className="npc-split-wrap">
       <div className="npc-split">
-        <NpcList {...props} />
-        <section className="npc-split-card" aria-label="NPC card"><NpcCard campaign={props.campaign} /></section>
+        <NpcList {...props} actions={actions} />
+        <section className="npc-split-card" aria-label="NPC card"><NpcCard campaign={props.campaign} actions={actions} /></section>
       </div>
     </div>
   );

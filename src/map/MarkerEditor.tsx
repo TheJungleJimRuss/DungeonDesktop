@@ -36,8 +36,8 @@ export function MarkerEditor({ marker, label, locations, pxPerSquare, onChange, 
         <label>Priority <select aria-label="Priority" value={marker.priority ?? "normal"} onChange={(e) => patch({ priority: e.target.value as MarkerPriority })}>
           {PRIORITIES.map(([v, name]) => <option key={v} value={v}>{name}</option>)}
         </select></label>
-        <button type="button" title="Measure this Marker's fade from the current zoom" onClick={() => patch({ placedAt: pxPerSquare })}>Set to this zoom</button>
-        <button className="danger" aria-label={`Delete Marker ${label}`} onClick={onDelete}>Delete</button>
+        <button type="button" className="text-action" title="Measure this Marker's fade from the current zoom" onClick={() => patch({ placedAt: pxPerSquare })}>Set to this zoom</button>
+        <button className="text-action danger" aria-label={`Delete Marker ${label}`} onClick={onDelete}>Delete</button>
       </div>
       <div className="row" role="group" aria-label="Marker icon">
         {MARKER_ICON_IDS.map((id) => (

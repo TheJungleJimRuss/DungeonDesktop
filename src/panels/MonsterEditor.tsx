@@ -1,4 +1,4 @@
-import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { selectStatBlock } from "../srd/selection";
 import type { Entry } from "../srd/monsters";
 import {
@@ -13,6 +13,7 @@ import { GUARD } from "../ui/unsaved";
 import { PasteDialog, UnreadNotice } from "../paste/PasteDialog";
 import { readMonster } from "../paste/monster";
 import type { ReadResult } from "../paste/normalize";
+import RowMenu from "../ui/RowMenu";
 
 const crLabel = (cr: number) => (cr === 0.125 ? "1/8" : cr === 0.25 ? "1/4" : cr === 0.5 ? "1/2" : String(cr));
 const ABBR = (a: AbilityKey) => a.toUpperCase();
@@ -49,31 +50,34 @@ function Section({ title, children, className }: { title: string; children: Reac
   return <fieldset className={`ce-set ${className ?? ""}`}><legend>{title}</legend>{children}</fieldset>;
 }
 
-/** One trait / action / ...: name, description and the move / remove buttons. `children` is the slot for the attack builder. */
-export function EntryCard({ noun, index, count, entry, onChange, onMove, onRemove, children }: {
-  noun: string; index: number; count: number; entry: Entry; onChange: (e: Entry) => void; onMove: (d: -1 | 1) => void; onRemove: () => void; children?: ReactNode;
+/** One trait / action / ...: name, description and a Row menu (Move up / Move down / Remove; the first has no Move up,
+ *  the last no Move down). `domId` lets the editor return focus to the moved entry's ⋯. `children` is the attack builder slot. */
+export function EntryCard({ noun, index, count, entry, domId, onChange, onMove, onRemove, children }: {
+  noun: string; index: number; count: number; entry: Entry; domId?: string; onChange: (e: Entry) => void; onMove: (d: -1 | 1) => void; onRemove: () => void; children?: ReactNode;
 }) {
   const id = `${noun} ${index + 1}`;
   return (
-    <li className="ce-entry">
+    <li className="ce-entry" id={domId}>
+      <div className="ce-entry-head">
+        <RowMenu label={`Actions for ${entry.name.trim() || id}`} items={[
+          ...(index > 0 ? [{ label: "Move up", onSelect: () => onMove(-1) }] : []),
+          ...(index < count - 1 ? [{ label: "Move down", onSelect: () => onMove(1) }] : []),
+          { label: "Remove", danger: true, onSelect: onRemove },
+        ]} />
+      </div>
       <input aria-label={`${id} name`} placeholder="Name" value={entry.name} onChange={(e) => onChange({ ...entry, name: e.target.value })} />
       <textarea aria-label={`${id} description`} rows={3} placeholder="Description" value={entry.desc} onChange={(e) => onChange({ ...entry, desc: e.target.value })} />
       {children}
-      <div className="ce-entry-buttons">
-        <button type="button" aria-label={`Move ${id} up`} disabled={index === 0} onClick={() => onMove(-1)}>Move up</button>
-        <button type="button" aria-label={`Move ${id} down`} disabled={index === count - 1} onClick={() => onMove(1)}>Move down</button>
-        <button type="button" aria-label={`Remove ${id}`} onClick={onRemove}>Remove</button>
-      </div>
     </li>
   );
 }
 
 const ENTRY_SECTIONS = [
-  ["Traits", "traits", "Trait", "Add trait"],
-  ["Actions", "actions", "Action", "Add action"],
-  ["Bonus Actions", "bonusActions", "Bonus action", "Add bonus action"],
-  ["Reactions", "reactions", "Reaction", "Add reaction"],
-  ["Legendary Actions", "legendaryActions", "Legendary action", "Add legendary action"],
+  ["Traits", "traits", "Trait", "+ Add trait"],
+  ["Actions", "actions", "Action", "+ Add action"],
+  ["Bonus Actions", "bonusActions", "Bonus action", "+ Add bonus action"],
+  ["Reactions", "reactions", "Reaction", "+ Add reaction"],
+  ["Legendary Actions", "legendaryActions", "Legendary action", "+ Add legendary action"],
 ] as const;
 
 /** Add-a-row control: a text box with suggestions and an Add button (Enter adds too). */
@@ -84,7 +88,7 @@ function AddRow({ label, buttonLabel, list, onAdd }: { label: string; buttonLabe
     <div className="ce-add">
       <input aria-label={label} list={list} value={draft} onChange={(e) => setDraft(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} />
-      <button type="button" aria-label={buttonLabel} onClick={add}>Add</button>
+      <button type="button" className="text-action" aria-label={buttonLabel} onClick={add}>+ Add</button>
     </div>
   );
 }
@@ -110,7 +114,7 @@ function DefenseGroup({ title, standard, list, onChange }: { title: string; stan
           {other.map((o, i) => (
             <li key={`${o}-${i}`}>
               <span>{o}</span>
-              <button type="button" aria-label={`Remove ${lower} ${o}`} onClick={() => onChange([...checked, ...other.filter((_, j) => j !== i)])}>Remove</button>
+              <button type="button" className="text-action glyph" title="Remove" aria-label={`Remove ${lower} ${o}`} onClick={() => onChange([...checked, ...other.filter((_, j) => j !== i)])}>×</button>
             </li>
           ))}
         </ul>
@@ -125,7 +129,7 @@ function BonusInput({ label, override, auto, onChange }: { label: string; overri
   return (
     <span className="ce-bonus">
       <Num label={label} value={override ?? auto} onChange={(n) => { if (n !== null) onChange(n); }} />
-      {override !== null && <button type="button" className="ce-auto" aria-label={`Reset ${label} to auto`} onClick={() => onChange(null)}>Auto</button>}
+      {override !== null && <button type="button" className="text-action ce-auto" aria-label={`Reset ${label} to auto`} onClick={() => onChange(null)}>Auto</button>}
     </span>
   );
 }
@@ -147,7 +151,7 @@ function DamageRow({ prefix, id, draft, autoBonus, onChange, onRemove }: {
       <select aria-label={`${prefix} type for ${id}`} value={draft.type} onChange={(e) => onChange({ ...draft, type: e.target.value })}>
         {DAMAGE_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
       </select>
-      {onRemove && <button type="button" aria-label={`Remove extra damage for ${id}`} onClick={onRemove}>Remove</button>}
+      {onRemove && <button type="button" className="text-action glyph" title="Remove" aria-label={`Remove extra damage for ${id}`} onClick={onRemove}>×</button>}
     </div>
   );
 }
@@ -165,7 +169,7 @@ function AttackBuilder({ id, abilities, pb, onWrite }: { id: string; abilities: 
   const [extra, setExtra] = useState<DamageDraft | null>(null);
 
   if (!open) {
-    return <button type="button" className="ce-build" aria-expanded="false" aria-label={`Build attack for ${id}`} onClick={() => setOpen(true)}>Build attack</button>;
+    return <button type="button" className="text-action ce-build" aria-expanded="false" aria-label={`Build attack for ${id}`} onClick={() => setOpen(true)}>Build attack</button>;
   }
 
   const strMod = abilityMod(abilities.str), dexMod = abilityMod(abilities.dex);
@@ -190,7 +194,7 @@ function AttackBuilder({ id, abilities, pb, onWrite }: { id: string; abilities: 
   return (
     <fieldset className="ce-builder">
       <legend>
-        <button type="button" className="ce-build" aria-expanded="true" aria-label={`Build attack for ${id}`} onClick={() => setOpen(false)}>Build attack</button>
+        <button type="button" className="text-action ce-build" aria-expanded="true" aria-label={`Build attack for ${id}`} onClick={() => setOpen(false)}>Build attack</button>
       </legend>
       <div className="ce-grid">
         <Field label="Kind">
@@ -233,11 +237,11 @@ function AttackBuilder({ id, abilities, pb, onWrite }: { id: string; abilities: 
             <DamageRow prefix="Extra damage" id={id} draft={extra} autoBonus={0} onChange={setExtra} onRemove={() => setExtra(null)} />
           </>
         ) : (
-          <button type="button" aria-label={`Add extra damage for ${id}`} onClick={() => setExtra({ count: 1, die: 6, bonus: null, type: "Fire" })}>Add extra damage</button>
+          <button type="button" className="text-action ce-build" aria-label={`Add extra damage for ${id}`} onClick={() => setExtra({ count: 1, die: 6, bonus: null, type: "Fire" })}>+ Add extra damage</button>
         )}
       </div>
       <output className="ce-preview" aria-label={`Attack preview for ${id}`}>{text}</output>
-      <button type="button" aria-label={`Write description for ${id}`} onClick={() => { onWrite(text); setOpen(false); }}>Write description</button>
+      <button type="button" className="text-action ce-build" aria-label={`Write description for ${id}`} onClick={() => { onWrite(text); setOpen(false); }}>Write description</button>
     </fieldset>
   );
 }
@@ -251,6 +255,13 @@ export function MonsterEditor({ campaignId, entry, onDone }: { campaignId: strin
   const [pasting, setPasting] = useState(false);
   const [unread, setUnread] = useState<string[]>([]);
   const ids = useId();
+  // After Move up / Move down from an entry's Row menu, focus follows the entry to its new place.
+  const [moved, setMoved] = useState<string | null>(null);
+  useEffect(() => {
+    if (!moved) return;
+    document.getElementById(moved)?.querySelector<HTMLElement>(".row-menu-trigger")?.focus();
+    setMoved(null);
+  }, [moved]);
   const patch = (p: Partial<MonsterForm>) => setF((x) => ({ ...x, ...p }));
   const speed = (p: Partial<MonsterForm["speed"]>) => setF((x) => ({ ...x, speed: { ...x.speed, ...p } }));
   const senses = (p: Partial<MonsterForm["senses"]>) => setF((x) => ({ ...x, senses: { ...x.senses, ...p } }));
@@ -283,7 +294,7 @@ export function MonsterEditor({ campaignId, entry, onDone }: { campaignId: strin
     <>
     <form ref={formRef} {...GUARD} className="ce-form ce-monster" aria-label="Custom monster editor" onSubmit={(e) => void save(e)}>
       <Section title="Basics">
-        <button type="button" onClick={() => setPasting(true)}>Paste stat block</button>
+        <button type="button" className="text-action ce-build" onClick={() => setPasting(true)}>Paste stat block</button>
         <div className="ce-grid">
           <Field label="Name" wide><input autoFocus aria-label="Name" value={name} onChange={(e) => setName(e.target.value)} /></Field>
           <Field label="Size">
@@ -360,9 +371,9 @@ export function MonsterEditor({ campaignId, entry, onDone }: { campaignId: strin
             {list.length > 0 && (
               <ul className="ce-entries">
                 {list.map((en, i) => (
-                  <EntryCard key={i} noun={noun} index={i} count={list.length} entry={en}
+                  <EntryCard key={i} noun={noun} index={i} count={list.length} entry={en} domId={`${ids}-${key}-${i}`}
                     onChange={(e) => setList(list.map((x, j) => (j === i ? e : x)))}
-                    onMove={(d) => setList(move(list, i, d))}
+                    onMove={(d) => { setList(move(list, i, d)); setMoved(`${ids}-${key}-${i + d}`); }}
                     onRemove={() => setList(list.filter((_, j) => j !== i))}>
                     {key !== "traits" && (
                       <AttackBuilder id={`${noun} ${i + 1}`} abilities={f.abilities} pb={f.pb} onWrite={(desc) => setList(list.map((x, j) => (j === i ? { ...x, desc } : x)))} />
@@ -372,7 +383,7 @@ export function MonsterEditor({ campaignId, entry, onDone }: { campaignId: strin
               </ul>
             )}
             <div className="ce-add">
-              <button type="button" onClick={() => setList([...list, { name: "", desc: "" }])}>{addLabel}</button>
+              <button type="button" className="text-action" onClick={() => setList([...list, { name: "", desc: "" }])}>{addLabel}</button>
               {key === "legendaryActions" && list.length > 0 && (
                 <Field label="Uses per round"><Num label="Uses per round" value={f.legendaryUses} onChange={(n) => n !== null && patch({ legendaryUses: n })} /></Field>
               )}
@@ -404,7 +415,7 @@ export function MonsterEditor({ campaignId, entry, onDone }: { campaignId: strin
           <ul className="ce-chips">
             {f.otherSaves.map((o, i) => (
               <li key={`${o}-${i}`}><span>{o}</span>
-                <button type="button" aria-label={`Remove other save ${o}`} onClick={() => patch({ otherSaves: f.otherSaves.filter((_, j) => j !== i) })}>Remove</button></li>
+                <button type="button" className="text-action glyph" title="Remove" aria-label={`Remove other save ${o}`} onClick={() => patch({ otherSaves: f.otherSaves.filter((_, j) => j !== i) })}>×</button></li>
             ))}
           </ul>
         )}
@@ -424,7 +435,7 @@ export function MonsterEditor({ campaignId, entry, onDone }: { campaignId: strin
                     <option value="expertise">Expertise</option>
                   </select>
                   <BonusInput label={`${def.label} bonus`} override={row.bonus} auto={autoSkillBonus(f.abilities, row.key, row.level, f.pb)} onChange={(bonus) => setRow({ bonus })} />
-                  <button type="button" aria-label={`Remove ${def.label}`} onClick={() => patch({ skills: f.skills.filter((s) => s.key !== row.key) })}>Remove</button>
+                  <button type="button" className="text-action glyph" title="Remove" aria-label={`Remove ${def.label}`} onClick={() => patch({ skills: f.skills.filter((s) => s.key !== row.key) })}>×</button>
                 </li>
               );
             })}
@@ -434,7 +445,7 @@ export function MonsterEditor({ campaignId, entry, onDone }: { campaignId: strin
           <ul className="ce-chips">
             {f.otherSkills.map((o, i) => (
               <li key={`${o}-${i}`}><span>{o}</span>
-                <button type="button" aria-label={`Remove other skill ${o}`} onClick={() => patch({ otherSkills: f.otherSkills.filter((_, j) => j !== i) })}>Remove</button></li>
+                <button type="button" className="text-action glyph" title="Remove" aria-label={`Remove other skill ${o}`} onClick={() => patch({ otherSkills: f.otherSkills.filter((_, j) => j !== i) })}>×</button></li>
             ))}
           </ul>
         )}
@@ -443,7 +454,7 @@ export function MonsterEditor({ campaignId, entry, onDone }: { campaignId: strin
             <select aria-label="Add skill" value={pickedSkill} onChange={(e) => setSkillToAdd(e.target.value)}>
               {availableSkills.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
             </select>
-            <button type="button" aria-label="Add selected skill" onClick={() => patch({ skills: [...f.skills, { key: pickedSkill, level: "proficient", bonus: null }] })}>Add</button>
+            <button type="button" className="text-action" aria-label="Add selected skill" onClick={() => patch({ skills: [...f.skills, { key: pickedSkill, level: "proficient", bonus: null }] })}>+ Add skill</button>
           </div>
         )}
       </Section>
@@ -464,7 +475,7 @@ export function MonsterEditor({ campaignId, entry, onDone }: { campaignId: strin
             <span>Passive Perception (auto)</span>
             <span className="ce-bonus">
               <output className="ce-output" aria-label="Passive Perception">{f.senses.passiveOverride ?? computedPassive}</output>
-              {f.senses.passiveOverride !== null && <button type="button" className="ce-auto" aria-label="Reset Passive Perception to auto" onClick={() => senses({ passiveOverride: null })}>Auto</button>}
+              {f.senses.passiveOverride !== null && <button type="button" className="text-action ce-auto" aria-label="Reset Passive Perception to auto" onClick={() => senses({ passiveOverride: null })}>Auto</button>}
             </span>
           </div>
         </div>
@@ -476,7 +487,7 @@ export function MonsterEditor({ campaignId, entry, onDone }: { campaignId: strin
             {f.languages.map((l, i) => (
               <li key={i}>
                 <input aria-label={`Language ${i + 1}`} list={`${ids}-langs`} value={l} onChange={(e) => patch({ languages: f.languages.map((x, j) => (j === i ? e.target.value : x)) })} />
-                <button type="button" aria-label={`Remove language ${i + 1}`} onClick={() => patch({ languages: f.languages.filter((_, j) => j !== i) })}>Remove</button>
+                <button type="button" className="text-action glyph" title="Remove" aria-label={`Remove language ${i + 1}`} onClick={() => patch({ languages: f.languages.filter((_, j) => j !== i) })}>×</button>
               </li>
             ))}
           </ul>
@@ -498,8 +509,8 @@ export function MonsterEditor({ campaignId, entry, onDone }: { campaignId: strin
 
       <div className="row">
         <button type="submit" className="primary">Save</button>
-        <button type="button" onClick={() => onDone(null)}>Cancel</button>
-        {entry && <button type="button" className="danger" onClick={() => void deleteCustomEntry(entry.id).then(() => { selectStatBlock(campaignId, null); onDone(null); })}>Delete entry</button>}
+        <button type="button" className="text-action" onClick={() => onDone(null)}>Cancel</button>
+        {entry && <button type="button" className="text-action danger" onClick={() => void deleteCustomEntry(entry.id).then(() => { selectStatBlock(campaignId, null); onDone(null); })}>Delete entry</button>}
       </div>
     </form>
     <UnreadNotice lines={unread} />

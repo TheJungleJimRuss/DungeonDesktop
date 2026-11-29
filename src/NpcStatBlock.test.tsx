@@ -87,11 +87,11 @@ describe("NPC Stat Block link", () => {
     await user.clear(within(form).getByLabelText("Name", { exact: true }));
     await user.type(within(form).getByLabelText("Name", { exact: true }), "Brine Hag");
     await user.click(within(form).getByRole("button", { name: "Save" }));
-    await within(p).findByRole("button", { name: /Brine Hag/ });
+    await within(p).findByRole("button", { name: /^Brine Hag/ });
     await newNpc(user, "Elda");
     await linkVia(user, "brine", /Brine Hag/);
     await within(card()).findByText(/Brine Hag/);
-    await user.click(within(p).getByRole("button", { name: /Brine Hag/ }));
+    await user.click(within(p).getByRole("button", { name: /^Brine Hag/ }));
     await user.click(await within(p).findByRole("button", { name: /^delete/i }));
     const confirm = screen.queryByRole("dialog");
     if (confirm) await user.click(within(confirm).getByRole("button", { name: /^delete/i }));

@@ -13,7 +13,7 @@ export default function NameSuggestions({ onPick }: { onPick: (name: string) => 
   if (!open) {
     return (
       <div className="row">
-        <button type="button" onClick={() => { reroll(); setOpen(true); }}>Suggest names</button>
+        <button type="button" className="text-action" onClick={() => { reroll(); setOpen(true); }}>Suggest names</button>
       </div>
     );
   }
@@ -24,13 +24,13 @@ export default function NameSuggestions({ onPick }: { onPick: (name: string) => 
           onChange={(e) => { const s = e.target.value as NameStyleId; setStyle(s); reroll(s); }}>
           {STYLES.map((s) => <option key={s.id} value={s.id}>{s.label}</option>)}
         </select>
-        <button type="button" onClick={() => reroll()}>Reroll</button>
-        <button type="button" onClick={() => setOpen(false)}>Hide</button>
+        <button type="button" className="text-action" onClick={() => reroll()}>Reroll</button>
+        <button type="button" className="text-action" onClick={() => setOpen(false)}>Hide</button>
       </div>
       <ul className="name-suggestion-list">
         {names.map((n) => (
           <li key={n}>
-            <button type="button" className="gen-name" aria-label={`Use name ${n}`}
+            <button type="button" className="text-action title gen-name" aria-label={`Use name ${n}`}
               onClick={() => { onPick(n); setOpen(false); }}>{n}</button>
           </li>
         ))}

@@ -50,14 +50,15 @@ describe("Lines and Shapes on a Map", () => {
     await user.click(first);
     // One control for the whole Line until a segment is clicked on the canvas; no per-edge list.
     expect(panel.queryByLabelText(/^Segment \d type$/)).not.toBeInTheDocument();
-    await user.selectOptions(await panel.findByLabelText("Line 1 type"), "wall");
+    await user.click(within(await panel.findByRole("group", { name: "Line 1 type" })).getByRole("button", { name: "Wall" }));
     await waitFor(async () => expect((await stored(id)).lines[0].segments).toEqual(["wall", "wall"]));
     await user.click(panel.getByRole("button", { name: "Segment 2 of Line 1" }));
     expect(panel.getAllByLabelText(/^Segment \d type$/)).toHaveLength(1);
-    await user.selectOptions(panel.getByLabelText("Segment 2 type"), "door");
+    await user.click(within(panel.getByRole("group", { name: "Segment 2 type" })).getByRole("button", { name: "Door" }));
     await waitFor(async () => expect((await stored(id)).lines[0].segments).toEqual(["wall", "door"]));
     await user.click(panel.getByRole("button", { name: "All segments" }));
-    expect(panel.getByLabelText("Line 1 type")).toHaveValue("mixed");
+    // a mixed Line presses no type
+    expect(within(panel.getByRole("group", { name: "Line 1 type" })).queryAllByRole("button", { pressed: true })).toHaveLength(0);
     expect(panel.getByRole("button", { name: "Line 1" }).querySelectorAll(".map-wall")).toHaveLength(1);
     expect(panel.getByRole("button", { name: "Line 1" }).querySelectorAll(".map-door")).toHaveLength(1);
     expect(panel.getByRole("button", { name: "Shape 1" }).querySelectorAll(".map-wall, .map-door")).toHaveLength(0);
@@ -66,7 +67,7 @@ describe("Lines and Shapes on a Map", () => {
     await user.click(panel.getByRole("button", { name: "Shape 1" }));
     expect(panel.getAllByRole("button", { name: /^Segment \d of Shape 1$/ })).toHaveLength(3);
     await user.click(panel.getByRole("button", { name: "Segment 3 of Shape 1" }));
-    await user.selectOptions(await panel.findByLabelText("Segment 3 type"), "wall");
+    await user.click(within(await panel.findByRole("group", { name: "Segment 3 type" })).getByRole("button", { name: "Wall" }));
     await waitFor(async () => expect((await stored(id)).lines[1].segments).toEqual(["plain", "plain", "wall"]));
   });
 

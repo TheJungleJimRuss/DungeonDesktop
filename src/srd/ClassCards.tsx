@@ -19,7 +19,7 @@ function useFeatures(): ClassFeature[] {
 }
 
 function Link({ type, r, onOpen, label }: { type: "class" | "subclass" | "class-feature"; r: NameRef; onOpen?: OpenRef; label?: string }) {
-  return onOpen ? <button type="button" className="link" onClick={() => onOpen(type, r.id)}>{label ?? r.name}</button> : <>{label ?? r.name}</>;
+  return onOpen ? <button type="button" className="text-action title" onClick={() => onOpen(type, r.id)}>{label ?? r.name}</button> : <>{label ?? r.name}</>;
 }
 
 /** One collapsed <details> per feature: its description and a link to the feature's own card. */
@@ -28,7 +28,7 @@ function FeatureDetails({ f, onOpen }: { f: ClassFeature; onOpen?: OpenRef }) {
     <details>
       <summary>{f.name}</summary>
       <RichText text={f.description} />
-      {onOpen && <button type="button" className="link" onClick={() => onOpen("class-feature", f.id)}>Open {f.name}</button>}
+      {onOpen && <button type="button" className="text-action title" onClick={() => onOpen("class-feature", f.id)}>Open {f.name}</button>}
     </details>
   );
 }

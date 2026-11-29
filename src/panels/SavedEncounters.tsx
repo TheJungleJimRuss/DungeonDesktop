@@ -8,6 +8,7 @@ import { BATTLE_PX_PER_SQUARE } from "../map/scale";
 import {
   createSavedEncounter, deleteSavedEncounter, renameSavedEncounter, useSavedEncounters, type SavedEncounter,
 } from "../storage/savedEncounters";
+import RowMenu from "../ui/RowMenu";
 
 /** The tracker's top-row button: toggles the name field for saving the running Encounter. */
 export function SaveEncounterButton({ open, onToggle }: { open: boolean; onToggle: () => void }) {
@@ -31,7 +32,7 @@ export function SaveEncounterForm({ campaignId, enc, onClose }: { campaignId: st
     return (
       <p className="row" role="status" aria-label="Save encounter">
         <span>Saved "{saved}". Load it from Saved encounters once this fight ends.</span>
-        <button className="link" onClick={onClose}>OK</button>
+        <button className="text-action" onClick={onClose}>OK</button>
       </p>
     );
   }
@@ -39,7 +40,7 @@ export function SaveEncounterForm({ campaignId, enc, onClose }: { campaignId: st
     return (
       <p className="row muted" role="status" aria-label="Save encounter">
         <span>Add a monster or ad-hoc combatant to save this encounter (Party members are added on load).</span>
-        <button className="link" onClick={onClose}>Close</button>
+        <button className="text-action" onClick={onClose}>Close</button>
       </p>
     );
   }
@@ -48,7 +49,7 @@ export function SaveEncounterForm({ campaignId, enc, onClose }: { campaignId: st
       <input aria-label="Saved encounter name" placeholder="Name, e.g. Goblin ambush" autoFocus value={name}
         onChange={(e) => setName(e.target.value)} onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onClose(); } }} />
       <button type="submit" className="primary" disabled={!name.trim()}>Save</button>
-      <button type="button" onClick={onClose}>Cancel</button>
+      <button type="button" className="text-action" onClick={onClose}>Cancel</button>
     </form>
   );
 }
@@ -78,11 +79,15 @@ function Row({ campaignId, s }: { campaignId: string; s: SavedEncounter }) {
       {renaming ? (
         <input aria-label={`New name for ${s.name}`} autoFocus value={draft} onChange={(e) => setDraft(e.target.value)} onBlur={commit}
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); commit(); } if (e.key === "Escape") setRenaming(false); }} />
-      ) : <strong>{s.name}</strong>}
-      <span className="muted">{summarize(s.members)}</span>
-      <button className="primary" aria-label={`Load ${s.name}`} onClick={() => void load()}>Load</button>
-      <button aria-label={`Rename ${s.name}`} onClick={() => { setDraft(s.name); setRenaming(true); }}>Rename</button>
-      <button className="danger" aria-label={`Delete ${s.name}`} onClick={() => void deleteSavedEncounter(s.id)}>Delete</button>
+      ) : (
+        // Loading is what a saved encounter is for, so its name loads it.
+        <button type="button" className="text-action title" aria-label={`Load ${s.name}`} onClick={() => void load()}>{s.name}</button>
+      )}
+      <span className="muted grow">{summarize(s.members)}</span>
+      <RowMenu label={`Actions for ${s.name}`} items={[
+        { label: "Rename", onSelect: () => { setDraft(s.name); setRenaming(true); } },
+        { label: "Delete", danger: true, onSelect: () => void deleteSavedEncounter(s.id) },
+      ]} />
     </li>
   );
 }

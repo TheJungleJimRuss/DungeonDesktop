@@ -23,9 +23,9 @@ async function openCombat(user: User, start = true) {
   if (start) await user.click(await screen.findByRole("button", { name: /start encounter/i }));
   return { id: (await listCampaigns())[0].id, map: within(await screen.findByRole("region", { name: "Map" })) };
 }
-/** Runs an action from a Combatant's Row menu ("Actions for <name>"). */
+/** Runs an action from a Combatant's Row menu ("Actions for <name>") in the tracker (the Map's Token rows have their own). */
 async function rowAction(user: User, name: string, item: string) {
-  await user.click(screen.getByRole("button", { name: `Actions for ${name}` }));
+  await user.click(within(screen.getByRole("region", { name: "Initiative" })).getByRole("button", { name: `Actions for ${name}` }));
   await user.click(screen.getByRole("menuitem", { name: item }));
 }
 async function addMonster(user: User, query: string, name: string) {

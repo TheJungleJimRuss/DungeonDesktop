@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { vi } from "vitest";
 import App from "./App";
@@ -85,7 +85,7 @@ describe("NPC cards in Prep mode", () => {
     await openPrep(user);
     await addLocation(user, "Phandalin");
     await createNpc(user, { name: "Elda", role: "Innkeeper", appearance: "Tall, grey braid", motivation: "Protect the inn", notes: "Knows rumours", faction: "Harpers", location: "Phandalin" });
-    expect(within(list()).getByRole("button", { name: /elda/i })).toBeInTheDocument();
+    expect(within(list()).getByRole("button", { name: /^elda/i })).toBeInTheDocument();
     const c = within(card());
     expect(c.getByText("Innkeeper")).toBeInTheDocument();
     expect(c.getByText("Tall, grey braid")).toBeInTheDocument();
@@ -107,6 +107,25 @@ describe("NPC cards in Prep mode", () => {
     expect(within(card()).getByRole("heading", { name: "Elda" })).toBeInTheDocument();
   });
 
+  it("keeps one boxed button: New NPC steps back to a text action while the form is open", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openCampaign(user, "Alpha");
+    await openPrep(user);
+    const newNpc = () => within(list()).getByRole("button", { name: /new npc/i });
+    expect(newNpc()).toHaveClass("primary");
+    await user.click(newNpc());
+    expect(newNpc()).toHaveClass("text-action");
+    expect(list().querySelectorAll("button.primary")).toHaveLength(1);
+    await fill(user, { name: "Elda" });
+    await user.click(within(card()).getByRole("button", { name: /save/i }));
+    await within(card()).findByRole("heading", { name: "Elda" });
+    expect(newNpc()).toHaveClass("primary");
+    await user.click(within(card()).getByRole("button", { name: /edit/i }));
+    expect(newNpc()).toHaveClass("text-action");
+    expect(list().querySelectorAll("button.primary")).toHaveLength(1);
+  });
+
   it("edits an NPC", async () => {
     const user = userEvent.setup();
     render(<App />);
@@ -118,7 +137,7 @@ describe("NPC cards in Prep mode", () => {
     await user.click(within(card()).getByRole("button", { name: /save/i }));
     expect(await within(card()).findByRole("heading", { name: "Elda Voss" })).toBeInTheDocument();
     expect(within(card()).getByText("Spy")).toBeInTheDocument();
-    expect(within(list()).getByRole("button", { name: /elda voss/i })).toBeInTheDocument();
+    expect(within(list()).getByRole("button", { name: /^elda voss/i })).toBeInTheDocument();
   });
 
   it("deletes an NPC after confirmation", async () => {
@@ -133,6 +152,38 @@ describe("NPC cards in Prep mode", () => {
     expect(within(card()).queryByRole("heading", { name: "Elda" })).not.toBeInTheDocument();
   });
 
+  it("selects an NPC by its name, and keeps Edit and Delete (with its confirm) in the row's Row menu", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openCampaign(user, "Alpha");
+    await openPrep(user);
+    await createNpc(user, { name: "Elda" });
+    await createNpc(user, { name: "Bram" });
+    const name = within(list()).getByRole("button", { name: /^elda/i });
+    expect(name).toHaveAttribute("aria-pressed", "false");
+    await user.click(name);
+    expect(within(card()).getByRole("heading", { name: "Elda" })).toBeInTheDocument();
+    expect(within(list()).getByRole("button", { name: /^elda/i })).toHaveAttribute("aria-pressed", "true");
+
+    // Edit from Bram's Row menu opens Bram in the form.
+    await user.click(within(list()).getByRole("button", { name: "Actions for Bram" }));
+    await user.click(screen.getByRole("menuitem", { name: "Edit" }));
+    expect(within(card()).getByLabelText(/^name/i)).toHaveValue("Bram");
+    await user.click(within(card()).getByRole("button", { name: "Cancel" }));
+
+    // Delete asks first; Cancel keeps the NPC, Delete NPC removes it.
+    await user.click(within(list()).getByRole("button", { name: "Actions for Elda" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete" }));
+    await user.click(within(screen.getByRole("dialog", { name: 'Delete "Elda"?' })).getByRole("button", { name: "Cancel" }));
+    expect(within(list()).getByRole("button", { name: /^elda/i })).toBeInTheDocument();
+    await user.click(within(list()).getByRole("button", { name: "Actions for Elda" }));
+    await user.click(screen.getByRole("menuitem", { name: "Delete" }));
+    await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Delete NPC" }));
+    await waitFor(() => expect(within(list()).queryByRole("button", { name: /^elda/i })).not.toBeInTheDocument());
+    expect(within(card()).getByRole("heading", { name: "Bram" })).toBeInTheDocument(); // Bram, opened by Edit, stays shown
+    expect(within(list()).getByRole("button", { name: /^bram/i })).toBeInTheDocument();
+  });
+
   it("searches by name and filters by faction and location tag", async () => {
     const user = userEvent.setup();
     render(<App />);
@@ -145,17 +196,17 @@ describe("NPC cards in Prep mode", () => {
     await createNpc(user, { name: "Cora", faction: "Harpers", location: "Neverwinter" });
 
     await user.type(within(list()).getByRole("searchbox", { name: /search npcs/i }), "br");
-    expect(within(list()).getByRole("button", { name: /bram/i })).toBeInTheDocument();
-    expect(within(list()).queryByRole("button", { name: /elda/i })).not.toBeInTheDocument();
+    expect(within(list()).getByRole("button", { name: /^bram/i })).toBeInTheDocument();
+    expect(within(list()).queryByRole("button", { name: /^elda/i })).not.toBeInTheDocument();
     await user.clear(within(list()).getByRole("searchbox", { name: /search npcs/i }));
 
     await user.selectOptions(within(list()).getByLabelText(/filter by faction/i), "Harpers");
-    expect(within(list()).queryByRole("button", { name: /bram/i })).not.toBeInTheDocument();
-    expect(within(list()).getAllByRole("button", { name: /elda|cora/i })).toHaveLength(2);
+    expect(within(list()).queryByRole("button", { name: /^bram/i })).not.toBeInTheDocument();
+    expect(within(list()).getAllByRole("button", { name: /^(elda|cora)/i })).toHaveLength(2);
 
     await user.selectOptions(within(list()).getByLabelText(/filter by location/i), "Neverwinter");
-    expect(within(list()).getAllByRole("button", { name: /elda|bram|cora/i })).toHaveLength(1);
-    expect(within(list()).getByRole("button", { name: /cora/i })).toBeInTheDocument();
+    expect(within(list()).getAllByRole("button", { name: /^(elda|bram|cora)/i })).toHaveLength(1);
+    expect(within(list()).getByRole("button", { name: /^cora/i })).toBeInTheDocument();
   });
 
   it("marks secrets revealed or hidden", async () => {

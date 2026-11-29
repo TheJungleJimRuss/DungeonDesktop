@@ -49,7 +49,7 @@ describe("Routes", () => {
     await click(200, 200); await click(320, 200); await click(320, 320);
     await user.keyboard("{Enter}");
     const editor = await panel.findByRole("group", { name: "Edit Line 1" }); // finishing selects the new Line
-    await user.selectOptions(within(editor).getByLabelText("Line 1 type"), "wall");
+    await user.click(within(within(editor).getByRole("group", { name: "Line 1 type" })).getByRole("button", { name: "Wall" }));
     await user.click(within(editor).getByRole("button", { name: "Make route" }));
     await waitFor(async () => expect((await stored(id)).lines[0]).toMatchObject({ closed: false, route: true, points: [{ x: 5, y: 5 }, { x: 8, y: 5 }, { x: 8, y: 8 }] }));
     const routeEditor = await panel.findByRole("group", { name: "Edit Route 1" });

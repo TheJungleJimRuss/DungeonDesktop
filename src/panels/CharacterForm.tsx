@@ -34,14 +34,14 @@ function ListEditor({ label, noun, items, onChange }: { label: string; noun: str
             <input aria-label={`${noun[0].toUpperCase()}${noun.slice(1)} ${i + 1}`} value={it}
               onChange={(e) => onChange(items.map((x, j) => (j === i ? e.target.value : x)))}
               onBlur={() => { if (!it.trim()) onChange(items.filter((_, j) => j !== i)); }} />
-            <button type="button" aria-label={`Remove ${noun} ${it}`} onClick={() => onChange(items.filter((_, j) => j !== i))}>Remove</button>
+            <button type="button" className="text-action glyph" title="Remove" aria-label={`Remove ${noun} ${it}`} onClick={() => onChange(items.filter((_, j) => j !== i))}>×</button>
           </li>
         ))}
       </ul>
       <div className="row">
         <input aria-label={`New ${noun}`} value={draft} onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} />
-        <button type="button" onClick={add} aria-label={`Add ${noun}`}>Add</button>
+        <button type="button" className="text-action" onClick={add} aria-label={`Add ${noun}`}>+ Add {noun}</button>
       </div>
     </div>
   );
@@ -94,12 +94,12 @@ function EquipmentEditor({ items, onChange }: { items: EquipmentEntry[]; onChang
           <li key={i} className={isPack(e) ? "pack" : undefined}>
             <div className="pack-head">
               {isPack(e)
-                ? <button type="button" className="pack-toggle" aria-expanded={!collapsed.has(i)} aria-label={`${collapsed.has(i) ? "Expand" : "Collapse"} ${e.name}`} onClick={() => toggle(i)}>
+                ? <button type="button" className="text-action title pack" aria-expanded={!collapsed.has(i)} aria-label={`${collapsed.has(i) ? "Expand" : "Collapse"} ${e.name}`} onClick={() => toggle(i)}>
                     <span aria-hidden="true">{collapsed.has(i) ? "▸" : "▾"}</span> {e.name} (pack{collapsed.has(i) ? `, ${e.contents!.length} item${e.contents!.length === 1 ? "" : "s"}` : ""})
                   </button>
                 : <span>{e.name}</span>}
               <CountInput of={e.name} value={e.quantity} onChange={(n) => patch(i, withCount({ ...e, quantity: undefined }, n))} />
-              <button type="button" aria-label={`Remove ${isPack(e) ? "pack" : "item"} ${e.name}`} onClick={() => remove(i)}>Remove</button>
+              <button type="button" className="text-action glyph" title="Remove" aria-label={`Remove ${isPack(e) ? "pack" : "item"} ${e.name}`} onClick={() => remove(i)}>×</button>
             </div>
             {isPack(e) && !collapsed.has(i) && (
               <div className="pack-body">
@@ -108,7 +108,7 @@ function EquipmentEditor({ items, onChange }: { items: EquipmentEntry[]; onChang
                     <li key={k}><span>{c.name}</span>
                       <CountInput of={`${c.name} in ${e.name}`} value={c.quantity}
                         onChange={(n) => patch(i, { ...e, contents: e.contents!.map((x, m) => (m === k ? withCount({ name: x.name }, n) : x)) })} />
-                      <button type="button" aria-label={`Remove ${c.name} from ${e.name}`} onClick={() => patch(i, { ...e, contents: e.contents!.filter((_, m) => m !== k) })}>Remove</button>
+                      <button type="button" className="text-action glyph" title="Remove" aria-label={`Remove ${c.name} from ${e.name}`} onClick={() => patch(i, { ...e, contents: e.contents!.filter((_, m) => m !== k) })}>×</button>
                     </li>
                   ))}
                 </ul>
@@ -121,7 +121,7 @@ function EquipmentEditor({ items, onChange }: { items: EquipmentEntry[]; onChang
                       onChange={(ev) => setPackCounts({ ...packCounts, [i]: ev.target.valueAsNumber })}
                       onKeyDown={(ev) => { if (ev.key === "Enter") { ev.preventDefault(); addToPack(i); } }} />
                   </span>
-                  <button type="button" aria-label={`Add to ${e.name}`} onClick={() => addToPack(i)}>Add</button>
+                  <button type="button" className="text-action" aria-label={`Add to ${e.name}`} onClick={() => addToPack(i)}>+ Add to pack</button>
                 </div>
               </div>
             )}
@@ -135,8 +135,8 @@ function EquipmentEditor({ items, onChange }: { items: EquipmentEntry[]; onChang
           <input type="number" min={1} value={Number.isNaN(draftCount) ? "" : draftCount} onChange={(e) => setDraftCount(e.target.valueAsNumber)}
             onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(false); } }} />
         </label>
-        <button type="button" onClick={() => add(false)} aria-label="Add item">Add</button>
-        <button type="button" onClick={() => add(true)} aria-label="Add pack">Add as pack</button>
+        <button type="button" className="text-action" onClick={() => add(false)} aria-label="Add item">+ Add item</button>
+        <button type="button" className="text-action" onClick={() => add(true)} aria-label="Add pack">+ Add as pack</button>
       </div>
       {srdGear.datalist}
     </div>
@@ -256,8 +256,8 @@ function AttackEditor({ items, onChange, ctx }: { items: Attack[]; onChange: (it
                 <label className="qty">Quantity of {a.name}
                   <input type="number" min={1} value={a.quantity ?? 1} onChange={(e) => change(i, { quantity: Math.max(1, e.target.valueAsNumber || 1) })} />
                 </label>
-                <button type="button" aria-expanded={open === i} aria-label={`Edit attack ${a.name}`} onClick={() => setOpen(open === i ? null : i)}>{open === i ? "Done" : "Edit"}</button>
-                <button type="button" aria-label={`Remove attack ${a.name}`} onClick={() => { onChange(items.filter((_, j) => j !== i)); setOpen(null); }}>Remove</button>
+                <button type="button" className="text-action" aria-expanded={open === i} aria-label={`Edit attack ${a.name}`} onClick={() => setOpen(open === i ? null : i)}>{open === i ? "Done" : "Edit"}</button>
+                <button type="button" className="text-action glyph" title="Remove" aria-label={`Remove attack ${a.name}`} onClick={() => { onChange(items.filter((_, j) => j !== i)); setOpen(null); }}>×</button>
               </div>
               {open === i && (
                 <div className="attack-body">
@@ -280,7 +280,7 @@ function AttackEditor({ items, onChange, ctx }: { items: Attack[]; onChange: (it
         <AttackFields a={d} set={(p) => setD({ ...d, ...p })} ctx={ctx} />
         <div className="attack-foot">
           <AttackPreview a={d} ctx={ctx} />
-          <button type="button" onClick={add} disabled={!d.name.trim()} aria-label="Add attack">Add attack</button>
+          <button type="button" className="text-action" onClick={add} disabled={!d.name.trim()} aria-label="Add attack">+ Add attack</button>
         </div>
       </fieldset>
     </div>
@@ -301,7 +301,7 @@ function Section({ title, open, className, children }: { title: string; open: bo
 function AutoMark({ active, manual, label, onReset }: { active: boolean; manual: boolean; label: string; onReset: () => void }) {
   if (!active) return null;
   return manual
-    ? <button type="button" className="auto-reset" onClick={onReset}>Reset {label} to auto</button>
+    ? <button type="button" className="text-action auto-reset" onClick={onReset}>Reset {label} to auto</button>
     : <span className="auto-tag" title={`${label} follows class, level, species and abilities`}>auto</span>;
 }
 
@@ -511,7 +511,7 @@ export default function CharacterForm({ initial, onSave, onCancel }: { initial: 
       </Section>
       <div className="row">
         <button type="submit" className="primary">Save member</button>
-        <button type="button" onClick={onCancel}>Cancel</button>
+        <button type="button" className="text-action" onClick={onCancel}>Cancel</button>
       </div>
     </form>
   );

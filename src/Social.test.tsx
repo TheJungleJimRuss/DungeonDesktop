@@ -40,12 +40,12 @@ describe("Social mode", () => {
     await user.keyboard("{Alt>}3{/Alt}");
     const list = await screen.findByRole("region", { name: "NPCs" });
     const l = within(list);
-    expect(await l.findByRole("button", { name: /Harbormaster Lo/ })).toBeInTheDocument();
-    expect(l.getByRole("button", { name: /Innkeeper Ida/ })).toBeInTheDocument();
-    expect(l.queryByRole("button", { name: /Lord Vex/ })).toBeNull();
+    expect(await l.findByRole("button", { name: /^Harbormaster Lo/ })).toBeInTheDocument();
+    expect(l.getByRole("button", { name: /^Innkeeper Ida/ })).toBeInTheDocument();
+    expect(l.queryByRole("button", { name: /^Lord Vex/ })).toBeNull();
 
     await user.click(l.getByRole("button", { name: /show all npcs/i }));
-    expect(await l.findByRole("button", { name: /Lord Vex/ })).toBeInTheDocument();
+    expect(await l.findByRole("button", { name: /^Lord Vex/ })).toBeInTheDocument();
   });
 
   it("combines faction and location filters and shows an empty state", async () => {
@@ -54,14 +54,14 @@ describe("Social mode", () => {
     await seed(user);
     await user.keyboard("{Alt>}3{/Alt}");
     const l = within(await screen.findByRole("region", { name: "NPCs" }));
-    await l.findByRole("button", { name: /Harbormaster Lo/ });
+    await l.findByRole("button", { name: /^Harbormaster Lo/ });
     await user.selectOptions(l.getByRole("combobox", { name: /filter by faction/i }), "Harpers");
-    expect(l.queryByRole("button", { name: /Harbormaster Lo/ })).toBeNull();
-    expect(l.getByRole("button", { name: /Innkeeper Ida/ })).toBeInTheDocument();
+    expect(l.queryByRole("button", { name: /^Harbormaster Lo/ })).toBeNull();
+    expect(l.getByRole("button", { name: /^Innkeeper Ida/ })).toBeInTheDocument();
     await user.selectOptions(l.getByRole("combobox", { name: /filter by location/i }), "Waterdeep");
     expect(l.getByText(/no npcs match/i)).toBeInTheDocument();
     await user.selectOptions(l.getByRole("combobox", { name: /filter by faction/i }), "Guild");
-    expect(l.getByRole("button", { name: /Lord Vex/ })).toBeInTheDocument();
+    expect(l.getByRole("button", { name: /^Lord Vex/ })).toBeInTheDocument();
   });
 
   it("shows motivation and secrets and toggles revealed, visible in Prep", async () => {
@@ -70,7 +70,7 @@ describe("Social mode", () => {
     await seed(user);
     await user.keyboard("{Alt>}3{/Alt}");
     const list = within(await screen.findByRole("region", { name: "NPCs" }));
-    await user.click(await list.findByRole("button", { name: /Harbormaster Lo/ }));
+    await user.click(await list.findByRole("button", { name: /^Harbormaster Lo/ }));
     const card = within(await screen.findByRole("region", { name: "NPC card" }));
     expect(await card.findByText("Wants gold")).toBeInTheDocument();
     const row = (t: string) => card.getByText(t).closest("li")!;
@@ -94,7 +94,7 @@ describe("Social mode", () => {
     await seed(user);
     await user.keyboard("{Alt>}3{/Alt}");
     const panel = within(await screen.findByRole("region", { name: "NPCs" }));
-    await user.click(await panel.findByRole("button", { name: /Harbormaster Lo/ }));
+    await user.click(await panel.findByRole("button", { name: /^Harbormaster Lo/ }));
     const card = within(panel.getByRole("region", { name: "NPC card" }));
     expect(await card.findByRole("heading", { name: "Harbormaster Lo" })).toBeInTheDocument();
     expect(document.querySelector('[data-panel-id="npc-card"]')).toBeNull();

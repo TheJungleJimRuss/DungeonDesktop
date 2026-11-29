@@ -4,10 +4,10 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] Each list has names that open items and Row menus for the rest
-- [ ] The Dice Roller's only boxed button is Roll; the dice and Advantage are text toggles
-- [ ] Glyph controls (★, ×) keep their accessible names
-- [ ] Existing tests pass (menu-first where an action moved)
-- [ ] Browser-checked in Day and Night
+- [x] Each list has names that open items and Row menus for the rest
+- [x] The Dice Roller's only boxed button is Roll; the dice and Advantage are text toggles
+- [x] Glyph controls (★, ×) keep their accessible names
+- [x] Existing tests pass (menu-first where an action moved)
+- [x] Browser-checked in Day and Night

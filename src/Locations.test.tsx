@@ -73,6 +73,21 @@ describe("Locations in Prep mode", () => {
     expect(locs().getByRole("button", { name: /^phandalin/i })).toBeInTheDocument();
   });
 
+  it("keeps one boxed button: Add location steps back to a text action while the form is open", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openCampaign(user, "Alpha");
+    await openPrep(user);
+    await addLocation(user, "Phandalin");
+    const add = () => locs().getByRole("button", { name: /^add location$/i });
+    expect(add()).toHaveClass("primary");
+    await user.click(view().getByRole("button", { name: /edit/i }));
+    expect(add()).toHaveClass("text-action");
+    expect(screen.getByRole("region", { name: /^locations$/i }).querySelectorAll("button.primary")).toHaveLength(1);
+    await user.click(view().getByRole("button", { name: /save/i }));
+    expect(add()).toHaveClass("primary");
+  });
+
   it("edits and deletes a location after confirmation", async () => {
     const user = userEvent.setup();
     render(<App />);
@@ -97,7 +112,8 @@ describe("Locations in Prep mode", () => {
     expect(card().getByText("Phandalin")).toBeInTheDocument();
     await pickLocation(user, "Phandalin");
     expect(await view().findByRole("button", { name: "Elda" })).toBeInTheDocument();
-    await user.click(view().getByRole("button", { name: /unlink elda/i }));
+    await user.click(view().getByRole("button", { name: "Actions for Elda" }));
+    await user.click(view().getByRole("menuitem", { name: "Unlink" }));
     expect(await view().findByText(/no npcs linked/i)).toBeInTheDocument();
     expect(card().queryByText("Phandalin")).not.toBeInTheDocument();
   });
@@ -113,7 +129,7 @@ describe("Locations in Prep mode", () => {
     await user.click(view().getByRole("button", { name: /link npc/i }));
     expect(await view().findByRole("button", { name: "Bram" })).toBeInTheDocument();
     await user.selectOptions(npcList().getByLabelText(/filter by location/i), "Neverwinter");
-    expect(npcList().getByRole("button", { name: /bram/i })).toBeInTheDocument();
+    expect(npcList().getByRole("button", { name: /^bram/i })).toBeInTheDocument();
   });
 
   it("renaming a location updates its NPCs' tag", async () => {
@@ -140,11 +156,11 @@ describe("Locations in Prep mode", () => {
     await user.click(view().getByRole("button", { name: /delete/i }));
     await user.click(within(screen.getByRole("dialog")).getByRole("button", { name: /delete location/i }));
     await locs().findByText(/no locations yet/i);
-    await user.click(npcList().getByRole("button", { name: /elda/i }));
+    await user.click(npcList().getByRole("button", { name: /^elda/i }));
     expect(card().getByText("Phandalin")).toBeInTheDocument();
     // the legacy tag still filters, and shows as free text in the form
     await user.selectOptions(npcList().getByLabelText(/filter by location/i), "Phandalin");
-    expect(npcList().getByRole("button", { name: /elda/i })).toBeInTheDocument();
+    expect(npcList().getByRole("button", { name: /^elda/i })).toBeInTheDocument();
     await user.click(card().getByRole("button", { name: /edit/i }));
     expect(card().getByRole("option", { name: /phandalin \(free text\)/i })).toBeInTheDocument();
   });
@@ -159,7 +175,7 @@ describe("Locations in Prep mode", () => {
     await seedNpc(c.id, { ...emptyNpcDraft(), name: "Old Hand", locationTag: "Waterdeep" });
     await openPrep(user);
     await addLocation(user, "Waterdeep");
-    await user.click(await npcList().findByRole("button", { name: /old hand/i }));
+    await user.click(await npcList().findByRole("button", { name: /^old hand/i }));
     expect(card().getByText("Waterdeep")).toBeInTheDocument();
     await user.click(card().getByRole("button", { name: /edit/i }));
     await user.selectOptions(card().getByLabelText(/^location/i), "Waterdeep");

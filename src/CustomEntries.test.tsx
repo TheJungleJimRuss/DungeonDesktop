@@ -39,11 +39,11 @@ describe("custom entries", () => {
     await fill(user, form, "Name", "Brine Hag");
     await fill(user, form, "AC", "14");
     await fill(user, form, "HP", "40");
-    await user.click(within(form).getByRole("button", { name: "Add action" }));
+    await user.click(within(form).getByRole("button", { name: "+ Add action" }));
     await fill(user, form, "Action 1 name", "Claw");
     await fill(user, form, "Action 1 description", "Melee Attack Roll: +5, reach 5 ft. Hit: 7 Slashing damage.");
     await user.click(within(form).getByRole("button", { name: "Save" }));
-    expect(await within(p).findByRole("button", { name: /Brine Hag/ })).toBeInTheDocument();
+    expect(await within(p).findByRole("button", { name: /^Brine Hag/ })).toBeInTheDocument();
 
     await user.keyboard("{Control>}k{/Control}");
     const dialog = await screen.findByRole("dialog", { name: /global search/i });
@@ -67,7 +67,7 @@ describe("custom entries", () => {
     await user.keyboard("{Control>}k{/Control}goblin{Enter}");
     await user.click(await screen.findByRole("button", { name: "Duplicate as custom" }));
     expect(await screen.findByRole("article", { name: "Goblin Warrior (copy) Stat Block" })).toBeInTheDocument();
-    await user.click(await within(p).findByRole("button", { name: /Goblin Warrior \(copy\)/ }));
+    await user.click(await within(p).findByRole("button", { name: /^Goblin Warrior \(copy\)/ }));
     const form = within(p).getByRole("form", { name: "Custom monster editor" });
     expect(within(form).getByLabelText("Trait 1 name")).toHaveValue("Nimble Escape");
     expect(within(form).getByLabelText("Trait 1 description")).toHaveValue("Disengage or Hide as a Bonus Action.");
@@ -76,9 +76,9 @@ describe("custom entries", () => {
     expect(await screen.findByRole("article", { name: "Goblin Boss Stat Block" })).toBeInTheDocument();
     // the SRD original is untouched
     expect(FIXTURE_MONSTERS.find((m) => m.id === "test-goblin")!.name).toBe("Goblin Warrior");
-    await user.click(within(p).getByRole("button", { name: /Goblin Boss/ }));
+    await user.click(within(p).getByRole("button", { name: /^Goblin Boss/ }));
     await user.click(within(p).getByRole("button", { name: "Delete entry" }));
-    await waitFor(() => expect(within(p).queryByRole("button", { name: /Goblin Boss/ })).toBeNull());
+    await waitFor(() => expect(within(p).queryByRole("button", { name: /^Goblin Boss/ })).toBeNull());
     expect(await listCustomEntries((await listCampaigns())[0].id)).toHaveLength(0);
   });
 
@@ -90,7 +90,7 @@ describe("custom entries", () => {
     const p = await panel();
     await user.keyboard("{Control>}k{/Control}goblin{Enter}");
     await user.click(await screen.findByRole("button", { name: "Duplicate as custom" }));
-    await user.click(await within(p).findByRole("button", { name: /Goblin Warrior \(copy\)/ }));
+    await user.click(await within(p).findByRole("button", { name: /^Goblin Warrior \(copy\)/ }));
     const cid = (await listCampaigns())[0].id;
     const before = (await listCustomEntries(cid))[0];
     const form = within(p).getByRole("form", { name: "Custom monster editor" });
@@ -147,7 +147,7 @@ describe("custom entries", () => {
     await user.click(within(form).getByLabelText("Resistances: Fire"));
     await user.click(within(form).getByLabelText("Condition immunities: Poisoned"));
     await user.click(within(form).getByRole("button", { name: "Save" }));
-    await within(p).findByRole("button", { name: /Ember Imp/ });
+    await within(p).findByRole("button", { name: /^Ember Imp/ });
     await user.keyboard("{Control>}k{/Control}ember{Enter}");
     const sb = await screen.findByRole("article", { name: "Ember Imp Stat Block" });
     expect(sb).toHaveTextContent(/Resistances\W+Fire/i);
@@ -164,18 +164,47 @@ describe("custom entries", () => {
     const p = await panel();
     await user.click(within(p).getByRole("button", { name: "New monster" }));
     const form = within(p).getByRole("form", { name: "Custom monster editor" });
-    await user.click(within(form).getByRole("button", { name: "Add trait" }));
-    await user.click(within(form).getByRole("button", { name: "Add trait" }));
+    await user.click(within(form).getByRole("button", { name: "+ Add trait" }));
+    await user.click(within(form).getByRole("button", { name: "+ Add trait" }));
     await fill(user, form, "Trait 1 name", "First");
     await fill(user, form, "Trait 2 name", "Second");
-    await user.click(within(form).getByRole("button", { name: "Move Trait 2 up" }));
+    await user.click(within(form).getByRole("button", { name: "Actions for Second" }));
+    await user.click(screen.getByRole("menuitem", { name: "Move up" }));
     expect(within(form).getByLabelText("Trait 1 name")).toHaveValue("Second");
     expect(within(form).getByLabelText("Trait 2 name")).toHaveValue("First");
-    await user.click(within(form).getByRole("button", { name: "Remove Trait 1" }));
+    await user.click(within(form).getByRole("button", { name: "Actions for Second" }));
+    await user.click(screen.getByRole("menuitem", { name: "Remove" }));
     expect(within(form).queryByLabelText("Trait 2 name")).toBeNull();
     expect(within(form).getByLabelText("Trait 1 name")).toHaveValue("First");
-    await user.click(within(form).getByRole("button", { name: "Add legendary action" }));
+    await user.click(within(form).getByRole("button", { name: "+ Add legendary action" }));
     expect(within(form).getByLabelText("Uses per round")).toHaveValue(3);
+  });
+
+  it("moves an entry down from its Row menu; the first has no Move up and the last no Move down", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openCampaign(user, "Alpha");
+    await user.keyboard("{Alt>}4{/Alt}");
+    const p = await panel();
+    await user.click(within(p).getByRole("button", { name: "New monster" }));
+    const form = within(p).getByRole("form", { name: "Custom monster editor" });
+    await user.click(within(form).getByRole("button", { name: "+ Add action" }));
+    await user.click(within(form).getByRole("button", { name: "+ Add action" }));
+    await fill(user, form, "Action 1 name", "Bite");
+    await fill(user, form, "Action 2 name", "Claw");
+    const items = () => screen.getAllByRole("menuitem").map((m) => m.textContent);
+    await user.click(within(form).getByRole("button", { name: "Actions for Bite" }));
+    expect(items()).toEqual(["Move down", "Remove"]);
+    await user.click(screen.getByRole("menuitem", { name: "Move down" }));
+    expect(within(form).getByLabelText("Action 1 name")).toHaveValue("Claw");
+    expect(within(form).getByLabelText("Action 2 name")).toHaveValue("Bite");
+    // Focus follows Bite to its new place; now last, it has no Move down.
+    await waitFor(() => expect(within(form).getByRole("button", { name: "Actions for Bite" })).toHaveFocus());
+    await user.click(within(form).getByRole("button", { name: "Actions for Bite" }));
+    expect(items()).toEqual(["Move up", "Remove"]);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(within(form).getByLabelText("Action 2 name")).toHaveValue("Bite");
   });
 
   describe("attack builder", () => {
@@ -189,7 +218,7 @@ describe("custom entries", () => {
       await fill(user, form, "Name", "Biter");
       await fill(user, form, "STR", "16");
       await user.selectOptions(within(form).getByLabelText("CR"), "1");
-      await user.click(within(form).getByRole("button", { name: "Add action" }));
+      await user.click(within(form).getByRole("button", { name: "+ Add action" }));
       await fill(user, form, "Action 1 name", "Bite");
       await user.click(within(form).getByRole("button", { name: "Build attack for Action 1" }));
       return { p, form };
@@ -216,7 +245,7 @@ describe("custom entries", () => {
         "Melee Attack Roll: +5, reach 5 ft. Hit: 7 (1d8 + 3) Piercing damage plus 3 (1d6) Fire damage.");
 
       await user.click(within(form).getByRole("button", { name: "Save" }));
-      await within(p).findByRole("button", { name: /Biter/ });
+      await within(p).findByRole("button", { name: /^Biter/ });
       await user.keyboard("{Control>}k{/Control}");
       const dialog = await screen.findByRole("dialog", { name: /global search/i });
       await user.keyboard("biter");
@@ -257,7 +286,7 @@ describe("custom entries", () => {
     await fill(user, form, "Rarity", "Uncommon");
     await fill(user, form, "Description", "Keeps you toasty.");
     await user.click(within(form).getByRole("button", { name: "Save" }));
-    await within(p).findByRole("button", { name: /Ring of Mild Warmth/ });
+    await within(p).findByRole("button", { name: /^Ring of Mild Warmth/ });
 
     await user.keyboard("{Control>}k{/Control}frost");
     let group = await screen.findByRole("list", { name: "Custom" });
@@ -282,9 +311,9 @@ describe("custom entries", () => {
     const p = await panel();
     const c = (await listCampaigns())[0];
     const e = await createCustomEntry(c.id, "spell", "Far Whisper", { level: 0, school: "Divination", castingTime: "", range: "", components: "", duration: "", desc: "x" });
-    expect(await within(p).findByRole("button", { name: /Far Whisper/ })).toBeInTheDocument();
+    expect(await within(p).findByRole("button", { name: /^Far Whisper/ })).toBeInTheDocument();
     await deleteCustomEntry(e.id);
-    await waitFor(() => expect(within(p).queryByRole("button", { name: /Far Whisper/ })).toBeNull());
+    await waitFor(() => expect(within(p).queryByRole("button", { name: /^Far Whisper/ })).toBeNull());
   });
 });
 
@@ -349,7 +378,7 @@ describe("custom spell and item extra fields", () => {
     expect(card).toHaveTextContent("Level 2 Evocation (ritual) · Wizard, Sorcerer");
     expect(card).toHaveTextContent("Damage rises by 1d8 per slot above 2nd.");
 
-    await user.click(await within(p).findByRole("button", { name: /Frost Lance/ }));
+    await user.click(await within(p).findByRole("button", { name: /^Frost Lance/ }));
     form = within(p).getByRole("form", { name: "Custom spell editor" });
     expect(within(form).getByLabelText("Classes")).toHaveValue("Wizard, Sorcerer");
     expect(within(form).getByRole("checkbox", { name: "Ritual" })).toBeChecked();
@@ -368,7 +397,7 @@ describe("custom spell and item extra fields", () => {
     await user.click(within(form).getByRole("button", { name: "Save" }));
     const card = await showCard(user, "warmth", /Ring of Mild Warmth/, "Ring of Mild Warmth Item");
     expect(card).toHaveTextContent("Ring, Uncommon (requires attunement by a wizard)");
-    await user.click(await within(p).findByRole("button", { name: /Ring of Mild Warmth/ }));
+    await user.click(await within(p).findByRole("button", { name: /^Ring of Mild Warmth/ }));
     form = within(p).getByRole("form", { name: "Custom item editor" });
     expect(within(form).getByLabelText("Attunement")).toHaveValue("Requires Attunement by a Wizard");
   });
@@ -379,7 +408,7 @@ describe("custom spell and item extra fields", () => {
     // deliberately the old shape: no classes, ritual, higherLevel or attunement
     await createCustomEntry(c.id, "spell", "Old Spark", { level: 1, school: "Evocation", castingTime: "1 action", range: "30 ft", components: "V", duration: "Instant", desc: "Zap." });
     await createCustomEntry(c.id, "item", "Old Amulet", { type: "Wondrous", rarity: "Rare", desc: "Shiny." });
-    await user.click(await within(p).findByRole("button", { name: /Old Spark/ }));
+    await user.click(await within(p).findByRole("button", { name: /^Old Spark/ }));
     const form = within(p).getByRole("form", { name: "Custom spell editor" });
     expect(within(form).getByLabelText("Classes")).toHaveValue("");
     expect(within(form).getByRole("checkbox", { name: "Ritual" })).not.toBeChecked();
@@ -388,7 +417,7 @@ describe("custom spell and item extra fields", () => {
     const spell = await showCard(user, "spark", /Old Spark/, "Old Spark Spell");
     expect(spell).toHaveTextContent("Level 1 Evocation");
     expect(spell).not.toHaveTextContent(/ritual|·/);
-    await user.click(await within(p).findByRole("button", { name: /Old Amulet/ }));
+    await user.click(await within(p).findByRole("button", { name: /^Old Amulet/ }));
     await user.click(within(within(p).getByRole("form", { name: "Custom item editor" })).getByRole("button", { name: "Save" }));
     const item = await showCard(user, "amulet", /Old Amulet/, "Old Amulet Item");
     expect(item).toHaveTextContent("Wondrous, Rare");
@@ -477,7 +506,7 @@ Using a Higher-Level Spell Slot. The damage increases by 1d6 per slot level abov
     expect(within(form).getByLabelText("Name")).toHaveValue("My Lance");
     await user.click(within(form).getByRole("button", { name: "Save" }));
 
-    await user.click(await within(p).findByRole("button", { name: /My Lance/ }));
+    await user.click(await within(p).findByRole("button", { name: /^My Lance/ }));
     const again = within(p).getByRole("form", { name: "Custom spell editor" });
     await pasteAndFill(user, p, "Other Name\nRange: Touch");
     expect(within(again).getByLabelText("Name")).toHaveValue("My Lance");

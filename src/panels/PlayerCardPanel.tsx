@@ -144,7 +144,7 @@ function Skills({ m }: { m: PartyMember }) {
           const p = m.skills?.[s.key];
           return (
             <li key={s.key}>
-              <button type="button" className="skill-toggle" aria-label={`${s.label} ${p ?? "untrained"}`} onClick={() => cycle(s.key)}>
+              <button type="button" className="text-action skill" aria-label={`${s.label} ${p ?? "untrained"}`} onClick={() => cycle(s.key)}>
                 <span aria-hidden>{p === "expertise" ? "◆" : p ? "●" : "○"}</span> {s.label} <span className="muted">({s.ability.toUpperCase()})</span>{" "}
                 <span className="bonus">{signed(skillBonus(ab, s, m.level, p))}</span>
               </button>

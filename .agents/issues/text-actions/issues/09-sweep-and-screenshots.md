@@ -4,10 +4,10 @@
 
 **Blocked by:** 01, 02, 03, 04, 05, 06, 07, 08
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] No old one-off text-button style remains; the shared styles are the only ones
-- [ ] An audit of every panel finds at most one primary button per state (list any deliberate exceptions)
-- [ ] Phone-width check: no overflow, 24px click areas
-- [ ] Day and Night screenshots of each Mode saved under docs/
-- [ ] Full vitest suite and e2e pass
+- [x] No old one-off text-button style remains; the shared styles are the only ones
+- [x] An audit of every panel finds at most one primary button per state (list any deliberate exceptions)
+- [x] Phone-width check: no overflow, 24px click areas
+- [x] Day and Night screenshots of each Mode saved under docs/
+- [x] Full vitest suite and e2e pass

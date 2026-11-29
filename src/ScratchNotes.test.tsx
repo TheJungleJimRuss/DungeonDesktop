@@ -51,7 +51,8 @@ describe("Scratch notes", () => {
     await user.click(panel.getByRole("button", { name: /save scratch note/i }));
     await panel.findByText("revised");
 
-    await user.click(panel.getByRole("button", { name: "Delete scratch note: second thought" }));
+    await user.click(panel.getByRole("button", { name: "Actions for second thought" }));
+    await user.click(panel.getByRole("menuitem", { name: "Delete" }));
     await waitFor(() => expect(panel.queryByText("second thought")).toBeNull());
     expect(texts()).toEqual(["revised"]);
   });
@@ -62,7 +63,7 @@ describe("Scratch notes", () => {
     const id = await seed(user);
     await user.keyboard("{Alt>}3{/Alt}");
     const list = within(await screen.findByRole("region", { name: "NPCs" }));
-    await user.click(await list.findByRole("button", { name: /Harbormaster Lo/ }));
+    await user.click(await list.findByRole("button", { name: /^Harbormaster Lo/ }));
     const panel = within(await screen.findByRole("region", { name: "Scratch notes" }));
     expect(panel.getByRole("combobox", { name: /attach to npc/i })).toHaveDisplayValue("Harbormaster Lo");
     await user.type(panel.getByLabelText("New scratch note"), "owes me a favour");
@@ -73,7 +74,7 @@ describe("Scratch notes", () => {
     const card = within(screen.getByRole("region", { name: "NPC card" }));
     expect(await card.findByText("owes me a favour")).toBeInTheDocument();
 
-    await user.click(list.getByRole("button", { name: /Innkeeper Ida/ }));
+    await user.click(list.getByRole("button", { name: /^Innkeeper Ida/ }));
     await waitFor(() => expect(card.queryByText("owes me a favour")).toBeNull());
     expect(panel.getByRole("combobox", { name: /attach to npc/i })).toHaveDisplayValue("Innkeeper Ida");
 

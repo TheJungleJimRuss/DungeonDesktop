@@ -4,11 +4,11 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done 2026-11-28
 
-- [ ] Each list item has a name that opens or selects it and a Row menu for the rest; no ↑ ↓ boxes remain
-- [ ] Moving a Scene up/down from its Row menu works, with the first/last items' missing moves (tested)
-- [ ] Add links read "+ Add …" and sit under their list
-- [ ] Forms here have Save as the only boxed button
-- [ ] Existing tests pass (menu-first where an action moved)
-- [ ] Browser-checked in Day and Night
+- [x] Each list item has a name that opens or selects it and a Row menu for the rest; no ↑ ↓ boxes remain
+- [x] Moving a Scene up/down from its Row menu works, with the first/last items' missing moves (tested)
+- [x] Add links read "+ Add …" and sit under their list
+- [x] Forms here have Save as the only boxed button
+- [x] Existing tests pass (menu-first where an action moved)
+- [x] Browser-checked in Day and Night

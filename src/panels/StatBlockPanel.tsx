@@ -48,7 +48,7 @@ function StatBlockBody({ campaign }: PanelProps) {
   return (
     <>
       <StatBlock monster={monster} />
-      <button onClick={() => void duplicate()}>Duplicate as custom</button>
+      <button className="text-action" onClick={() => void duplicate()}>Duplicate as custom</button>
       <p className="muted sb-credit">Source: SRD 5.2.1, CC BY 4.0. {SRD_CHANGES}</p>
     </>
   );

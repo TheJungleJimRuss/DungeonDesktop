@@ -43,7 +43,7 @@ test("draws an open Line (double-click), a closed Shape (first point) and drags 
 
   // a Wall segment persists too
   await map.getByRole("button", { name: "Segment 1 of Line 1" }).click();
-  await map.getByLabel("Segment 1 type").selectOption("wall");
+  await map.getByRole("group", { name: "Segment 1 type" }).getByRole("button", { name: "Wall" }).click();
   await expect.poll(async () => (await storedLines(page))[0].segments).toEqual(["wall", "plain"]);
   await expect(map.locator(".map-wall")).toHaveCount(1);
 });
@@ -69,7 +69,7 @@ test("Esc steps back on the Map (cancel the Line, then back to Select) before it
 
 test("makes a drawn Line a Route, labels its length, and dragging a point updates the label", async ({ page }) => {
   const map = await openMap(page, "Route Camp");
-  const at = await grid(map);
+  let at = await grid(map);
 
   await map.getByRole("button", { name: "Draw", exact: true }).click();
   await page.mouse.click(...at(2, 2));
@@ -83,6 +83,7 @@ test("makes a drawn Line a Route, labels its length, and dragging a point update
   expect((await storedLines(page))[0]).toMatchObject({ closed: false, route: true, points: [P(2, 2), P(6, 2), P(6, 5)] });
 
   await map.getByRole("button", { name: "Select", exact: true }).click();
+  at = await grid(map); // the editor under the canvas may have moved it
   await page.mouse.click(...at(4, 2));
   await expect(map.getByRole("group", { name: "Edit Route 1" })).toBeVisible();
   const handle = await map.getByRole("button", { name: "Point 3 of Route 1" }).boundingBox();

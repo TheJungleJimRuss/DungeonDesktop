@@ -184,7 +184,7 @@ function CombatantRow({ c, i, enc, campaignId, update, turnFade, collapsed, sele
         <InitiativeInput id={c.id} name={c.name} value={c.initiative} needsRoll={c.kind === "party" && c.initiative === undefined}
           onCommit={(v) => update((e) => setInitiative(e, c.id, v))} />
         {enc.activeId !== undefined && !active
-          ? <button className="name name-toggle" aria-label={`${collapsed ? "Expand" : "Collapse"} ${c.name}`} aria-expanded={!collapsed} onClick={onToggle}>
+          ? <button className="text-action title name" aria-label={`${collapsed ? "Expand" : "Collapse"} ${c.name}`} aria-expanded={!collapsed} onClick={onToggle}>
               {c.name} <span className="muted" aria-hidden="true">{collapsed ? "▸" : "▾"}</span>
             </button>
           : <span className="name">{c.name}</span>}

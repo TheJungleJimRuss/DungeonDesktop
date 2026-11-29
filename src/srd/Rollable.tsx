@@ -12,11 +12,11 @@ export function RollableText({ text }: { text: string }) {
     out.push(text.slice(last, at));
     if (m[2]) {
       const bonus = m[2].replace("−", "-");
-      out.push(m[1], <button key={at} type="button" className="roll-link" aria-label={`Roll attack ${bonus}`}
+      out.push(m[1], <button key={at} type="button" className="text-action roll-link" aria-label={`Roll attack ${bonus}`}
         onClick={() => requestRoll(`1d20${bonus}`)}>{m[2]}</button>);
     } else {
       const expr = m[3].replace("−", "-");
-      out.push("(", <button key={at} type="button" className="roll-link" aria-label={`Roll damage ${expr}`}
+      out.push("(", <button key={at} type="button" className="text-action roll-link" aria-label={`Roll damage ${expr}`}
         onClick={() => requestRoll(expr)}>{m[3]}</button>, ")");
     }
     last = at + m[0].length;
