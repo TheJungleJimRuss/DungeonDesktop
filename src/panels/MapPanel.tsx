@@ -28,7 +28,8 @@ import { DrawLayer } from "../map/DrawLayer";
 import { LineEditor } from "../map/LineEditor";
 import { AreasLayer, HoleEdges } from "../map/AreasLayer";
 import { AreaEditor } from "../map/AreaEditor";
-import { areaLabel, mapLinePoints, movePoint } from "../map/areas";
+import { areaLabel, mapLinePoints, movePoint, scaleBasis, scaleFactor, scaleLine } from "../map/areas";
+import { ScaleHandles } from "../map/ScaleHandles";
 import { cutArea, normaliseArea } from "../map/cut";
 import { MarkersLayer } from "../map/MarkersLayer";
 import { MarkerEditor } from "../map/MarkerEditor";
@@ -39,6 +40,7 @@ import { BATTLE_KEY, FIND_KEY, FIT_KEY, TOOL_KEYS, type Tool } from "../map/keys
 import { INK_DEFAULTS } from "../theme/inks";
 import { InkSwatches } from "../ui/InkSwatches";
 
+const SCALE_MIN_PX = 4; // a scale never shrinks a Line's larger side below this on screen (it would become unreachable)
 const PAN_SLOP_PX = 3; // a press that moves less than this is a click, not a pan (or a Token drag)
 const MAX_RULER_SQUARES = 4000; // labelled ruler squares are drawn only while this few are in view; the overlay measures the rest
 /** Zoom as a multiplier of battle scale: 0.5x, 1.43x, 100x. */
@@ -294,8 +296,11 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
   // Drags in progress, shown live and saved on release: one point of a Line or of an Area's Hole `hole` (`moved`), or a whole Area (`shift`).
   const [moved, setMoved] = useState<{ id: string; hole?: number; index: number; at: Pt } | null>(null);
   const [shift, setShift] = useState<{ id: string; by: Pt } | null>(null);
+  // A corner-handle scale (`scaling`): factor `k` about `centre` (world space, the centre of the stored points' box); `from` is where the press began.
+  const [scaling, setScaling] = useState<{ id: string; centre: Pt; size: number; from: Pt; k: number } | null>(null);
   const live = (l: MapLine): MapLine => moved?.id === l.id ? movePoint(l, moved.hole, moved.index, moved.at)
-    : shift?.id === l.id ? mapLinePoints(l, (p) => ({ x: p.x + shift.by.x, y: p.y + shift.by.y })) : l;
+    : shift?.id === l.id ? mapLinePoints(l, (p) => ({ x: p.x + shift.by.x, y: p.y + shift.by.y }))
+    : scaling?.id === l.id ? scaleLine(l, scaling.centre, scaling.k) : l;
   // Only what meets the view is rendered (a margin covers strokes and badges, which are in screen pixels).
   const near = (px: number) => px / pxPerSquare; // a margin in screen pixels, in squares
   const worldLines = map.lines.map(live).filter((l) => l.points.length > 0 && boundsIntersect(boundsOf(l.points), view_, near(20)));
@@ -303,8 +308,9 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
   // An Area's label point, found on the stored (world) arrays so labelPoint's per-array cache hits on every render, then made anchor-relative.
   const worldById = new Map(worldLines.map((l) => [l.id, l]));
   const areaLabelAt = (id: string) => { const w = worldById.get(id)!; return L(labelPoint(w.points, w.area?.holes)); };
-  const fullIds = new Set([selLine, moved?.id, shift?.id].filter((x): x is string => !!x)); // selected or being dragged: never faded
+  const fullIds = new Set([selLine, moved?.id, shift?.id, scaling?.id].filter((x): x is string => !!x)); // selected or being dragged: never faded
   const selected = map.lines.find((l) => l.id === selLine);
+  const selLocal = selected && (() => { const l = live(selected); return { ...l, points: l.points.map(L) }; })(); // the selected Line as drawn, anchor-relative
   const [selMarker, setSelMarker] = useState<string | null>(null);
   const marker = map.markers.find((k) => k.id === selMarker);
   // A selected Marker never fades (like a selected Token), so zooming out keeps it selected.
@@ -445,11 +451,12 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
   // "+" zooms in and "-" zooms out (claims, so a second Map panel never conflicts; ignored while typing like every shortcut).
   useShortcutClaim("Plus", true, () => zoomBy(ZOOM_STEP));
   useShortcutClaim("Minus", true, () => zoomBy(1 / ZOOM_STEP));
-  // Esc steps back inside the Map before it ever leaves for the Dashboard: cancel Subtract shape, cancel the Line being drawn, else drop the selection,
+  // Esc steps back inside the Map before it ever leaves for the Dashboard: cancel a scale drag, cancel Subtract shape, cancel the Line being drawn, else drop the selection,
   // else go back to the Select tool. Only with Select and nothing in progress does Esc reach the Dashboard.
-  const escapable = !!pending || !!sub || drawing || !!rule || tool !== "select" || !!selLine || !!selMarker || !!selToken;
+  const escapable = !!scaling || !!pending || !!sub || drawing || !!rule || tool !== "select" || !!selLine || !!selMarker || !!selToken;
   useShortcutClaim("Escape", escapable, () => {
-    if (pending) cancelNotch();
+    if (scaling) setScaling(null);
+    else if (pending) cancelNotch();
     else if (sub) setSubtract(null);
     else if (hole !== null) setSelHole(null);
     else if (drawing) setDraft([]);
@@ -657,7 +664,17 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
             <path className="map-notch-preview" data-testid="notch-preview" pointerEvents="none" fillRule="evenodd"
               d={[pending.outline, ...pending.holes].map((ring) => ringPath(ring.map(L), U)).join(" ")} />
           )}
-          {tool === "select" && selected && !pending && <PointHandles line={{ ...live(selected), points: live(selected).points.map(L) }} label={labels.get(selected.id)!} pxPerSquare={pxPerSquare} svgPoint={svgPoint}
+          {/* The scale box (not while Subtract shape or a Notch waits), before the point handles so they stay on top. The press fixes the centre. */}
+          {tool === "select" && selected && !sub && !pending && <ScaleHandles line={selLocal!} label={labels.get(selected.id)!} pxPerSquare={pxPerSquare} svgPoint={freePoint}
+            onStart={(at) => { setDragRefused(null); setScaling({ id: selected.id, ...scaleBasis(selected), from: W(at), k: 1 }); }}
+            onMove={(at) => { if (scaling?.id === selected.id) setScaling({ ...scaling, k: scaleFactor(scaling.centre, scaling.from, W(at), scaling.size, SCALE_MIN_PX / pxPerSquare) }); }}
+            onCancel={() => setScaling(null)}
+            onDrop={(at) => {
+              if (scaling?.id !== selected.id) return; // cancelled with Esc
+              const { centre } = scaling, k = scaleFactor(centre, scaling.from, W(at), scaling.size, SCALE_MIN_PX / pxPerSquare);
+              void patchLine(selected.id, (l) => scaleLine(l, centre, k)).then(() => setScaling(null));
+            }} />}
+          {tool === "select" && selected && !pending && <PointHandles line={selLocal!} label={labels.get(selected.id)!} pxPerSquare={pxPerSquare} svgPoint={svgPoint}
             onMove={(index, at) => { setDragRefused(null); setMoved({ id: selected.id, index, at: W(at) }); }}
             onDrop={(index, at) => {
               const w = W(at);

@@ -1,5 +1,5 @@
 import type { MapLine } from "../storage/maps";
-import { filledArea, pointInArea, type Pt } from "./geometry";
+import { boundsOf, filledArea, pointInArea, type Pt } from "./geometry";
 import { INK_DEFAULTS } from "../theme/inks";
 
 export const DEFAULT_AREA_KIND = "Area", DEFAULT_AREA_COLOR = INK_DEFAULTS.area;
@@ -44,4 +44,24 @@ export function mapLinePoints(l: MapLine, f: (p: Pt) => Pt): MapLine {
   const points = l.points.map(f);
   if (!l.area?.holes) return { ...l, points };
   return { ...l, points, area: { ...l.area, holes: l.area.holes.map((h) => h.map(f)) } };
+}
+
+/** The Line scaled by `k` about `centre`: every outline point and, for an Area, every Hole point; everything else is kept. */
+export function scaleLine(l: MapLine, centre: Pt, k: number): MapLine {
+  return mapLinePoints(l, (p) => ({ x: centre.x + (p.x - centre.x) * k, y: centre.y + (p.y - centre.y) * k }));
+}
+
+/** The scale factor of a corner drag: the pointer's distance from `centre` over the press's (1 when the press was at the centre),
+ *  clamped so a shape whose larger side is `size` never drops below `minSize` (1 when it has no size). A shape already below
+ *  `minSize` can't shrink further, but is never pushed bigger by the clamp. */
+export function scaleFactor(centre: Pt, from: Pt, to: Pt, size: number, minSize: number): number {
+  const d0 = Math.hypot(from.x - centre.x, from.y - centre.y);
+  if (!(d0 > 0) || !(size > 0)) return 1;
+  return Math.max(Math.hypot(to.x - centre.x, to.y - centre.y) / d0, Math.min(1, minSize / size));
+}
+
+/** What a scale works about: the centre of the Line's outline box and its larger side (world space, from the stored points). */
+export function scaleBasis(l: MapLine): { centre: Pt; size: number } {
+  const b = boundsOf(l.points);
+  return { centre: { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 }, size: Math.max(b.x1 - b.x0, b.y1 - b.y0) };
 }
