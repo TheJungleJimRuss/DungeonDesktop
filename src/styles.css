@@ -840,3 +840,56 @@ button { font-family:var(--font-caps); }
 .init-input, .init-hp, .hp, .hp-controls, .player-hp, .roster-vitals, .party-stats, .sheet-vitals, .sheet-abilities,
 .sb-abilities, .ability, .ce-abilities, .stat-block .sb-line, input[type="number"] { font-variant-numeric:tabular-nums lining-nums; }
 kbd { font-family:var(--font-mono); }
+
+/* ---- Frames, top bar and dialogs (spec 0013 ticket 05) ---- */
+/* Ornate frames, dense content: a gold double rule (the 1px border plus an inner rule drawn as an inset shadow, so
+   it takes no layout space), ❦ fleurons on the top corners, and an arched top on every dialog. Pure CSS. */
+:root {
+  --frame-rule:color-mix(in srgb, var(--c-gold) 60%, transparent);
+  /* First layer paints a 3px gap in the surface colour, the second the 1px gold rule just inside it. */
+  --frame-inset:inset 0 0 0 3px var(--c-panel), inset 0 0 0 4px var(--frame-rule);
+  --arch:90px 90px 6px 6px / 24px 24px 6px 6px;
+  --focus-ring:0 0 0 2px var(--c-focus), 0 0 0 5px color-mix(in srgb, var(--c-focus) 22%, transparent);
+}
+.panel { position:relative; border-color:var(--c-gold); border-radius:4px; box-shadow:var(--frame-inset); }
+.panel:hover, .mode-grid .panel:hover, .dashboard-grid:not(.customizing) .panel:hover { border-color:var(--c-gold); }
+.dashboard-grid.customizing .panel { border-color:var(--select-edge); box-shadow:var(--frame-inset), 0 0 14px color-mix(in srgb, var(--c-link) 18%, transparent); }
+.dashboard-grid .panel-head { position:relative; top:0; } /* a containing block for the fleurons; top:0 undoes the sticky offset */
+/* Fleurons ride on the panel head (it stays put while a Mode panel's body scrolls) and sit over the frame's
+   top corners, breaking both rules there. `/ ""` keeps them out of the accessibility tree. */
+.panel > .panel-head::before, .panel > .panel-head::after {
+  content:"❦" / ""; position:absolute; top:-10px; font:12px/1 var(--font-body); color:var(--c-gold);
+  background:var(--c-panel); padding:0 1px; pointer-events:none; text-transform:none; letter-spacing:0;
+}
+.panel > .panel-head::before { left:-11px; }
+.panel > .panel-head::after { right:-11px; transform:scaleX(-1); }
+
+/* Top bar: a gold double rule under it, the Campaign name in the title colour, Mode tabs in small caps with the
+   current one in rubric on a gold underline. */
+.topbar { background:var(--c-panel); border-bottom:1px solid var(--c-gold); box-shadow:0 2px 0 var(--c-page), 0 3px 0 var(--frame-rule); }
+.topbar .campaign-name { color:var(--c-title); border-left-color:var(--frame-rule); }
+.mode-nav { background:transparent; border-color:var(--frame-rule); }
+.mode-nav button { letter-spacing:.03em; }
+.mode-nav button[aria-current="page"], .topbar > button[aria-current="page"] {
+  color:var(--c-rubric); background:var(--c-active); border-color:var(--c-gold); font-weight:700; box-shadow:inset 0 -2px 0 var(--c-gold);
+}
+
+/* Dialogs: everything with role="dialog" (Global Search, confirmations, Award XP, Paste stat block, shortcut help,
+   Link Stat Block, the old-Maps notice) gets the arched frame, with one fleuron at the apex. */
+.dialog, [role="dialog"] {
+  position:relative; background:var(--c-panel); color:var(--c-text-strong); border:1px solid var(--c-gold);
+  border-radius:var(--arch); padding:24px 18px 16px; box-shadow:var(--frame-inset), var(--shade);
+}
+.dialog::before, [role="dialog"]::before {
+  content:"❦" / ""; position:absolute; top:0; left:50%; transform:translateX(-50%); font:14px/1 var(--font-body);
+  color:var(--c-gold); background:var(--c-panel); padding:0 3px; pointer-events:none;
+}
+[role="dialog"] > h2 { text-align:center; }
+.award-xp { padding:24px 14px 12px; }
+.old-maps-notice { max-width:620px; margin:min(12vh, 96px) auto 0; }
+
+/* Focus: a 2px ring in the focus role (3:1 on every surface in both Themes) and a soft halo. */
+button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible, input:focus { box-shadow:var(--keycap), var(--focus-ring); }
+.mode-nav button[aria-current="page"]:focus-visible, .topbar > button[aria-current="page"]:focus-visible { box-shadow:inset 0 -2px 0 var(--c-gold), var(--focus-ring); }
+a:focus-visible { outline:2px solid var(--c-focus); outline-offset:2px; border-radius:2px; }
+.picker-create input:focus-visible, .picker-create input:focus { box-shadow:none; }
