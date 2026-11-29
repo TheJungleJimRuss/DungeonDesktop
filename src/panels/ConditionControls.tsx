@@ -55,7 +55,7 @@ export function ConditionControls({ c, update }: { c: Combatant; update: Update 
               <button aria-label={`Condition ${name} on ${c.name}`} aria-expanded={open === x.id} onClick={() => setOpen(open === x.id ? null : x.id)}>
                 {name}{x.rounds !== undefined && ` (${x.rounds})`}
               </button>
-              <button aria-label={`Remove ${name} from ${c.name}`} onClick={() => update((e) => removeCondition(e, c.id, x.id))}>×</button>
+              <button className="text-action glyph" aria-label={`Remove ${name} from ${c.name}`} onClick={() => update((e) => removeCondition(e, c.id, x.id))}>×</button>
             </span>
           );
         })}
@@ -70,7 +70,7 @@ export function ConditionControls({ c, update }: { c: Combatant; update: Update 
         <option value="end" title="Counts down at end of turn">End</option>
         <option value="start" title="Counts down at start of turn">Start</option>
       </select>
-      <button disabled={!pick} aria-label={`Apply condition to ${c.name}`} onClick={apply}>Apply</button>
+      <button className="text-action" disabled={!pick} aria-label={`Apply condition to ${c.name}`} onClick={apply}>Apply</button>
       </span>
       {shown && (
         <span className="condition-rules" role="note" aria-label={`${shown.name} rules`}>
@@ -87,7 +87,7 @@ export function ConditionNotices({ enc, update }: { enc: Encounter; update: Upda
   return (
     <div className="condition-notices" role="alert">
       {enc.notices.map((m) => <div key={m}>{m}</div>)}
-      <button onClick={() => update(clearNotices)}>Dismiss</button>
+      <button className="text-action" onClick={() => update(clearNotices)}>Dismiss</button>
     </div>
   );
 }

@@ -112,6 +112,51 @@ describe("Party tab and character sheets", () => {
     expect(await card.findByRole("button", { name: "Inspiration Bram" })).toHaveAttribute("aria-pressed", "true");
   });
 
+  it("opens a member's sheet by name and keeps Edit sheet and Delete in the roster's Row menu", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openCampaign(user, "Roster");
+    await user.click(screen.getByRole("button", { name: /^party/i }));
+    const p = within(await screen.findByRole("region", { name: /character sheets/i }));
+    for (const name of ["Bram", "Tess"]) {
+      await user.click(p.getByRole("button", { name: /add character/i }));
+      await user.type(p.getByLabelText("Name"), name);
+      await user.click(p.getByRole("button", { name: /save member/i }));
+      await p.findByRole("article", { name: `${name} character sheet` });
+    }
+    const roster = within(p.getByRole("list", { name: "Party roster" }));
+    await user.click(roster.getByRole("button", { name: "Bram" }));
+    expect(await p.findByRole("article", { name: "Bram character sheet" })).toBeInTheDocument();
+    expect(roster.getByRole("button", { name: "Bram" })).toHaveAttribute("aria-pressed", "true");
+
+    const card = within(roster.getByRole("listitem", { name: "Tess" }));
+    await user.click(card.getByRole("button", { name: "Actions for Tess" }));
+    expect(card.getByRole("menuitem", { name: "Edit sheet" })).toBeInTheDocument();
+    await user.click(card.getByRole("menuitem", { name: "Delete" }));
+    // Delete still asks first; No keeps her.
+    await user.click(card.getByRole("button", { name: "Cancel remove Tess" }));
+    expect(roster.getByRole("listitem", { name: "Tess" })).toBeInTheDocument();
+    await user.click(card.getByRole("button", { name: "Actions for Tess" }));
+    await user.click(card.getByRole("menuitem", { name: "Delete" }));
+    await user.click(card.getByRole("button", { name: "Confirm remove Tess" }));
+    await waitFor(() => expect(roster.queryByRole("listitem", { name: "Tess" })).not.toBeInTheDocument());
+    expect(roster.getByRole("listitem", { name: "Bram" })).toBeInTheDocument();
+  });
+
+  it("opens Edit sheet from the roster's Row menu", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openCampaign(user, "Roster edit");
+    await user.click(screen.getByRole("button", { name: /^party/i }));
+    const p = within(await screen.findByRole("region", { name: /character sheets/i }));
+    await user.click(p.getByRole("button", { name: /add character/i }));
+    await user.type(p.getByLabelText("Name"), "Bram");
+    await user.click(p.getByRole("button", { name: /save member/i }));
+    await user.click(await p.findByRole("button", { name: "Actions for Bram" }));
+    await user.click(p.getByRole("menuitem", { name: "Edit sheet" }));
+    expect(p.getByLabelText("Name")).toHaveValue("Bram");
+  });
+
   it("adds and removes items on the sheet without edit mode", async () => {
     const user = userEvent.setup();
     render(<App />);

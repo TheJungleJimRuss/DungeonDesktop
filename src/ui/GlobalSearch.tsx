@@ -58,7 +58,7 @@ export default function GlobalSearch({ campaignId, onOpen, onOpenCustom, onClose
         {data && (query.trim() || (monsterFilters && (cr !== undefined || creatureType))) && results.length === 0 && customResults.length === 0 && <p className="muted">No matches.</p>}
         <div className="search-filters" role="group" aria-label="Filter by type">
           {[{ label: "All", types: undefined }, ...REF_TYPES].map((t) => (
-            <button key={t.label} aria-pressed={chip?.label === t.label || (!chip && !t.types)} className={chip?.label === t.label || (!chip && !t.types) ? "active" : undefined}
+            <button key={t.label} className="text-toggle" aria-pressed={chip?.label === t.label || (!chip && !t.types)}
               onClick={() => { setChip(t.types ? (t as RefChip) : undefined); setActive(0); }}>{t.label}</button>
           ))}
         </div>

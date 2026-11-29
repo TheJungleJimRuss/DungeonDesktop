@@ -23,7 +23,7 @@ export default function ShortcutHelp({ onClose }: { onClose: () => void }) {
         <dl className="shortcut-list" aria-label="Map shortcuts">
           {MAP_KEYS.map((r) => (<div key={r.label}><dt>{r.label}</dt><dd>{r.keys.map((k, i) => <span key={k}>{i > 0 && " or "}<kbd>{k}</kbd></span>)}</dd></div>))}
         </dl>
-        <div className="row end"><button ref={closeRef} onClick={onClose}>Close</button></div>
+        <div className="row end"><button ref={closeRef} className="text-action" onClick={onClose}>Close</button></div>
       </div>
     </div>
   );

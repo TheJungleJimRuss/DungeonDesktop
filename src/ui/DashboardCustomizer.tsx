@@ -24,7 +24,7 @@ export function PanelEditBar({ panelId, editing }: { panelId: string; editing: E
   return (
     <div className="panel-edit-bar row">
       <span className="panel-grip" aria-hidden="true" title="Drag to move">::::</span>
-      <button className="panel-ctl" aria-label={`Remove ${title}`} onClick={() => editing.remove(panelId)}>Remove</button>
+      <button className="text-action panel-ctl" aria-label={`Remove ${title}`} onClick={() => editing.remove(panelId)}>Remove</button>
     </div>
   );
 }
@@ -40,7 +40,7 @@ export function DashboardToolbar({ entries, editing }: { entries: DashboardEntry
         <option value="">Choose a panel...</option>
         {options.map((p) => <option key={p.id} value={p.id}>{p.title}</option>)}
       </select>
-      <button onClick={editing.reset}>Reset to default</button>
+      <button className="text-action" onClick={editing.reset}>Reset to default</button>
     </div>
   );
 }

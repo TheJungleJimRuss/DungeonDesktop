@@ -12,6 +12,7 @@ import { Loading, EmptyState } from "../ui/PanelStates";
 import CoinPurse from "./CoinPurse";
 import XpAward from "./XpAward";
 import { HpBar } from "./HpControls";
+import { InspirationStar } from "./InspirationStar";
 import { isBloodied } from "../combat/rules";
 
 /** 10 + skill modifier; null when the member has no sheet abilities to work from. */
@@ -45,11 +46,11 @@ function SpellList({ spells, onChange }: { spells: string[]; onChange: (next: st
   return (
     <div className="player-text"><span className="muted">Spells</span>
       <ul className="sheet-items">{spells.map((s, i) => (
-        <li key={i}>{s}<button aria-label={`Remove ${s}`} onClick={() => onChange(spells.filter((_, j) => j !== i))}>×</button></li>
+        <li key={i}>{s}<button type="button" className="text-action glyph x" aria-label={`Remove ${s}`} onClick={() => onChange(spells.filter((_, j) => j !== i))}>×</button></li>
       ))}</ul>
       <input value={text} placeholder="Add spell…" aria-label="Add spell" onChange={(e) => setText(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }} />
-      <button onClick={add}>Add</button>
+      <button type="button" className="text-action" onClick={add}>Add</button>
     </div>
   );
 }
@@ -95,10 +96,10 @@ function Overview({ m }: { m: PartyMember }) {
           <option value="">—</option>
           {DAMAGE_TYPES.map((t) => <option key={t} value={t}>{t}</option>)}
         </select>
-        <button type="button" className="danger" aria-label={`Damage ${m.name}`} onClick={() => change(-1)}>Damage</button>
-        <button type="button" aria-label={`Heal ${m.name}`} onClick={() => change(1)}>Heal</button>
-        <button type="button" aria-pressed={!!m.inspiration} aria-label={`Inspiration ${m.name}`} title="Inspiration"
-          onClick={() => void updatePartyMember(m.id, { inspiration: !m.inspiration })}>★ Inspiration</button>
+        <button type="button" className="text-action" aria-label={`Damage ${m.name}`} onClick={() => change(-1)}>Damage</button>
+        <span className="muted" aria-hidden="true">·</span>
+        <button type="button" className="text-action" aria-label={`Heal ${m.name}`} onClick={() => change(1)}>Heal</button>
+        <InspirationStar m={m} word />
         {note && <span className="muted" role="status">{note}</span>}
       </div>
       <XpAward m={m} />
@@ -197,8 +198,8 @@ function Spells({ m }: { m: PartyMember }) {
           const left = (slotsMax[i] ?? 0) - (slotsUsed[i] ?? 0);
           return (
             <li key={l}>Level {l}: <strong>{left}/{slotsMax[i]}</strong>
-              <button disabled={left <= 0} onClick={() => setUsed(i, (slotsUsed[i] ?? 0) + 1)} aria-label={`Use level ${l} slot`}>Use</button>
-              <button disabled={(slotsUsed[i] ?? 0) <= 0} onClick={() => setUsed(i, (slotsUsed[i] ?? 0) - 1)} aria-label={`Restore level ${l} slot`}>Restore</button>
+              <button className="text-action" disabled={left <= 0} onClick={() => setUsed(i, (slotsUsed[i] ?? 0) + 1)} aria-label={`Use level ${l} slot`}>Use</button>
+              <button className="text-action" disabled={(slotsUsed[i] ?? 0) <= 0} onClick={() => setUsed(i, (slotsUsed[i] ?? 0) - 1)} aria-label={`Restore level ${l} slot`}>Restore</button>
             </li>
           );
         })}
@@ -240,7 +241,7 @@ function PlayerCard({ m }: { m: PartyMember }) {
         {m.playerName ? ` · played by ${firstName(m.playerName)}` : ""}
       </p>
       <div className="player-tabs" role="group" aria-label="Player card sections">
-        {TABS.map((t) => <button key={t} type="button" aria-pressed={t === tab} onClick={() => setTab(t)}>{t}</button>)}
+        {TABS.map((t) => <button key={t} type="button" className="text-toggle" aria-pressed={t === tab} onClick={() => setTab(t)}>{t}</button>)}
       </div>
       {tab === "Overview" && <Overview m={m} />}
       {tab === "Abilities" && <Abilities m={m} />}
@@ -267,7 +268,7 @@ function PlayerCardPanel({ campaign }: PanelProps) {
     <div className="npc-list">
       <div className="player-picker" role="group" aria-label="Player characters">
         {members.map((m) => (
-          <button key={m.id} aria-pressed={m.id === current.id} onClick={() => setSelected(m.id)}>
+          <button key={m.id} type="button" className="text-toggle" aria-pressed={m.id === current.id} onClick={() => setSelected(m.id)}>
             {firstName(m.name)}
             <HpBar hp={currentHpOf(m)} max={m.maxHp} party byState />
           </button>

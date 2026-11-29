@@ -25,24 +25,24 @@ export function CombatExtras({ c, update }: { c: Combatant; update: Update }) {
       {c.concentrating ? (
         <>
           <span className="hp-flag">Concentrating{c.concentrating.spell ? `: ${c.concentrating.spell}` : ""}</span>
-          <button aria-label={`Clear concentration ${c.name}`} onClick={() => update((e) => clearConcentration(e, c.id))}>End concentration</button>
+          <button className="text-action" aria-label={`Clear concentration ${c.name}`} onClick={() => update((e) => clearConcentration(e, c.id))}>End concentration</button>
         </>
       ) : (
         <>
           <input className="init-input" aria-label={`Concentration spell ${c.name}`} placeholder="Spell" value={spell} onChange={(e) => setSpell(e.target.value)} />
-          <button aria-label={`Concentrate ${c.name}`} onClick={() => { update((e) => setConcentration(e, c.id, spell)); setSpell(""); }}>Concentrate</button>
+          <button className="text-action" aria-label={`Concentrate ${c.name}`} onClick={() => { update((e) => setConcentration(e, c.id, spell)); setSpell(""); }}>Concentrate</button>
         </>
       )}
       {c.concentrationCheckDc !== undefined && (
         <span role="alert" className="hp-flag defeated-flag">
           Call for a Constitution save, DC {c.concentrationCheckDc}
-          <button aria-label={`Dismiss concentration save ${c.name}`} onClick={() => update((e) => dismissConcentrationCheck(e, c.id))}>Dismiss</button>
+          <button className="text-action" aria-label={`Dismiss concentration save ${c.name}`} onClick={() => update((e) => dismissConcentrationCheck(e, c.id))}>Dismiss</button>
         </span>
       )}
       {c.legendaryMax !== undefined && (
         <span className="legendary">
           <span aria-label={`Legendary uses ${c.name}`}>Legendary {c.legendaryLeft ?? c.legendaryMax}/{c.legendaryMax}</span>
-          <button aria-label={`Use legendary action ${c.name}`} disabled={(c.legendaryLeft ?? c.legendaryMax) <= 0} onClick={() => update((e) => spendLegendary(e, c.id))}>Use</button>
+          <button className="text-action" aria-label={`Use legendary action ${c.name}`} disabled={(c.legendaryLeft ?? c.legendaryMax) <= 0} onClick={() => update((e) => spendLegendary(e, c.id))}>Use</button>
         </span>
       )}
     </span>
@@ -54,8 +54,8 @@ export function LairRow({ c, round, update }: { c: Combatant; round: number; upd
   return (
     <span className="lair row">
       {c.lairUsedRound === round && <span className="hp-flag">Used this round</span>}
-      <button aria-label={`Use lair action ${c.name}`} onClick={() => update((e) => markLairUsed(e, c.id))}>Use</button>
-      <button aria-label={`Dismiss lair action ${c.name}`} onClick={() => update((e) => removeCombatant(e, c.id))}>Dismiss</button>
+      <button className="text-action" aria-label={`Use lair action ${c.name}`} onClick={() => update((e) => markLairUsed(e, c.id))}>Use</button>
+      <button className="text-action" aria-label={`Dismiss lair action ${c.name}`} onClick={() => update((e) => removeCombatant(e, c.id))}>Dismiss</button>
     </span>
   );
 }

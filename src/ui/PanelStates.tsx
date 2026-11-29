@@ -27,7 +27,7 @@ export function EmptyState({ children, action, goTo }: { children: ReactNode; ac
       {(action || target) && (
         <div className="row">
           {action}
-          {target && <button onClick={() => switchTo!(target.id)}>Go to {target.label}</button>}
+          {target && <button className="text-action" onClick={() => switchTo!(target.id)}>Go to {target.label}</button>}
         </div>
       )}
     </div>

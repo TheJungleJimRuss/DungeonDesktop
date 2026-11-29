@@ -60,9 +60,12 @@ describe("combat setup and initiative", () => {
     await expectInit("Goblin Warrior 2", 3);
     // Bandit ties the first goblin at 13; the existing order is kept until the DM breaks the tie.
     await expectOrder(["Bandit", "Goblin Warrior 1", "Goblin Warrior 2"]);
-    await user.click(screen.getByRole("button", { name: "Move Goblin Warrior 1 up" }));
+    await user.click(screen.getByRole("button", { name: "Actions for Goblin Warrior 1" }));
+    await user.click(screen.getByRole("menuitem", { name: "Move up" }));
     await expectOrder(["Goblin Warrior 1", "Bandit", "Goblin Warrior 2"]);
-    expect(screen.getByRole("button", { name: "Move Goblin Warrior 2 up" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: "Actions for Goblin Warrior 2" }));
+    expect(screen.getByRole("menuitem", { name: "Move up" })).toBeDisabled(); // 3 doesn't tie Bandit's 13
+    await user.keyboard("{Escape}");
 
     // Typing a new initiative re-sorts on commit.
     await user.clear(screen.getByLabelText("Initiative Goblin Warrior 2"));
@@ -114,5 +117,49 @@ describe("combat setup and initiative", () => {
     await user.click(await screen.findByRole("button", { name: /end without xp/i }, { timeout: 4000 }));
     expect(await screen.findByText(/no encounter in progress/i)).toBeInTheDocument();
     expect((await exportCampaign(id))!.collections.encounters).toHaveLength(0);
+  });
+
+  it("shows one Main action by state: Start encounter before the fight, Next turn during it", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const p = await openCombat(user);
+    const primaries = () => [...p.querySelectorAll("button.primary")].map((b) => b.textContent);
+    expect(primaries()).toEqual(["Start encounter"]);
+    await user.click(within(p).getByRole("button", { name: /start encounter/i }));
+    await within(p).findByRole("button", { name: /end encounter/i });
+    await addMonster(user, "goblin", "Goblin Warrior");
+    await expectOrder(["Goblin Warrior"]);
+    expect(primaries()).toEqual(["Next turn"]);
+  });
+
+  it("reorders tied Combatants from the Row menu; the first has no Move up and the last no Move down", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    const p = await openCombat(user);
+    await user.click(within(p).getByRole("button", { name: /start encounter/i }));
+    await screen.findByLabelText("Ad-hoc name");
+    for (const name of ["Archer", "Brute", "Cleric"]) {
+      await user.type(screen.getByLabelText("Ad-hoc name"), name);
+      await user.type(screen.getByLabelText("Ad-hoc initiative"), "10");
+      await user.type(screen.getByLabelText("Ad-hoc HP"), "5");
+      await user.click(screen.getByRole("button", { name: /add ad-hoc/i }));
+    }
+    await expectOrder(["Archer", "Brute", "Cleric"]);
+
+    await user.click(screen.getByRole("button", { name: "Actions for Brute" }));
+    await user.click(screen.getByRole("menuitem", { name: "Move up" }));
+    await expectOrder(["Brute", "Archer", "Cleric"]);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Actions for Brute" })).toHaveFocus());
+
+    await user.click(screen.getByRole("button", { name: "Actions for Brute" }));
+    expect(screen.queryByRole("menuitem", { name: "Move up" })).not.toBeInTheDocument();
+    expect(screen.getByRole("menuitem", { name: "Move down" })).toBeEnabled();
+    await user.keyboard("{Escape}");
+    await user.click(screen.getByRole("button", { name: "Actions for Cleric" }));
+    expect(screen.getByRole("menuitem", { name: "Move up" })).toBeEnabled();
+    expect(screen.queryByRole("menuitem", { name: "Move down" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("menuitem", { name: "Move up" }));
+    await expectOrder(["Brute", "Cleric", "Archer"]);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Actions for Cleric" })).toHaveFocus());
   });
 });

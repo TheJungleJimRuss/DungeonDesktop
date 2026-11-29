@@ -81,10 +81,9 @@ select, textarea { font:inherit; color:inherit; background:var(--c-panel); borde
   .npc-split-card { border-left:0; padding-left:0; border-top:1px solid var(--c-line); padding-top:12px; }
   .npc-split .npc-items { max-height:180px; overflow-y:auto; }
 }
-.player-picker { display:flex; flex-wrap:wrap; gap:4px; }
-.player-picker button { display:flex; flex-direction:column; gap:3px; align-items:stretch; }
+.player-picker { display:flex; flex-wrap:wrap; gap:4px 10px; }
+.player-picker button.text-toggle { display:flex; flex-direction:column; gap:3px; align-items:stretch; }
 .player-hp { display:block; min-width:48px; } .player-hp.ok { color:var(--c-hp-ok); } .player-hp.bloodied { color:var(--c-hp-bloodied); } .player-hp.down { color:var(--c-hp-down); }
-.player-picker button[aria-pressed="true"] { border-color:var(--c-rubric); }
 .player-card .party-stats { display:flex; flex-wrap:wrap; gap:4px 12px; }
 
 /* ---- Locations (ticket 07) ---- */
@@ -201,7 +200,6 @@ select, textarea { font:inherit; color:inherit; background:var(--c-panel); borde
 
 /* ---- Search across all SRD types (slice 2, ticket 03) ---- */
 .search-filters { display:flex; flex-wrap:wrap; gap:6px; align-items:center; font-size:13px; }
-.search-filters button.active { border-color:var(--c-rubric); }
 .ref-table { width:100%; border-collapse:collapse; font-size:12px; margin:6px 0; }
 .ref-table th, .ref-table td { border:1px solid var(--c-line); padding:2px 6px; text-align:left; }
 .ref-card ul { margin:4px 0; padding-left:20px; font-size:13px; }
@@ -218,7 +216,6 @@ select, textarea { font:inherit; color:inherit; background:var(--c-panel); borde
 .init-top .name { flex:1; min-width:70px; font-weight:600; overflow-wrap:anywhere; }
 .init-meta { display:contents; }
 .init-spacer { display:none; }
-.init-tools { display:flex; gap:3px; order:9; }
 .init-kind { font-size:10px; text-transform:uppercase; letter-spacing:.04em; color:var(--c-text-muted); border:1px solid var(--c-line); border-radius:8px; padding:0 5px; }
 .init-turn { font-size:10px; text-transform:uppercase; font-weight:600; background:var(--c-accent); color:var(--c-on-accent); border-radius:var(--r-small); padding:0 6px; }
 .init-details { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; padding-top:4px; border-top:1px solid var(--c-line); }
@@ -233,7 +230,6 @@ select, textarea { font:inherit; color:inherit; background:var(--c-panel); borde
 .condition-form select:nth-child(3) { flex:none; }
 .condition-form button { flex:none; }
 .condition-chips:empty { display:none; }
-.init-actions { margin-left:auto; }
 .init-row.defeated { opacity:.75; color:var(--c-defeated); }
 .init-row .name-toggle { background:none; border:0; padding:2px 0; font:inherit; font-weight:600; font-size:13px; color:inherit; text-align:left; cursor:pointer; min-height:28px; }
 .init-row .name-toggle:hover { text-decoration:underline; }
@@ -261,6 +257,7 @@ select, textarea { font:inherit; color:inherit; background:var(--c-panel); borde
 .condition-controls { flex-basis:100%; gap:6px; flex-wrap:wrap; }
 .condition-chip { display:inline-flex; border:1px solid var(--c-condition); color:var(--c-condition); border-radius:10px; margin-right:4px; }
 .condition-chip button { border:0; background:transparent; padding:0 6px; color:inherit; }
+.condition-chip button.text-action.glyph { color:inherit; min-height:0; padding:0 6px; } /* the chip's ×, in the chip's ink */
 .condition-rules { flex-basis:100%; white-space:pre-line; font-size:.9em; }
 .condition-notices { border:1px solid var(--c-danger); border-radius:4px; padding:6px; margin:6px 0; }
 
@@ -275,12 +272,14 @@ select, textarea { font:inherit; color:inherit; background:var(--c-panel); borde
 .roster-card { border:1px solid var(--c-line); border-radius:8px; padding:8px; display:flex; flex-direction:column; gap:6px; border-left:4px solid var(--c-line); }
 .roster-card.ok { border-left-color:var(--c-hp-ok); } .roster-card.bloodied { border-left-color:var(--c-hp-bloodied); } .roster-card.down { border-left-color:var(--c-hp-down); }
 .roster-card.selected { border-color:var(--c-rubric); box-shadow:0 0 0 1px var(--c-rubric); }
-.roster-pick { display:flex; flex-direction:column; align-items:flex-start; text-align:left; background:none; border:none; padding:0; width:100%; cursor:pointer; color:inherit; font:inherit; }
+.roster-pick { display:flex; flex-direction:column; align-items:flex-start; text-align:left; padding-right:28px; } /* room for the ⋯ */
+.roster-pick button.text-action.name { font-weight:600; text-align:left; padding-left:0; }
 .roster-vitals { display:flex; gap:12px; flex-wrap:wrap; } .roster-hp { margin-left:auto; }
 .hp-bar { height:6px; border-radius:3px; background:var(--c-line); overflow:hidden; } .hp-bar span { display:block; height:100%; background:currentColor; }
 .roster-card.ok .hp-bar { color:var(--c-hp-ok); } .roster-card.bloodied .hp-bar { color:var(--c-hp-bloodied); } .roster-card.down .hp-bar { color:var(--c-hp-down); }
 .roster-hp-controls { display:flex; flex-wrap:wrap; gap:4px; } .roster-hp-controls input { width:56px; min-width:0; } .roster-hp-controls button { white-space:nowrap; } /* wraps in a narrow Player card instead of clipping Inspiration */
-.roster-hp-controls button[aria-pressed="true"] { border-color:var(--c-rubric); color:var(--c-rubric); }
+.roster-hp-controls { align-items:center; }
+button.text-action.inspiration[aria-pressed="true"] { color:var(--c-rubric); }
 .roster-add { display:flex; align-items:center; justify-content:center; border:1px dashed var(--c-line); border-radius:8px; min-height:60px; }
 .sheet-main { display:flex; flex-direction:column; gap:10px; min-width:0; }
 .sheet { display:flex; flex-direction:column; gap:8px; } .sheet h3 { margin:0; }
@@ -367,7 +366,6 @@ textarea { max-width:100%; }
 .theme-toggle { min-width:28px; font-size:15px; line-height:1; }
 .campaign-name { max-width:22ch; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 .mode-nav { flex-wrap:wrap; }
-.topbar [aria-current="page"] { background:color-mix(in srgb, var(--c-rubric) 14%, var(--c-panel)); }
 .panel-area { flex:1; width:100%; max-width:1800px; margin-inline:auto; }
 
 /* Panels */
@@ -493,7 +491,6 @@ li:hover > .x, li:focus-within > .x, .x:focus-visible, .roster-card:hover .x, .r
 .dashboard-toolbar select { font-size:12px; }
 .dashboard-toolbar { gap:8px; margin-bottom:8px; }
 .player-tabs { display:flex; flex-wrap:wrap; gap:4px; }
-.player-tabs button[aria-pressed="true"] { border-color:var(--c-rubric); }
 .player-text { display:flex; flex-direction:column; gap:2px; }
 .player-text textarea { width:100%; resize:vertical; }
 .player-coins { display:flex; flex-wrap:wrap; gap:8px; }
@@ -651,12 +648,10 @@ input[aria-invalid="true"] { border-color:var(--c-danger); }
 .link, .init-missing .link, .ref-card .link { background:none; border:0; box-shadow:none; }
 
 /* Selected / pressed / active: crisp text, tonal fill, brighter hairline */
-.topbar [aria-current="page"], .topbar .stat-toggle[aria-pressed="true"],
-.npc-item[aria-pressed="true"], .player-picker button[aria-pressed="true"], .player-tabs button[aria-pressed="true"],
-.search-results button.active, .search-filters button.active, .quick-add-kinds [aria-checked="true"], .roster-hp-controls button[aria-pressed="true"] {
+.npc-item[aria-pressed="true"],
+.search-results button.active, .quick-add-kinds [aria-checked="true"] {
   background:var(--c-active); border-color:var(--c-line-strong); color:var(--c-text-strong); font-weight:500; box-shadow:var(--keycap);
 }
-.topbar .stat-toggle[aria-pressed="true"] { border-color:var(--select-edge); }
 .search-results button:hover, .search-results button:focus-visible { background:var(--c-hover); }
 .search-results button { border-color:transparent; box-shadow:none; background:transparent; color:var(--c-text); border-radius:var(--r-small); }
 .search-results button.active { color:var(--c-text-strong); }
@@ -664,10 +659,6 @@ input[aria-invalid="true"] { border-color:var(--c-danger); }
 /* Surfaces: canvas -> elevated, hairline edges, no shadows */
 .topbar { background:var(--c-page); border-bottom:1px solid var(--c-line); box-shadow:none; padding:6px 12px; gap:6px; }
 .topbar .campaign-name { color:var(--c-text-strong); border-left-color:var(--c-line); font-weight:500; }
-.mode-nav { gap:2px; padding:3px; background:var(--c-panel); border:1px solid var(--c-line); border-radius:var(--r-inner); }
-.mode-nav button { border-color:transparent; background:transparent; box-shadow:none; border-radius:var(--r-small); min-height:26px; }
-.mode-nav button:hover:not(:disabled) { background:var(--c-hover); color:var(--c-text); }
-.mode-nav button[aria-current="page"] { background:var(--c-active); border-color:var(--select-edge); box-shadow:var(--keycap); color:var(--c-text-strong); }
 kbd { background:transparent; border:1px solid var(--c-line); border-radius:4px; }
 .panel, .dialog, .sheet-card, .campaign-list li, .picker-create, .empty-state { background:var(--c-panel); border:1px solid var(--c-line); border-radius:var(--r-outer); box-shadow:none; }
 .panel { padding:10px 12px; }
@@ -717,9 +708,7 @@ button.primary:hover:not(:disabled) { background:color-mix(in srgb, var(--c-acce
 /* Subtle glow on bright elements (soft, low-alpha, Theme-coloured; keeps the keycap top edge) */
 button.primary, .skip-link { box-shadow:var(--keycap), var(--glow-accent); }
 button.primary:hover:not(:disabled) { box-shadow:var(--keycap), 0 0 18px color-mix(in srgb, var(--c-ember) 40%, transparent); }
-.mode-nav button[aria-current="page"], .topbar .stat-toggle[aria-pressed="true"], .topbar > button[aria-current="page"],
-.npc-item[aria-pressed="true"], .player-picker button[aria-pressed="true"], .player-tabs button[aria-pressed="true"],
-.search-filters button.active, .quick-add-kinds [aria-checked="true"], .roster-hp-controls button[aria-pressed="true"] { box-shadow:var(--keycap), var(--glow-select); }
+.npc-item[aria-pressed="true"], .quick-add-kinds [aria-checked="true"] { box-shadow:var(--keycap), var(--glow-select); }
 .search-results button.active { box-shadow:var(--keycap), 0 0 10px color-mix(in srgb, var(--c-link) 20%, transparent); }
 .init-turn { box-shadow:0 0 10px color-mix(in srgb, var(--c-ember) 55%, transparent); }
 .init-row.active, .roster-card.selected { box-shadow:0 0 14px color-mix(in srgb, var(--c-ember) 22%, transparent); }
@@ -888,11 +877,13 @@ kbd { font-family:var(--font-mono); }
    current one in rubric on a gold underline. */
 .topbar { background:var(--c-panel); border-bottom:1px solid var(--c-gold); box-shadow:0 2px 0 var(--c-page), 0 3px 0 var(--frame-rule); }
 .topbar .campaign-name { color:var(--c-title); border-left-color:var(--frame-rule); }
-.mode-nav { background:transparent; border-color:var(--frame-rule); }
-.mode-nav button { letter-spacing:.03em; }
-.mode-nav button[aria-current="page"], .topbar > button[aria-current="page"] {
-  color:var(--c-rubric); background:var(--c-active); border-color:var(--c-gold); font-weight:700; box-shadow:inset 0 -2px 0 var(--c-gold);
-}
+/* Spec 0015: the top bar reads as a running head. Its text actions and text tabs are small caps; tabs are spaced
+   words rather than a boxed strip. */
+.mode-nav { gap:14px; padding:0; background:transparent; border:0; }
+.topbar button.text-action, .topbar button.text-toggle { font-family:var(--font-caps); letter-spacing:.04em; }
+.topbar button.text-action.glyph { font-family:inherit; letter-spacing:0; }
+.topbar button.theme-toggle { font-size:15px; line-height:1; }
+.topbar button.text-toggle[aria-current="page"] { font-weight:700; }
 
 /* Dialogs: everything with role="dialog" (Global Search, confirmations, Award XP, Paste stat block, shortcut help,
    Link Stat Block, the old-Maps notice) gets the arched frame, with a gilt clasp at the apex. */
@@ -906,7 +897,6 @@ kbd { font-family:var(--font-mono); }
 
 /* Focus: a 2px ring in the focus role (3:1 on every surface in both Themes) and a soft halo. */
 button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible, input:focus { box-shadow:var(--keycap), var(--focus-ring); }
-.mode-nav button[aria-current="page"]:focus-visible, .topbar > button[aria-current="page"]:focus-visible { box-shadow:inset 0 -2px 0 var(--c-gold), var(--focus-ring); }
 a:focus-visible { outline:2px solid var(--c-focus); outline-offset:2px; border-radius:2px; }
 .picker-create input:focus-visible, .picker-create input:focus { box-shadow:none; }
 /* Active turn (spec 0013 ticket 06): a still ember glow on the current combatant's row; it fades to the next row on Next turn. */

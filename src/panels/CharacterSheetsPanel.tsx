@@ -13,6 +13,8 @@ import {
   abilityMod, applyHpChange, proficiencyBonus, saveBonus, signed, skillBonus, spellAttackBonus, spellSaveDc,
 } from "../party/sheet";
 import { EmptyState } from "../ui/PanelStates";
+import RowMenu from "../ui/RowMenu";
+import { InspirationStar } from "./InspirationStar";
 import { useSrdEquipment } from "../ui/useSrdEquipment";
 
 /** Small one-line adder shown at the foot of a sheet section; `counted` adds a count field. */
@@ -24,25 +26,28 @@ function AddInline({ label, onAdd, extra, counted, list }: { label: string; onAd
     <form className="add-inline" onSubmit={(e) => { e.preventDefault(); take(onAdd); }}>
       <input value={text} list={list} placeholder={`Add ${label}…`} aria-label={`Add ${label}`} onChange={(e) => setText(e.target.value)} />
       {counted && <input type="number" min={1} className="count-input" aria-label={`Count for new ${label}`} value={Number.isNaN(count) ? "" : count} onChange={(e) => setCount(e.target.valueAsNumber)} />}
-      <button type="submit" aria-label={`Add ${label} to list`}>Add</button>
-      {extra && <button type="button" onClick={() => take(extra.onAdd)}>{extra.label}</button>}
+      <button type="submit" className="text-action" aria-label={`Add ${label} to list`}>Add</button>
+      {extra && <button type="button" className="text-action" onClick={() => take(extra.onAdd)}>{extra.label}</button>}
     </form>
   );
 }
 
-/** A × that only shows on hover/focus and asks before removing. */
+/** The inline "Remove? Yes / No" asked before something goes: Yes is the red box, No is text. */
+function ConfirmRemove({ label, onYes, onNo }: { label: string; onYes: () => void; onNo: () => void }) {
+  return (
+    <span className="confirm-inline" role="group" aria-label={`Confirm remove ${label}`}>
+      <span className="muted">Remove?</span>
+      <button type="button" className="danger" aria-label={`Confirm remove ${label}`} onClick={onYes}>Yes</button>
+      <button type="button" className="text-action" aria-label={`Cancel remove ${label}`} onClick={onNo}>No</button>
+    </span>
+  );
+}
+
+/** A bare × that only shows on hover/focus and asks before removing. */
 function RemoveBtn({ label, onClick }: { label: string; onClick: () => void }) {
   const [asking, setAsking] = useState(false);
-  if (asking) {
-    return (
-      <span className="confirm-inline" role="group" aria-label={`Confirm remove ${label}`}>
-        <span className="muted">Remove?</span>
-        <button type="button" className="danger" aria-label={`Confirm remove ${label}`} onClick={() => { setAsking(false); onClick(); }}>Yes</button>
-        <button type="button" aria-label={`Cancel remove ${label}`} onClick={() => setAsking(false)}>No</button>
-      </span>
-    );
-  }
-  return <button type="button" className="x" aria-label={`Remove ${label}`} title="Remove" onClick={() => setAsking(true)}>×</button>;
+  if (asking) return <ConfirmRemove label={label} onYes={() => { setAsking(false); onClick(); }} onNo={() => setAsking(false)} />;
+  return <button type="button" className="text-action glyph x" aria-label={`Remove ${label}`} title="Remove" onClick={() => setAsking(true)}>×</button>;
 }
 
 /** Inline − count + for an item; the count saves on blur or Enter and never drops below 1. */
@@ -51,11 +56,11 @@ function Qty({ label, value, onChange }: { label: string; value?: number; onChan
   const set = (next: number) => { const c = toCount(next); if (c !== n) onChange(c); };
   return (
     <span className="qty" role="group" aria-label={`${label} count`}>
-      <button type="button" aria-label={`Decrease ${label}`} disabled={n <= 1} onClick={() => set(n - 1)}>−</button>
+      <button type="button" className="text-action glyph" aria-label={`Decrease ${label}`} disabled={n <= 1} onClick={() => set(n - 1)}>−</button>
       <input type="number" min={1} aria-label={`Quantity of ${label}`} defaultValue={n} key={n}
         onBlur={(e) => set(e.target.valueAsNumber)}
         onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur(); }} />
-      <button type="button" aria-label={`Increase ${label}`} onClick={() => set(n + 1)}>+</button>
+      <button type="button" className="text-action glyph" aria-label={`Increase ${label}`} onClick={() => set(n + 1)}>+</button>
     </span>
   );
 }
@@ -180,8 +185,8 @@ function Sheet({ m }: { m: PartyMember }) {
               const left = (slotsMax[i] ?? 0) - (slotsUsed[i] ?? 0);
               return (
                 <li key={l}>Level {l}: <strong>{left}/{slotsMax[i]}</strong>
-                  <button disabled={left <= 0} onClick={() => setUsed(i, (slotsUsed[i] ?? 0) + 1)} aria-label={`Use level ${l} slot`}>Use</button>
-                  <button disabled={(slotsUsed[i] ?? 0) <= 0} onClick={() => setUsed(i, (slotsUsed[i] ?? 0) - 1)} aria-label={`Restore level ${l} slot`}>Restore</button>
+                  <button className="text-action" disabled={left <= 0} onClick={() => setUsed(i, (slotsUsed[i] ?? 0) + 1)} aria-label={`Use level ${l} slot`}>Use</button>
+                  <button className="text-action" disabled={(slotsUsed[i] ?? 0) <= 0} onClick={() => setUsed(i, (slotsUsed[i] ?? 0) - 1)} aria-label={`Restore level ${l} slot`}>Restore</button>
                 </li>
               );
             })}
@@ -243,9 +248,11 @@ function Sheet({ m }: { m: PartyMember }) {
   );
 }
 
-/** One party member at the top of the screen: vitals plus the table-speed controls (HP, inspiration). */
-function RosterCard({ m, selected, onSelect, onDelete }: { m: PartyMember; selected: boolean; onSelect: () => void; onDelete: () => void }) {
+/** One party member at the top of the screen: vitals plus the table-speed controls (HP, inspiration). The name opens
+ *  the sheet; Edit sheet and Delete sit in the card's Row menu, and Delete still asks first. */
+function RosterCard({ m, selected, onSelect, onEdit, onDelete }: { m: PartyMember; selected: boolean; onSelect: () => void; onEdit: () => void; onDelete: () => void }) {
   const [amount, setAmount] = useState("1");
+  const [asking, setAsking] = useState(false);
   const hp = currentHpOf(m);
   const pct = m.maxHp > 0 ? Math.round((hp / m.maxHp) * 100) : 0;
   const state = hp <= 0 ? "down" : pct <= 50 ? "bloodied" : "ok";
@@ -256,11 +263,17 @@ function RosterCard({ m, selected, onSelect, onDelete }: { m: PartyMember; selec
   };
   return (
     <li className={`roster-card ${state}${selected ? " selected" : ""}`} aria-label={m.name}>
-      <span className="roster-delete"><RemoveBtn label={m.name} onClick={onDelete} /></span>
-      <button type="button" className="roster-pick" aria-pressed={selected} onClick={onSelect}>
-        <span className="name">{m.name}</span>
+      <span className="roster-delete">
+        <RowMenu label={`Actions for ${m.name}`} items={[
+          { label: "Edit sheet", onSelect: onEdit },
+          { label: "Delete", danger: true, onSelect: () => setAsking(true) },
+        ]} />
+      </span>
+      <div className="roster-pick">
+        <button type="button" className="text-action title name" aria-pressed={selected} onClick={onSelect}>{m.name}</button>
         <span className="muted">{[speciesLabel(m), `${classLabel(m) || "Adventurer"} ${m.level}`].filter(Boolean).join(" · ")}</span>
-      </button>
+      </div>
+      {asking && <ConfirmRemove label={m.name} onYes={() => { setAsking(false); onDelete(); }} onNo={() => setAsking(false)} />}
       <div className="roster-vitals">
         <span title="Armor Class">AC <strong>{m.ac}</strong></span>
         <span title="Passive Perception">PP <strong>{passivePerceptionOf(m)}</strong></span>
@@ -270,10 +283,10 @@ function RosterCard({ m, selected, onSelect, onDelete }: { m: PartyMember; selec
       <div className="roster-hp-controls">
         <input type="number" min={1} value={amount} aria-label={`HP change ${m.name}`} onChange={(e) => setAmount(e.target.value)}
           onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); change(-1); } }} />
-        <button type="button" className="danger" aria-label={`Damage ${m.name}`} onClick={() => change(-1)}>Damage</button>
-        <button type="button" aria-label={`Heal ${m.name}`} onClick={() => change(1)}>Heal</button>
-        <button type="button" aria-pressed={!!m.inspiration} aria-label={`Inspiration ${m.name}`} title="Inspiration"
-          onClick={() => void updatePartyMember(m.id, { inspiration: !m.inspiration })}>★</button>
+        <button type="button" className="text-action" aria-label={`Damage ${m.name}`} onClick={() => change(-1)}>Damage</button>
+        <span className="muted" aria-hidden="true">·</span>
+        <button type="button" className="text-action" aria-label={`Heal ${m.name}`} onClick={() => change(1)}>Heal</button>
+        <InspirationStar m={m} />
       </div>
     </li>
   );
@@ -310,7 +323,8 @@ function CharacterSheetsPanel({ campaign }: PanelProps) {
   return (
     <div className="sheets">
       <ul className="sheet-roster" aria-label="Party roster">
-        {members.map((m) => <RosterCard key={m.id} m={m} selected={current?.id === m.id} onSelect={() => setSelected(m.id)} onDelete={() => void remove(m)} />)}
+        {members.map((m) => <RosterCard key={m.id} m={m} selected={current?.id === m.id} onSelect={() => setSelected(m.id)}
+          onEdit={() => setEditing(m.id)} onDelete={() => void remove(m)} />)}
         <li className="roster-add"><button className="primary" onClick={() => setEditing("new")}>Add character</button></li>
       </ul>
       <div className="sheet-main">
@@ -318,7 +332,7 @@ function CharacterSheetsPanel({ campaign }: PanelProps) {
         {current && (
           <>
             <div className="row">
-              <button onClick={() => setEditing(current.id)} aria-label={`Edit ${current.name} sheet`}>Edit sheet</button>
+              <button className="text-action" onClick={() => setEditing(current.id)} aria-label={`Edit ${current.name} sheet`}>Edit sheet</button>
             </div>
             <Sheet m={current} />
           </>

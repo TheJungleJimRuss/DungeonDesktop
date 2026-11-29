@@ -54,7 +54,8 @@ describe("Stat Block beside the tracker", () => {
     expect(within(sheet).getByLabelText("INT")).toHaveTextContent("8 (-1)");
 
     // Selecting another combatant shows its Stat Block.
-    await user.click(screen.getByRole("button", { name: "Show Goblin Warrior Stat Block" }));
+    await user.click(screen.getByRole("button", { name: "Actions for Goblin Warrior" }));
+    await user.click(screen.getByRole("menuitem", { name: "Show Stat Block" }));
     expect(await within(panel()).findByRole("article", { name: "Goblin Warrior Stat Block" })).toBeInTheDocument();
 
     // Advancing the turn returns to following the active combatant.

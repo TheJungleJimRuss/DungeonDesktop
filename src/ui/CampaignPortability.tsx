@@ -72,7 +72,7 @@ export function ImportCampaign({ onImported }: { onImported: () => void }) {
               everything in it with the contents of the file. This cannot be undone.
             </p>
             <div className="row end">
-              <button onClick={() => setPending(null)}>Cancel</button>
+              <button className="text-action" onClick={() => setPending(null)}>Cancel</button>
               <button
                 className="danger"
                 onClick={() => {

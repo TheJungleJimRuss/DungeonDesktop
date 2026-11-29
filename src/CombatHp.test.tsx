@@ -27,6 +27,11 @@ async function addAdhoc(user: User, name: string, hp: string) {
   await user.click(screen.getByRole("button", { name: /add ad-hoc/i }));
 }
 const row = (name: string) => screen.getByRole("listitem", { name });
+/** Runs an action from a Combatant's Row menu ("Actions for <name>"). */
+async function rowAction(user: User, name: string, item: string) {
+  await user.click(screen.getByRole("button", { name: `Actions for ${name}` }));
+  await user.click(screen.getByRole("menuitem", { name: item }));
+}
 const hp = (name: string, text: string) => waitFor(() => expect(within(row(name)).getByLabelText(`HP ${name}`)).toHaveTextContent(text));
 
 beforeEach(() => { localStorage.clear(); setMonsterSource(async () => FIXTURE_MONSTERS); });
@@ -41,7 +46,7 @@ describe("HP and defeat", () => {
     await hp("Bandit", "HP 10/10");
 
     await user.type(screen.getByLabelText("Amount Bandit"), "4");
-    await user.click(screen.getByRole("button", { name: "Set temp HP Bandit" }));
+    await rowAction(user, "Bandit", "Temp HP");
     await hp("Bandit", "HP 10/10 (+4 temp)");
 
     await user.type(screen.getByLabelText("Amount Bandit"), "7");
@@ -99,7 +104,7 @@ describe("HP and defeat", () => {
     await user.type(screen.getByLabelText("Max HP Goblin Warrior"), "12{Enter}");
     await hp("Goblin Warrior", "HP 12/12");
 
-    await user.click(await screen.findByRole("button", { name: "Roll HP Goblin Warrior" }));
+    await rowAction(user, "Goblin Warrior", "Roll HP");
     await hp("Goblin Warrior", "HP 7/7");
   });
 });

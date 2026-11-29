@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type FormEvent } from "react";
 import { registerPanel, type PanelProps } from "./registry";
 import { requestRoll } from "../dice/roller";
 import { loadMonsters, type Monster } from "../srd/monsters";
@@ -7,7 +7,8 @@ import { currentHpOf, listParty, writeBackPartyHp, type PartyMember } from "../s
 import { monsterFromEntry, useCustomEntries } from "../storage/customEntries";
 import { endEncounter, saveEncounter, startEncounter, useActiveEncounter } from "../storage/encounters";
 import { useMaps } from "../storage/maps";
-import { DefeatModeToggle, HpBar, HpControls, HpStateText, rowStateClass, useHpRolls } from "./HpControls";
+import { DefeatModeToggle, HpBar, HpControls, HpStateText, hpMenuItems, rowStateClass, useAmountDraft, useHpRolls } from "./HpControls";
+import RowMenu, { type RowMenuItem } from "../ui/RowMenu";
 import { useChangeVersion } from "../sync/changeBus";
 import { CombatExtras, LairRow, monsterCombatants } from "./CombatExtras";
 import { ConditionControls, ConditionNotices, ConditionSummary } from "./ConditionControls";
@@ -21,7 +22,7 @@ import { pickCombatant, useCombatPick } from "../combat/combatSelection";
 import { SaveEncounterButton, SaveEncounterForm, SavedEncounterList } from "./SavedEncounters";
 import {
   abilityMod, addCombatant, maxHpOf, moveTie, removeCombatant, rewindTurn, setInitiative,
-  type Encounter, type NewCombatant,
+  type Combatant, type Encounter, type NewCombatant,
 } from "../combat/rules";
 
 /** Initiative field: a draft that commits on Enter or blur, so the order does not jump while typing. */
@@ -92,7 +93,7 @@ function AddCombatants({ campaign, inFight, onAdd }: { campaign: PanelProps["cam
       {hits.length > 0 && (
         <ul className="init-hits" aria-label="Monster results">
           {hits.map((m) => (
-            <li key={m.id}><button onClick={() => addMonster(m)} aria-label={`Add ${m.name}`}>{copies > 1 ? `${copies} × ${m.name}` : m.name}</button>{" "}
+            <li key={m.id}><button className="text-action" onClick={() => addMonster(m)} aria-label={`Add ${m.name}`}>{copies > 1 ? `${copies} × ${m.name}` : m.name}</button>{" "}
               <span className="muted">CR {m.cr} · HP {m.hp}</span></li>
           ))}
         </ul>
@@ -101,7 +102,7 @@ function AddCombatants({ campaign, inFight, onAdd }: { campaign: PanelProps["cam
         <input aria-label="Ad-hoc name" placeholder="Name" value={adhoc.name} onChange={(e) => setAdhoc({ ...adhoc, name: e.target.value })} />
         <input aria-label="Ad-hoc initiative" type="number" placeholder="Init" value={adhoc.init} onChange={(e) => setAdhoc({ ...adhoc, init: e.target.value })} />
         <input aria-label="Ad-hoc HP" type="number" placeholder="HP" value={adhoc.hp} onChange={(e) => setAdhoc({ ...adhoc, hp: e.target.value })} />
-        <button type="submit">Add ad-hoc</button>
+        <button type="submit" className="text-action">Add ad-hoc</button>
       </form>
     </div>
   );
@@ -146,14 +147,70 @@ function NoEncounter({ campaign }: { campaign: PanelProps["campaign"] }) {
 function EndEncounterButton({ onEnd }: { onEnd: (keepTokens: boolean) => void }) {
   const [asking, setAsking] = useState(false);
   const [keep, setKeep] = useState(false);
-  if (!asking) return <button className="danger" onClick={() => { setKeep(false); setAsking(true); }}>End encounter</button>;
+  if (!asking) return <button className="text-action danger" onClick={() => { setKeep(false); setAsking(true); }}>End encounter</button>;
   return (
     <span className="confirm-inline" role="group" aria-label="Confirm end encounter">
       <span>End encounter? Order, HP and conditions are cleared (party HP is kept).</span>
       <label><input type="checkbox" checked={keep} onChange={(e) => setKeep(e.target.checked)} /> Keep its tokens on the map</label>
       <button className="danger" autoFocus onClick={() => { setAsking(false); onEnd(keep); }}>Yes, end it</button>
-      <button onClick={() => setAsking(false)}>Keep fighting</button>
+      <button className="text-action" onClick={() => setAsking(false)}>Keep fighting</button>
     </span>
+  );
+}
+
+type Update = (fn: (e: Encounter) => Encounter) => void;
+const KIND_LABEL = { party: "Party", monster: "Monster", lair: "Lair", adhoc: "Ad-hoc" } as const;
+
+/** One Combatant in the order. The open row keeps HP, death saves, concentration, legendary/lair uses and conditions;
+ *  Temp HP, Roll HP, Move up / down, Show Stat Block and Remove sit in its Row menu. */
+function CombatantRow({ c, i, enc, campaignId, update, turnFade, collapsed, selected, onToggle, hpRoll, onMove }: {
+  c: Combatant; i: number; enc: Encounter; campaignId: string; update: Update; turnFade: CSSProperties;
+  collapsed: boolean; selected: boolean; onToggle: () => void; hpRoll?: string; onMove: (dir: "up" | "down") => void;
+}) {
+  const draft = useAmountDraft();
+  const n = enc.combatants.length;
+  const active = c.id === enc.activeId;
+  const tied = (j: number) => c.initiative !== undefined && enc.combatants[j]?.initiative === c.initiative;
+  const items: RowMenuItem[] = [
+    ...(c.kind === "lair" ? [] : hpMenuItems(c, update, draft, hpRoll)),
+    ...(i > 0 ? [{ label: "Move up", disabled: !tied(i - 1), onSelect: () => onMove("up") }] : []),
+    ...(i < n - 1 ? [{ label: "Move down", disabled: !tied(i + 1), onSelect: () => onMove("down") }] : []),
+    { label: "Show Stat Block", onSelect: () => pickCombatant(campaignId, { combatantId: c.id, activeId: enc.activeId }) },
+    { label: "Remove", danger: true, onSelect: () => update((e) => removeCombatant(e, c.id)) },
+  ];
+  return (
+    <li id={`row-${c.id}`} aria-label={c.name} aria-current={active ? "true" : undefined} style={turnFade} className={(active ? "init-row active" : "init-row") + (collapsed ? " collapsed" : "") + (selected ? " selected" : "") + rowStateClass(c)}>
+      <div className="init-top">
+        <InitiativeInput id={c.id} name={c.name} value={c.initiative} needsRoll={c.kind === "party" && c.initiative === undefined}
+          onCommit={(v) => update((e) => setInitiative(e, c.id, v))} />
+        {enc.activeId !== undefined && !active
+          ? <button className="name name-toggle" aria-label={`${collapsed ? "Expand" : "Collapse"} ${c.name}`} aria-expanded={!collapsed} onClick={onToggle}>
+              {c.name} <span className="muted" aria-hidden="true">{collapsed ? "▸" : "▾"}</span>
+            </button>
+          : <span className="name">{c.name}</span>}
+        {collapsed && <ConditionSummary c={c} />}
+        {c.kind !== "lair" && (
+          <span className="init-vitals">
+            {collapsed && <span className="init-hp">{c.hp}/{maxHpOf(c)} HP<HpStateText c={c} /></span>}
+            <HpBar hp={c.hp} max={maxHpOf(c)} party={c.kind === "party"} />
+          </span>
+        )}
+        <span className="init-meta">
+          <span className={"init-kind kind-" + c.kind}>{KIND_LABEL[c.kind]}</span>
+          {active && <span className="init-turn">Active turn</span>}
+          {selected && <span className="init-selected">Selected</span>}
+          <span className="init-spacer" />
+          <RowMenu label={`Actions for ${c.name}`} items={items} />
+        </span>
+      </div>
+      <div className="init-details" hidden={collapsed}>
+        {c.kind === "lair" ? <LairRow c={c} round={enc.round} update={update} /> : (<>
+          <HpControls c={c} update={update} draft={draft} />
+          <CombatExtras c={c} update={update} />
+        </>)}
+        <ConditionControls c={c} update={update} />
+      </div>
+    </li>
   );
 }
 
@@ -182,6 +239,16 @@ function Tracker({ campaign, enc }: { campaign: PanelProps["campaign"]; enc: Enc
     document.getElementById(`amt-${focusAmount}`)?.focus();
     setFocusAmount(null);
   }, [focusAmount]);
+  // After Move up / down, focus returns to the moved Combatant's ⋯ once the new order has landed (the save is async,
+  // and moving a row's DOM node can drop its focus).
+  const [moved, setMoved] = useState<{ id: string; from: number } | null>(null);
+  useEffect(() => {
+    if (!moved) return;
+    const at = enc.combatants.findIndex((c) => c.id === moved.id);
+    if (at === moved.from) return;
+    setMoved(null);
+    document.getElementById(`row-${moved.id}`)?.querySelector<HTMLElement>(".row-menu-trigger")?.focus();
+  }, [enc, moved]);
   const [awarding, setAwarding] = useState(false);
   const [keepTokens, setKeepTokens] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -200,9 +267,9 @@ function Tracker({ campaign, enc }: { campaign: PanelProps["campaign"]; enc: Enc
     <div className="initiative">
       <div className="row init-head">
         <strong aria-live="polite">Round {enc.round}</strong>
-        <button onClick={() => update(rewindTurn)} disabled={!n}>Previous turn</button>
+        <button className="text-action" onClick={() => update(rewindTurn)} disabled={!n}>Previous turn</button>
         <button className="primary" onClick={() => update(advanceTurnWithConditions)} disabled={!n}>Next turn</button>
-        <button onClick={rollMonsters} disabled={!enc.combatants.some((c) => c.kind === "monster")}>Roll monster initiative</button>
+        <button className="text-action" onClick={rollMonsters} disabled={!enc.combatants.some((c) => c.kind === "monster")}>Roll monster initiative</button>
         <DefeatModeToggle enc={enc} update={update} />
         <SaveEncounterButton open={saving} onToggle={() => setSaving((v) => !v)} />
         {!awarding && <EndEncounterButton onEnd={(keep) => { setKeepTokens(keep); if (hasParty) setAwarding(true); else void finish(null, keep); }} />}
@@ -214,57 +281,16 @@ function Tracker({ campaign, enc }: { campaign: PanelProps["campaign"]; enc: Enc
       {unrolled.length > 0 && (
         <p className="init-missing row" role="status" aria-label="Missing initiative">
           <span>Enter initiative for</span>
-          {unrolled.map((c) => <button key={c.id} className="link" onClick={() => document.getElementById(`init-${c.id}`)?.focus()}>{c.name}</button>)}
+          {unrolled.map((c) => <button key={c.id} className="text-action" onClick={() => document.getElementById(`init-${c.id}`)?.focus()}>{c.name}</button>)}
         </p>
       )}
       <ol className="init-list" aria-label="Initiative order">
-        {enc.combatants.map((c, i) => {
-          const active = c.id === enc.activeId;
-          const collapsed = enc.activeId !== undefined && !active && !opened.has(c.id);
-          const tieUp = i > 0 && c.initiative !== undefined && enc.combatants[i - 1].initiative === c.initiative;
-          const tieDown = i < n - 1 && c.initiative !== undefined && enc.combatants[i + 1].initiative === c.initiative;
-          return (
-            <li key={c.id} aria-label={c.name} aria-current={active ? "true" : undefined} style={turnFade} className={(active ? "init-row active" : "init-row") + (collapsed ? " collapsed" : "") + (c.id === selectedId ? " selected" : "") + rowStateClass(c)}>
-              <div className="init-top">
-                <InitiativeInput id={c.id} name={c.name} value={c.initiative} needsRoll={c.kind === "party" && c.initiative === undefined}
-                  onCommit={(v) => update((e) => setInitiative(e, c.id, v))} />
-                {enc.activeId !== undefined && !active
-                  ? <button className="name name-toggle" aria-label={`${collapsed ? "Expand" : "Collapse"} ${c.name}`} aria-expanded={!collapsed} onClick={() => toggleOpen(c.id)}>
-                      {c.name} <span className="muted" aria-hidden="true">{collapsed ? "▸" : "▾"}</span>
-                    </button>
-                  : <span className="name">{c.name}</span>}
-                {collapsed && <ConditionSummary c={c} />}
-                {c.kind !== "lair" && (
-                  <span className="init-vitals">
-                    {collapsed && <span className="init-hp">{c.hp}/{maxHpOf(c)} HP<HpStateText c={c} /></span>}
-                    <HpBar hp={c.hp} max={maxHpOf(c)} party={c.kind === "party"} />
-                  </span>
-                )}
-                <span className="init-tools">
-                  <button aria-label={`Move ${c.name} up`} disabled={!tieUp} onClick={() => update((e) => moveTie(e, c.id, "up"))}>↑</button>
-                  <button aria-label={`Move ${c.name} down`} disabled={!tieDown} onClick={() => update((e) => moveTie(e, c.id, "down"))}>↓</button>
-                </span>
-                <span className="init-meta">
-                  <span className={"init-kind kind-" + c.kind}>{c.kind === "party" ? "Party" : c.kind === "monster" ? "Monster" : c.kind === "lair" ? "Lair" : "Ad-hoc"}</span>
-                  {active && <span className="init-turn">Active turn</span>}
-                  {c.id === selectedId && <span className="init-selected">Selected</span>}
-                  <span className="init-spacer" />
-                  <button aria-label={`Show ${c.name} Stat Block`} onClick={() => pickCombatant(campaign.id, { combatantId: c.id, activeId: enc.activeId })}>Stat Block</button>
-                </span>
-              </div>
-              <div className="init-details" hidden={collapsed}>
-                {c.kind === "lair" ? <LairRow c={c} round={enc.round} update={update} /> : (<>
-                  <HpControls c={c} update={update} hpRoll={c.monsterId ? hpRolls[c.monsterId] : undefined} />
-                  <CombatExtras c={c} update={update} />
-                </>)}
-                <ConditionControls c={c} update={update} />
-                <div className="init-actions">
-                  <button className="danger" aria-label={`Remove ${c.name}`} onClick={() => update((e) => removeCombatant(e, c.id))}>Remove</button>
-                </div>
-              </div>
-            </li>
-          );
-        })}
+        {enc.combatants.map((c, i) => (
+          <CombatantRow key={c.id} c={c} i={i} enc={enc} campaignId={campaign.id} update={update} turnFade={turnFade}
+            collapsed={enc.activeId !== undefined && c.id !== enc.activeId && !opened.has(c.id)} selected={c.id === selectedId}
+            onToggle={() => toggleOpen(c.id)} hpRoll={c.monsterId ? hpRolls[c.monsterId] : undefined}
+            onMove={(dir) => { setMoved({ id: c.id, from: i }); update((e) => moveTie(e, c.id, dir)); }} />
+        ))}
       </ol>
       <div className="init-side">
         <AddCombatants campaign={campaign} inFight={inFight} onAdd={addAll} />

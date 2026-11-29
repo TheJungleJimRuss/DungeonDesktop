@@ -31,8 +31,8 @@ export default function OldMapsNotice({ children }: { children: ReactNode }) {
       <p><strong>Maps have changed, and your existing Maps will be deleted.</strong> A Map is now one endless canvas with a fixed 5 ft square, so old Maps (their drawings and Tokens) cannot be converted.
         Your Locations, NPCs, Encounters, Party and notes are kept. Export your Campaigns first if you want a copy.</p>
       <div className="row">
-        <button type="button" onClick={() => void save()}>Export Campaigns</button>
-        <button type="button" className="primary" onClick={() => setState("go")}>Continue and delete old Maps</button>
+        <button type="button" className="text-action" onClick={() => void save()}>Export Campaigns</button>
+        <button type="button" className="danger" onClick={() => setState("go")}>Continue and delete old Maps</button>
       </div>
       {exported && <p role="status">Exported. Old Maps are still included in those files, but importing them skips the Maps.</p>}
       {error && <p role="alert">{error}</p>}

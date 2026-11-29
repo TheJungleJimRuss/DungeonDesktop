@@ -30,7 +30,7 @@ export default function AwardXpStep({ campaignId, enc, onFinish }: { campaignId:
       <ul aria-label="XP split">{names.map((n, i) => <li key={i}>{n}: {share} XP</li>)}</ul>
       <button className="primary"
         onClick={() => onFinish(async () => { if (share > 0) for (const id of partyIds) await awardXp(id, share); })}>Award and end</button>
-      <button onClick={() => onFinish(null)}>End without XP</button>
+      <button className="text-action" onClick={() => onFinish(null)}>End without XP</button>
     </div>
   );
 }

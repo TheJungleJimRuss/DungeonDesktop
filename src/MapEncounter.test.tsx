@@ -23,6 +23,11 @@ async function openCombat(user: User, start = true) {
   if (start) await user.click(await screen.findByRole("button", { name: /start encounter/i }));
   return { id: (await listCampaigns())[0].id, map: within(await screen.findByRole("region", { name: "Map" })) };
 }
+/** Runs an action from a Combatant's Row menu ("Actions for <name>"). */
+async function rowAction(user: User, name: string, item: string) {
+  await user.click(screen.getByRole("button", { name: `Actions for ${name}` }));
+  await user.click(screen.getByRole("menuitem", { name: item }));
+}
 async function addMonster(user: User, query: string, name: string) {
   const box = await screen.findByRole("searchbox", { name: /search monsters/i });
   await user.clear(box);
@@ -149,8 +154,7 @@ describe("Tokens linked to Combatants", () => {
     await map.findByRole("button", { name: "Token Bandit, defeated" });
 
     // removing a Combatant removes its token
-    await expand(user, "Goblin Warrior 2");
-    await user.click(screen.getByRole("button", { name: "Remove Goblin Warrior 2" }));
+    await rowAction(user, "Goblin Warrior 2", "Remove");
     await waitFor(() => expect(map.queryByRole("button", { name: "Token Goblin Warrior 2" })).not.toBeInTheDocument());
     expect(map.queryByLabelText("Name of Goblin Warrior 2")).not.toBeInTheDocument();
   });
@@ -163,7 +167,7 @@ describe("Tokens linked to Combatants", () => {
     await user.click(map.getByRole("button", { name: /add tokens for all combatants/i }));
     await map.findByRole("button", { name: "Token Bandit" });
     await waitFor(async () => expect((await rows(id, "maps"))[0].tokens[0]).toMatchObject({ name: "Bandit", combatantId: expect.any(String), color: expect.any(String) }));
-    await user.click(screen.getByRole("button", { name: "Remove Bandit" }));
+    await rowAction(user, "Bandit", "Remove");
     await waitFor(async () => expect((await rows(id, "maps"))[0].tokens).toHaveLength(0));
   });
 
@@ -183,7 +187,7 @@ describe("Tokens linked to Combatants", () => {
     expect(within(row("Bandit")).queryByText("Selected")).not.toBeInTheDocument();
     expect(map.getByRole("button", { name: "Token Cultist" })).toHaveAttribute("aria-pressed", "true");
 
-    await user.click(within(row("Bandit")).getByRole("button", { name: "Show Bandit Stat Block" }));
+    await rowAction(user, "Bandit", "Show Stat Block");
     await waitFor(() => expect(map.getByRole("button", { name: "Token Bandit" })).toHaveAttribute("aria-pressed", "true"));
     expect(map.getByRole("button", { name: "Token Cultist" })).toHaveAttribute("aria-pressed", "false");
   });
@@ -412,8 +416,7 @@ describe("Saved encounters keep their Map and token positions", () => {
     expect(toks).toHaveLength(4);
     expect(toks.every((t: any) => ids.has(t.combatantId))).toBe(true);
     // and they follow the Combatant again: removing it removes the token
-    await expand(user, "Bandit");
-    await user.click(screen.getByRole("button", { name: "Remove Bandit" }));
+    await rowAction(user, "Bandit", "Remove");
     await waitFor(() => expect(map.queryByRole("button", { name: "Token Bandit" })).not.toBeInTheDocument());
   });
 

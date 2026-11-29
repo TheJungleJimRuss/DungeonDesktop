@@ -11,7 +11,7 @@ import {
 
 /** The tracker's top-row button: toggles the name field for saving the running Encounter. */
 export function SaveEncounterButton({ open, onToggle }: { open: boolean; onToggle: () => void }) {
-  return <button aria-expanded={open} onClick={onToggle}>Save encounter</button>;
+  return <button className="text-action" aria-expanded={open} onClick={onToggle}>Save encounter</button>;
 }
 
 /** Opened from SaveEncounterButton: saves the composition (monsters and ad-hoc, no initiative) under a name. */

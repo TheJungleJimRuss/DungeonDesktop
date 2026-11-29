@@ -4,10 +4,10 @@
 
 **Blocked by:** 01, 03 (shared HP controls)
 
-**Status:** ready-for-agent
+**Status:** done 2026-11-28
 
-- [ ] Player card tabs are text tabs with aria-selected/pressed kept
-- [ ] Sheet glyph controls are bare and muted until hover; accessible names are unchanged
-- [ ] The roster's other actions are in a Row menu; the name opens the sheet
-- [ ] Existing Party, Player card and character tests pass (menu-first where an action moved)
-- [ ] Browser-checked in Day and Night, at desktop and phone width
+- [x] Player card tabs are text tabs with aria-selected/pressed kept
+- [x] Sheet glyph controls are bare and muted until hover; accessible names are unchanged
+- [x] The roster's other actions are in a Row menu; the name opens the sheet
+- [x] Existing Party, Player card and character tests pass (menu-first where an action moved)
+- [x] Browser-checked in Day and Night, at desktop and phone width

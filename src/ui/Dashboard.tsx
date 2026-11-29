@@ -45,7 +45,7 @@ function SearchShortcuts({ open, help, statBlocks }: { open: () => void; help: (
 function StatBlockDrawer({ campaign, onClose }: { campaign: Campaign; onClose: () => void }) {
   return (
     <aside className="stat-drawer" aria-label="Stat Block drawer">
-      <button className="panel-ctl" onClick={onClose}>Close Stat Block</button>
+      <button className="text-action panel-ctl" onClick={onClose}>Close Stat Block</button>
       <PanelFrame panelId="stat-blocks" campaign={campaign} />
     </aside>
   );
@@ -88,22 +88,23 @@ export default function Dashboard({ campaign, onExit }: { campaign: Campaign; on
       <a className="skip-link" href="#main-content">Skip to content</a>
       <SearchShortcuts open={() => setSearching(true)} help={() => setHelping(true)} statBlocks={() => setDrawer((d) => !d)} />
       <header className="topbar">
-        <button onClick={() => { if (confirmLeave()) onExit(); }}>All campaigns</button>
+        <button className="text-action" onClick={() => { if (confirmLeave()) onExit(); }}>All campaigns</button>
         <span className="campaign-name">{campaign.name}</span>
-        <button onClick={() => setSearching(true)} aria-keyshortcuts="Control+K Meta+K" title="Search (Ctrl+K or Cmd+K)">
+        <button className="text-action" onClick={() => setSearching(true)} aria-keyshortcuts="Control+K Meta+K" title="Search (Ctrl+K or Cmd+K)">
           Search
         </button>
         <QuickAdd campaign={campaign} />
-        <button onClick={() => select(null)} aria-current={mode === null ? "page" : undefined}>
+        <button className="text-toggle" onClick={() => select(null)} aria-current={mode === null ? "page" : undefined}>
           Dashboard
         </button>
-        <button className="stat-toggle" onClick={() => setDrawer((d) => !d)} aria-pressed={drawer} aria-keyshortcuts={STAT_BLOCKS_SHORTCUT} title={`Show or hide Stat Blocks (${STAT_BLOCKS_SHORTCUT})`}>
+        <button className="text-toggle stat-toggle" onClick={() => setDrawer((d) => !d)} aria-pressed={drawer} aria-keyshortcuts={STAT_BLOCKS_SHORTCUT} title={`Show or hide Stat Blocks (${STAT_BLOCKS_SHORTCUT})`}>
           Stat Blocks
         </button>
         <nav aria-label="Modes" className="mode-nav">
           {MODES.map((m) => (
             <button
               key={m.id}
+              className="text-toggle"
               onClick={() => select(m.id)}
               aria-current={mode === m.id ? "page" : undefined}
               aria-keyshortcuts={m.shortcut}
@@ -113,7 +114,7 @@ export default function Dashboard({ campaign, onExit }: { campaign: Campaign; on
             </button>
           ))}
         </nav>
-        <button onClick={() => setHelping(true)} aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button>
+        <button className="text-action glyph" onClick={() => setHelping(true)} aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)">?</button>
         <ThemeButton />
       </header>
       <ModeSwitchContext.Provider value={select}>
@@ -126,7 +127,7 @@ export default function Dashboard({ campaign, onExit }: { campaign: Campaign; on
             </button>
           )}
           {onDashboard && (
-            <button onClick={() => setCustomizing((c) => !c)}>{customizing ? "Done" : "Customize Dashboard"}</button>
+            <button className="text-action" onClick={() => setCustomizing((c) => !c)}>{customizing ? "Done" : "Customize Dashboard"}</button>
           )}
         </div>
         {onDashboard && customizing && <DashboardToolbar entries={entries} editing={editing} />}
@@ -134,7 +135,7 @@ export default function Dashboard({ campaign, onExit }: { campaign: Campaign; on
           ? <DashboardGrid entries={entries} campaign={campaign} editing={customizing ? editing : undefined} />
           : <ModeLayout layout={layout} campaign={campaign} modeId={current?.id} />}
         {onDashboard && entries.length === 0 && (
-          <EmptyState action={!customizing && <button className="primary" onClick={() => setCustomizing(true)}>Choose panels</button>}>
+          <EmptyState action={!customizing && <button className="text-action" onClick={() => setCustomizing(true)}>Choose panels</button>}>
             Your Dashboard is empty. Customize it, then use "Add panel" to choose what to show.
           </EmptyState>
         )}

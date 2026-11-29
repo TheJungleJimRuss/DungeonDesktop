@@ -32,6 +32,11 @@ async function addMonster(user: User, query: string, name: string) {
   await user.click(await screen.findByRole("button", { name: `Add ${name}` }));
 }
 const line = () => screen.queryByRole("status", { name: /encounter difficulty/i });
+/** Runs an action from a Combatant's Row menu ("Actions for <name>"). */
+async function rowAction(user: User, name: string, item: string) {
+  await user.click(screen.getByRole("button", { name: `Actions for ${name}` }));
+  await user.click(screen.getByRole("menuitem", { name: item }));
+}
 
 beforeEach(() => { localStorage.clear(); setMonsterSource(async () => FIXTURE_MONSTERS); });
 afterEach(() => setMonsterSource(null));
@@ -53,9 +58,7 @@ describe("encounter difficulty", () => {
     expect(line()).toHaveTextContent("Low 150 · Moderate 225 · High 400 for 1 character (level 3)");
     expect(line()).not.toHaveTextContent("whole party");
 
-    const expand = screen.queryByRole("button", { name: "Expand Owlbear" });
-    if (expand) await user.click(expand);
-    await user.click(screen.getByRole("button", { name: "Remove Owlbear" }));
+    await rowAction(user, "Owlbear", "Remove");
     await waitFor(() => expect(line()).toBeNull());
   });
 

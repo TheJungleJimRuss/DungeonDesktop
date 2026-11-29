@@ -4,12 +4,12 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done 2026-11-28
 
-- [ ] Mode tabs are text tabs; their names and shortcuts are unchanged
-- [ ] Top bar items are text actions; ? and Theme are glyphs with their current accessible names
-- [ ] "Continue in <Mode>" is the Dashboard's only boxed button; customizing uses text actions
-- [ ] Every dialog has at most one boxed button; destructive confirms are red buttons; Cancel is text
-- [ ] Global Search filter chips are text toggles
-- [ ] Existing tests pass with unchanged selectors
-- [ ] Browser-checked in Day and Night, at desktop and phone width
+- [x] Mode tabs are text tabs; their names and shortcuts are unchanged
+- [x] Top bar items are text actions; ? and Theme are glyphs with their current accessible names
+- [x] "Continue in <Mode>" is the Dashboard's only boxed button; customizing uses text actions
+- [x] Every dialog has at most one boxed button; destructive confirms are red buttons; Cancel is text
+- [x] Global Search filter chips are text toggles
+- [x] Existing tests pass with unchanged selectors
+- [x] Browser-checked in Day and Night, at desktop and phone width

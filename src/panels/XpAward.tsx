@@ -50,7 +50,7 @@ export default function XpAward({ m, editableTotal = false }: { m: PartyMember; 
       )}
       <input type="number" min={1} value={amount} aria-label={`XP to award ${m.name}`} placeholder="+XP" onChange={(e) => setAmount(e.target.value)}
         onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); void award(); } }} />
-      <button type="button" aria-label={`Award XP ${m.name}`} onClick={() => void award()}>Award XP</button>
+      <button type="button" className="text-action" aria-label={`Award XP ${m.name}`} onClick={() => void award()}>Award XP</button>
       <span role="status" className="xp-status">{status}</span>
     </div>
   );

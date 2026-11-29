@@ -66,7 +66,7 @@ export default function QuickAdd({ campaign }: { campaign: Campaign }) {
 
   return (
     <>
-      <button className="primary" onClick={() => setOpen(true)} aria-haspopup="dialog">+ Add</button>
+      <button className="text-action" onClick={() => setOpen(true)} aria-haspopup="dialog">+ Add</button>
       {open && (
         <div className="backdrop" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
           <div role="dialog" aria-modal="true" aria-labelledby="qa-title" className="dialog">

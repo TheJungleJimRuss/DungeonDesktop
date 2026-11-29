@@ -121,7 +121,7 @@ export default function CampaignPicker({ onOpen }: { onOpen: (c: Campaign) => vo
             <h2 id="del-title">Delete "{deleting.name}"?</h2>
             <p>This permanently removes the campaign and everything in it. It cannot be undone.</p>
             <div className="row end">
-              <button autoFocus onClick={() => setDeleting(null)}>Cancel</button>
+              <button autoFocus className="text-action" onClick={() => setDeleting(null)}>Cancel</button>
               <button
                 className="danger"
                 onClick={() => {

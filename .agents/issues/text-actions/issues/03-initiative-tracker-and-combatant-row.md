@@ -4,12 +4,12 @@
 
 **Blocked by:** 01
 
-**Status:** ready-for-agent
+**Status:** done 2026-11-28
 
-- [ ] Start encounter / Next turn is the tracker's only boxed button in each state (tested)
-- [ ] The shared HP controls show Damage · Heal as text links; the damage-type select and Enter behaviour are unchanged
-- [ ] The Combatant Row menu holds Temp HP, Roll HP, Move up, Move down, Show Stat Block and Remove (Remove in red)
-- [ ] Reordering from the Row menu works, with the first/last items' missing moves (tested)
-- [ ] End encounter's confirm keeps its flow, including the keep-tokens checkbox and the Award XP step
-- [ ] Every existing combat test passes, opening the Row menu first where an action moved
-- [ ] Browser-checked mid-fight in Day and Night
+- [x] Start encounter / Next turn is the tracker's only boxed button in each state (tested)
+- [x] The shared HP controls show Damage · Heal as text links; the damage-type select and Enter behaviour are unchanged
+- [x] The Combatant Row menu holds Temp HP, Roll HP, Move up, Move down, Show Stat Block and Remove (Remove in red)
+- [x] Reordering from the Row menu works, with the first/last items' missing moves (tested)
+- [x] End encounter's confirm keeps its flow, including the keep-tokens checkbox and the Award XP step
+- [x] Every existing combat test passes, opening the Row menu first where an action moved
+- [x] Browser-checked mid-fight in Day and Night

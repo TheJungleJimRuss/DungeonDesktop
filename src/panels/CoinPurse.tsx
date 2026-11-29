@@ -43,8 +43,8 @@ export default function CoinPurse({ m }: { m: PartyMember }) {
         <select aria-label={`Coin type for ${m.name}`} value={currency} onChange={(e) => { setCurrency(e.target.value as Currency); setError(""); }}>
           {CURRENCIES.map((c) => <option key={c} value={c}>{c}</option>)}
         </select>
-        <button type="submit">Gain</button>
-        <button type="button" onClick={() => change(-1)}>Spend</button>
+        <button type="submit" className="text-action">Gain</button>
+        <button type="button" className="text-action" onClick={() => change(-1)}>Spend</button>
       </form>
       {error && <p className="dice-error" role="alert">{error}</p>}
     </div>

@@ -332,3 +332,26 @@ describe("normalizeDashboard", () => {
     ])).toEqual([e("a", 0, 0, 40, 30), e("d", 40, 0, 60, 30), e("b", 0, 30, 120, 30), e("c", 0, 60, 80, 60)]);
   });
 });
+
+describe("Main action on the Dashboard", () => {
+  // Top bar, Dashboard heading row and the customizing controls (panel bodies are their own tickets).
+  const boxed = () => {
+    const head = screen.getByRole("heading", { level: 1, name: "Dashboard" }).parentElement!;
+    const scopes = [screen.getByRole("banner"), head, ...document.querySelectorAll(".dashboard-toolbar, .panel-edit-bar")];
+    return scopes.flatMap((s) => [...s.querySelectorAll("button")])
+      .filter((b) => !b.classList.contains("text-action") && !b.classList.contains("text-toggle"))
+      .map((b) => b.textContent);
+  };
+
+  it("shows 'Continue in <Mode>' as its only boxed button, also while customizing", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openCampaign(user, "One Button");
+    await user.click(within(screen.getByRole("navigation", { name: "Modes" })).getByRole("button", { name: "Combat" }));
+    await user.click(screen.getByRole("button", { name: "Dashboard" }));
+    expect(await screen.findByRole("button", { name: "Continue in Combat" })).toBeInTheDocument();
+    expect(boxed()).toEqual(["Continue in Combat"]);
+    await customize(user);
+    expect(boxed()).toEqual(["Continue in Combat"]);
+  });
+});
