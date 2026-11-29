@@ -144,7 +144,7 @@ export function markerOpacity(placedAt: number, pxPerSquare: number, priority: k
 export const SEGMENT_MIN_PX = 4, AREA_MIN_PX = 6, TOKEN_MIN_PX = 3;
 /** On-screen length of a segment given pixels per square. */
 export const segmentScreenLength = (a: Pt, b: Pt, pxPerUnit: number) => Math.hypot(b.x - a.x, b.y - a.y) * pxPerUnit;
-/** Rough on-screen width of a 9px label (about 0.6 em per character). The label fades out when this exceeds the Area's on-screen width. */
+/** Rough on-screen width of an 11px Alegreya label (about 0.49 em per character). The label fades out when this exceeds the Area's on-screen width. */
 export const labelWidthPx = (text: string) => text.length * 5.4;
 /** Opacity 0..1 of an Area's label, given the Area's own fade, its on-screen width, its Priority (see AreaPriority) and its on-screen larger side
  *  (`sizePx`, default the width). Highest outlasts the Area's own fade by 10x: it fades out like an Area with a tenth of AREA_MIN_PX. */
