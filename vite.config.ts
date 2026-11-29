@@ -8,7 +8,7 @@ export default defineConfig({
   test: {
     environment: "jsdom",
     globals: true,
-    exclude: ["e2e/**", "node_modules/**"],
+    exclude: ["e2e/**", "node_modules/**", ".claude/**"], // .claude/worktrees holds agent copies of the repo
     // Several tests assert right after a click and are timing-sensitive; files in parallel flake under CPU load.
     fileParallelism: false,
     setupFiles: ["./src/test/setup.ts"],

@@ -6,11 +6,11 @@ Spec: docs/specs/0013-codex-and-night-themes.md (stories 12, 26, 38, 41, 42)
 
 **Blocked by:** 01 Theme switch and colour table
 
-**Status:** ready-for-agent
+**Status:** done
 
-- [ ] No colour literals in the stylesheet outside the Theme roles (white/black only where deliberately Theme-independent, commented)
-- [ ] Old aliases removed; one token set
-- [ ] HP ok/bloodied/down, Dying, Defeated, conditions and focus rings distinct in both Themes (roles added to the contrast test)
-- [ ] Location type dots re-picked so they read on both Themes
-- [ ] Class names unchanged; full Vitest suite and map/dashboard e2e green
-- [ ] Checked by eye in the browser in Day and Night (Dashboard, Combat, Map, Party, Prep)
+- [x] No colour literals in the stylesheet outside the Theme roles (white/black only where deliberately Theme-independent, commented)
+- [x] Old aliases removed; one token set
+- [x] HP ok/bloodied/down, Dying, Defeated, conditions and focus rings distinct in both Themes (roles added to the contrast test)
+- [x] Location type dots re-picked so they read on both Themes
+- [x] Class names unchanged; full Vitest suite and map/dashboard e2e green
+- [x] Checked by eye in the browser in Day and Night (Dashboard, Combat, Map, Party, Prep)

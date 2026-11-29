@@ -34,7 +34,7 @@ Across the whole app:
 - **Active turn:** a still ember glow on the current combatant's row and Token ring; when the turn passes it fades to
   the next over about 200 ms (no fade with reduced motion).
 - **Icons:** today's glyphs (★ ☆ ▸ ▾ ✓ ✗ ↑ ↓ ×) stay, tinted in Theme colours.
-- **The Map is themed:** parchment by day, dark leather by night, gold or ink walls, rubric doors, themed grid, labels
+- **The Map is themed:** parchment in both Themes (by night a slightly dimmed vellum, about #e4d5b0, decided 2026-11-28 to replace the dark leather Map), gold or ink walls, rubric doors, themed grid, labels
   and selection.
 - **Ink palette:** new Areas, Markers and Tokens default to, and offer as swatches, about eight ink colours that read on
   both Themes. The free colour picker stays. Existing items keep the colours they have.
@@ -74,7 +74,7 @@ polish. The app never shows half old, half new.
 24. As a DM, I want the glow to fade briefly to the next combatant when I press Next turn, so that I see the turn move.
 25. As a DM with reduced motion on, I want the glow to move instantly, so that nothing animates for me.
 26. As a DM, I want Dying, Defeated, Bloodied and condition states to stay clearly distinct in both Themes, so that no state hides in the palette.
-27. As a DM, I want the Map drawn on parchment by day and dark leather by night, so that it looks like part of the same book.
+27. As a DM, I want the Map drawn on parchment in both Themes (dimmed a little by night), so that it looks like part of the same book and stays easy to read.
 28. As a DM, I want walls, doors, Routes, the grid, labels, the ruler, the speed ring and selection handles in Theme colours, so that the whole Map matches.
 29. As a DM, I want Area, Marker and Route labels readable on both Theme backgrounds, so that switching Theme never hides a name.
 30. As a DM, I want existing Areas, Markers and Tokens to keep the colours I gave them, so that my Maps don't change under me.
@@ -118,7 +118,7 @@ polish. The app never shows half old, half new.
 - **Active turn glow.** A Theme role (`ember`) drives the glow on the tracker row and a ring on the current
   combatant's Token. The change uses a ~200 ms CSS transition, disabled under `prefers-reduced-motion`.
 - **Ink palette.** A shared constant of about eight named ink colours (for example rubric, jade, lapis, gold, umber,
-  violet, slate, ochre), each a single hex chosen to read on both Map backgrounds. It replaces the new-item defaults for
+  violet, slate, ochre), each a single hex chosen to read on both Map backgrounds (Day parchment and Night's dimmed vellum). It replaces the new-item defaults for
   Areas, Markers and Tokens, and the Token creation colours: party → jade, monster → rubric, ad-hoc → slate. Party
   Token default comes from it too. The Area, Marker and Token editors show the palette as swatch buttons next to the
   existing colour input. No schema change; stored `color` values remain plain hex, and existing records are untouched.

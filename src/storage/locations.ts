@@ -8,13 +8,13 @@ import { unlinkLocationFromMarkers } from "../map/markers";
 
 /** What kind of place a location is. Each gets its own color. */
 export const LOCATION_TYPES = [
-  { id: "city", label: "City", color: "#5b7cff" },
-  { id: "town", label: "Town", color: "#3cc4c4" },
-  { id: "village", label: "Village", color: "#7bd15e" },
-  { id: "wilderness", label: "Wilderness", color: "#d4a64a" },
-  { id: "dungeon", label: "Dungeon", color: "#e0596a" },
-  { id: "landmark", label: "Landmark", color: "#c27bff" },
-  { id: "other", label: "Other", color: "#8a92c0" },
+  { id: "city", label: "City", color: "#5a7ab8" },
+  { id: "town", label: "Town", color: "#3a8a7e" },
+  { id: "village", label: "Village", color: "#5e8a3c" },
+  { id: "wilderness", label: "Wilderness", color: "#9a6e26" },
+  { id: "dungeon", label: "Dungeon", color: "#b84a3a" },
+  { id: "landmark", label: "Landmark", color: "#8c62ac" },
+  { id: "other", label: "Other", color: "#7c746a" },
 ] as const;
 export type LocationType = (typeof LOCATION_TYPES)[number]["id"];
 export const DEFAULT_LOCATION_TYPE: LocationType = "other";
