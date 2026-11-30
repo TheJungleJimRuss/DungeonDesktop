@@ -15,13 +15,13 @@ import { reachArea } from "../battle/speed";
 import { useCombatantSpeed } from "../battle/useCombatantSpeed";
 import { usePanelMode } from "../ui/PanelMode";
 import { createLocation, selectLocation, useLocations } from "../storage/locations";
-import { setPartyLocation } from "../storage/campaigns";
+import { getCampaign, setPartyLocation } from "../storage/campaigns";
 import { useShortcutClaim } from "../shortcuts/shortcuts";
 import { routeLength } from "../map/routes";
 import { LabelLayer, ScreenSized } from "../map/ScreenSized";
 import { partyLocationAt, partyLocationInSquare } from "../map/party";
 import { BATTLE_PX_PER_SQUARE, battleView, FEET_PER_MILE, FEET_PER_SQUARE, MILES_FROM_FEET, clampPxPerSquare, fitView, formatSquares, gridLadder, mapBounds } from "../map/scale";
-import { CELL, lineLabels, newLine, pointerSquare, segmentsOf, splitSegment, unitsPerSquare, useCanvasSize } from "../map/lines";
+import { CELL, lineLabels, lineNoun, newLine, pointerSquare, segmentsOf, splitSegment, unitsPerSquare, useCanvasSize } from "../map/lines";
 import { TOKEN_MIN_PX, boundsIntersect, boundsOf, fadeBySize, labelPoint, pointInPolygon, projectOnSegment, ringPath, snapToHalf, snapToStep, type Pt } from "../map/geometry";
 import { anchorFor, toLocal, toWorld } from "../map/anchor";
 import { LinesLayer, PointHandles } from "../map/LinesLayer";
@@ -37,10 +37,17 @@ import { MarkerEditor } from "../map/MarkerEditor";
 import { markerLabel, newMarker } from "../map/markers";
 import { commitOnEnter } from "../map/fields";
 import { findTargets, findView, lineBounds, lineCentre, type FindTarget } from "../map/find";
-import { BATTLE_KEY, FIND_KEY, FIT_KEY, TOOL_KEYS, type Tool } from "../map/keys";
+import { BATTLE_KEY, FIND_KEY, FIT_KEY, REDO_KEYS, TOOL_KEYS, UNDO_KEYS, ariaKeys, shownKeys, type Tool } from "../map/keys";
 import { INK_DEFAULTS } from "../theme/inks";
 import { InkSwatches } from "../ui/InkSwatches";
 import RowMenu from "../ui/RowMenu";
+import { editMap, endMapMerge, noteLocation, redoMap, undoMap, useMapUndo } from "../map/undoStore";
+import { fieldMergeKey, nudgeMergeKey, touched, type Direction, type MapStep, type MergeKey } from "../map/undo";
+import { moveItems, scaleItems, selectionBounds, selectionNudgeStep } from "../map/selectionMove";
+import { PARTY_ID, addItems, deleteItems, existing, hasItem, itemsInBox, itemsOf, selectionSummary, toggleItem, type SelItem, type SelKind } from "../map/selection";
+import { useSelectionBox } from "../map/useSelectionBox";
+import { useSelectionDrag } from "../map/useSelectionDrag";
+import { useMapClipboard } from "../map/useMapClipboard";
 
 const SCALE_MIN_PX = 4; // a scale never shrinks a Line's larger side below this on screen (it would become unreachable)
 const PAN_SLOP_PX = 3; // a press that moves less than this is a click, not a pan (or a Token drag)
@@ -53,7 +60,6 @@ const ZOOM_MS = 150; // how long a +/- step takes
 const canAnimate = () => typeof window.matchMedia === "function" && typeof requestAnimationFrame === "function" && !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 /** The Party Token is never drawn smaller than this on screen (px across), however far out the view is. */
 export const PARTY_MIN_PX = 14;
-const PARTY = "party-token"; // the drag id of the Party Token (Token ids are UUIDs)
 const KEYS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 const TOOLS: [Tool, string, string][] = [
   ["select", "Select", "Select, move and edit"], ["draw", "Draw", "Draw Lines and Shapes"],
@@ -82,7 +88,9 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
   useEffect(() => onMapViewWrite((id, v) => {
     if (id === map.id) setViewRaw((p) => (p.pxPerSquare === v.pxPerSquare && p.centre.x === v.centre.x && p.centre.y === v.centre.y ? p : v));
   }), [map.id]);
-  const change = (fn: (m: MapRecord) => MapRecord) => updateMap(map.id, fn);
+  // Every edit made here goes through `change`: each write becomes one Map undo step (src/map/undoStore.ts), named by `label` or by what changed.
+  /** Every Map edit made here: one undo step. `mergeKey` (fieldMergeKey, nudgeMergeKey) merges rapid writes into one step until they blur or pause. */
+  const change = (fn: (m: MapRecord) => MapRecord, label?: string, mergeKey?: MergeKey) => editMap(map.id, fn, label, mergeKey);
 
   const size = useCanvasSize(svg);
   const { centre, pxPerSquare } = view;
@@ -170,13 +178,22 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
   const rows = { lo: Math.floor(view_.y0), hi: Math.ceil(view_.y1) };
   const visibleSquares = (cols.hi - cols.lo) * (rows.hi - rows.lo);
 
+  // Selection box (src/map/useSelectionBox.ts): everything drawn and wholly inside joins the selection (itemsInBox), only the Tokens drawn
+  // (a removed Combatant's is hidden).
+  const selBox = useSelectionBox((e) => worldFree(e), (bounds) => {
+    const inBox = itemsInBox({ ...map, tokens: shown.map((x) => x.t) }, bounds, pxPerSquare);
+    if (inBox.length) { clearItemModes(); setSel(addItems(sel, inBox)); }
+  });
+
   // Pan: press on empty map or on an Area fill and drag. A press that does not move is a click (deselects on empty map, selects the Area).
   const panStart = (e: React.PointerEvent) => {
     justPanned.current = false;
+    if (isShiftAdd(e) && !pending && !sub) { selBox.start(e); return; }
     panning.current = { x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, moved: false };
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
   };
   const panMove = (e: React.PointerEvent) => {
+    if (selBox.move(e)) return;
     const last = panning.current, el = svg.current;
     if (!last || !el) return;
     if (!last.moved && Math.hypot(e.clientX - last.sx, e.clientY - last.sy) < PAN_SLOP_PX) return;
@@ -184,7 +201,7 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
     panning.current = { ...last, x: e.clientX, y: e.clientY, moved: true };
   };
   /** Ends a pan; true when the pointer moved (so the release is not a click). */
-  const panEnd = () => { const moved = !!panning.current?.moved; panning.current = null; justPanned.current = moved; return moved; };
+  const panEnd = () => { const moved = selBox.end() ?? !!panning.current?.moved; panning.current = null; justPanned.current = moved; return moved; };
 
   // Tokens. A linked Token is its Combatant: the name comes from there, defeat marks or hides it.
   const pick = useCombatPick(campaignId);
@@ -199,12 +216,32 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
   // Speed ring: only the selected Token, drawn from where it stands (it stays put while dragging, so the drop can be judged). Needs a Map in feet.
   const selectedToken = shown.find((x) => x.selected && !x.defeated)?.t;
   const speedFeet = useCombatantSpeed(campaignId, enc?.combatants.find((c) => c.id === selectedToken?.combatantId));
-  const [selToken, setSelToken] = useState<string | null>(null); // any Token (linked or free), for Delete/Backspace
-  const select = (t: MapToken) => {
-    setSelToken(t.id); setSelLine(null); setSelMarker(null);
+  // The Map selection: Lines (every kind), Markers, Tokens and the Party Token, in the order picked. A click selects one thing; Shift-click
+  // in the Select tool adds or removes one. With exactly one item, `selLine` / `selMarker` / `selToken` name it and every single-item editor
+  // and tool works as it always has; with more, those are null and the side editor shows the "N selected" summary.
+  const [selRaw, setSel] = useState<SelItem[]>([]);
+  const sel = existing(selRaw, map); // a delete elsewhere drops items
+  const single = sel.length === 1 ? sel[0] : null, multi = sel.length > 1;
+  const selLine = single?.kind === "line" ? single.id : null, selMarker = single?.kind === "marker" ? single.id : null;
+  const selToken = single?.kind === "token" ? single.id : null, selParty = single?.kind === "party";
+  const selIds = new Set(sel.map((s) => s.id));
+  const selectOnly = (kind: SelKind, id: string) => setSel([{ kind, id }]);
+  /** The single-item states (segment, Hole, Subtract shape, Notch, a refused point drag) lapse; `keepSegment` keeps the selected segment. */
+  const clearItemModes = (keepSegment = false) => {
+    if (!keepSegment) setSelSeg(null);
+    setSelHole(null); setSubtract(null); setNotch(null); setDragRefused(null);
+  };
+  /** Shift-click in the Select tool: add or remove one item. Single-item states lapse. */
+  const toggle = (kind: SelKind, id: string) => { clearItemModes(); setSel(toggleItem(sel, { kind, id })); };
+  /** Shift held in the Select tool: a click adds to (or removes from) the selection instead of replacing it. */
+  const isShiftAdd = (e?: { shiftKey?: boolean }) => !!e?.shiftKey && tool === "select";
+  const select = (t: MapToken, e?: { shiftKey?: boolean }) => {
+    if (isShiftAdd(e)) { toggle("token", t.id); return; }
+    selectOnly("token", t.id);
     if (enc && t.combatantId) pickCombatant(campaignId, { combatantId: t.combatantId, activeId: enc.activeId });
   };
-  const patchToken = (id: string, p: Partial<MapToken>) => change((m) => ({ ...m, tokens: m.tokens.map((t) => (t.id === id ? { ...t, ...p } : t)) }));
+  const selectParty = (e?: { shiftKey?: boolean }) => (isShiftAdd(e) ? toggle("party", PARTY_ID) : selectOnly("party", PARTY_ID));
+  const patchToken = (id: string, p: Partial<MapToken>, mergeKey?: MergeKey) => change((m) => ({ ...m, tokens: m.tokens.map((t) => (t.id === id ? { ...t, ...p } : t)) }), undefined, mergeKey);
   // A Token drag: (x, y) is the square shown; (sx, sy) where the press began on screen. Until the pointer moves PAN_SLOP_PX it is a click (selects, never moves).
   const [drag, setDrag] = useState<{ id: string; x: number; y: number; sx: number; sy: number; moved: boolean } | null>(null);
   const dragTo = (id: string, e: React.PointerEvent) => {
@@ -230,24 +267,29 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
   };
   const nudge = (t: MapToken, e: React.KeyboardEvent) => {
     const d = KEYS[e.key];
-    if (!d) return;
+    if (!d || (multi && selIds.has(t.id))) return; // part of a Map selection: the selection nudge takes the key
     e.preventDefault();
     void change((m) => ({ ...m, tokens: m.tokens.map((k) => (k.id === t.id ? { ...k, x: k.x + d[0], y: k.y + d[1] } : k)) })); // deltas, so key repeats never lose a step
   };
   // Party Token: one per Map, in the Token layer. Arriving on a linked Marker or Area (after a drop or an arrow step) sets the party location; leaving it elsewhere or removing it changes nothing.
-  const arrive = (at: Square) => {
+  // The move's undo step also records the party location it changed, so undo puts both back.
+  const arrive = async (at: Square, step: MapStep | null) => {
     // Zoomed out a Marker icon covers many squares, so a drop anywhere on the icon (pixel hit radius) counts too.
     const loc = partyLocationInSquare(map, at) ?? partyLocationAt(map, { x: at.x + 0.5, y: at.y + 0.5 }, livePx.current);
-    if (loc) void setPartyLocation(campaignId, loc);
+    if (!loc) return;
+    const before = (await getCampaign(campaignId))?.partyLocationId ?? null;
+    if (before === loc) return;
+    await setPartyLocation(campaignId, loc);
+    if (step) noteLocation(map.id, step, { campaignId, before, after: loc });
   };
   const moveParty = async (to: (cur: Square) => Square) => {
     let at: Square | undefined;
-    await change((m) => { if (!m.partyToken) return m; at = to(m.partyToken); return { ...m, partyToken: at }; }); // from the stored square, so key repeats never lose a step
-    if (at) arrive(at);
+    const step = await change((m) => { if (!m.partyToken) return m; at = to(m.partyToken); return { ...m, partyToken: at }; }); // from the stored square, so key repeats never lose a step
+    if (at) await arrive(at, step);
   };
   const nudgeParty = (e: React.KeyboardEvent) => {
     const d = KEYS[e.key];
-    if (!d) return;
+    if (!d || (multi && selIds.has(PARTY_ID))) return;
     e.preventDefault();
     void moveParty((c) => ({ x: c.x + d[0], y: c.y + d[1] }));
   };
@@ -274,7 +316,7 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
   const rulerDown = (q: Pt | null) => { if (q && (!rule || rule.locked)) setRule({ a: q, b: q, locked: false }); };
   const rulerOver = (q: Pt | null) => { if (q && rule && !rule.locked && !same(q, rule.b)) setRule({ ...rule, b: q }); };
   const rulerEnd = (q: Pt | null, e?: { shiftKey?: boolean }) => { if (q && rule && !rule.locked && !same(q, rule.a)) { setRule({ ...rule, b: q, locked: true }); backToSelect(e); } };
-  const pickTool = (t: Tool) => { setTool((cur) => (cur === t && t !== "select" ? "select" : t)); setRule(null); setDraft([]); setSubtract(null); setSelLine(null); setSelMarker(null); setSelToken(null); };
+  const pickTool = (t: Tool) => { setTool((cur) => (cur === t && t !== "select" ? "select" : t)); setRule(null); setDraft([]); setSubtract(null); setSel([]); };
   // Finishing an action (a Line, a Marker, a measurement) goes back to Select, unless Shift is held: then the tool stays for another.
   const shiftHeld = useRef(false);
   useEffect(() => {
@@ -294,16 +336,39 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
   // Lines and Shapes: drawn with the Draw tool, selected with Select. `draft` is the Line being drawn (not saved until finished).
   const labels = lineLabels(map.lines);
   const [draft, setDraft] = useState<Pt[]>([]);
-  const [selLine, setSelLine] = useState<string | null>(null);
   const [selSeg, setSelSeg] = useState<number | null>(null);
   // Drags in progress, shown live and saved on release: one point of a Line or of an Area's Hole `hole` (`moved`), or a whole Area (`shift`).
   const [moved, setMoved] = useState<{ id: string; hole?: number; index: number; at: Pt } | null>(null);
   const [shift, setShift] = useState<{ id: string; by: Pt } | null>(null);
   // A corner-handle scale (`scaling`): factor `k` about `centre` (world space, the centre of the stored points' box); `from` is where the press began.
   const [scaling, setScaling] = useState<{ id: string; centre: Pt; size: number; from: Pt; k: number } | null>(null);
+  // Selection drag and selection scale (2+ selected, Select tool): src/map/useSelectionDrag.ts. One undo step on release; a Party Token in the
+  // selection that lands on a linked Marker or Area sets the party location.
+  const transformSelection = (fn: (m: MapRecord) => MapRecord, label: string, mergeKey?: MergeKey) => {
+    let at: Square | undefined;
+    return change((m) => {
+      const next = fn(m), p = next.partyToken, q = m.partyToken;
+      at = p && (!q || p.x !== q.x || p.y !== q.y) ? p : undefined;
+      return next;
+    }, label, mergeKey).then((step) => (at ? arrive(at, step) : undefined));
+  };
+  const moveSelection = (items: SelItem[], by: Pt, mergeKey?: MergeKey) => transformSelection((m) => moveItems(m, items, by), `Move ${items.length} items`, mergeKey);
+  const selDrag = useSelectionDrag({
+    map, sel, enabled: () => tool === "select" && multi && !pending && !sub, pxPerSquare, snap: () => snapping && gridSquares, svg,
+    worldFree: (e) => worldFree(e), toLocal: L, toWorld: W,
+    onMove: (items, by) => moveSelection(items, by),
+    onScale: (items, centre, k) => transformSelection((m) => scaleItems(m, items, centre, k), `Scale ${items.length} items`),
+    onClick: ({ kind, id }) => {
+      if (kind === "line") pickLine(id);
+      else if (kind === "marker") pickMarker(id);
+      else if (kind === "party") selectParty();
+      else { const t = map.tokens.find((k) => k.id === id); if (t) select(t); }
+    },
+  });
+  const plus = (p: Pt, by: Pt) => ({ x: p.x + by.x, y: p.y + by.y });
   const live = (l: MapLine): MapLine => moved?.id === l.id ? movePoint(l, moved.hole, moved.index, moved.at)
-    : shift?.id === l.id ? mapLinePoints(l, (p) => ({ x: p.x + shift.by.x, y: p.y + shift.by.y }))
-    : scaling?.id === l.id ? scaleLine(l, scaling.centre, scaling.k) : l;
+    : shift?.id === l.id ? mapLinePoints(l, (p) => plus(p, shift.by))
+    : selDrag.liveLine(l) ?? (scaling?.id === l.id ? scaleLine(l, scaling.centre, scaling.k) : l);
   // Only what meets the view is rendered (a margin covers strokes and badges, which are in screen pixels).
   const near = (px: number) => px / pxPerSquare; // a margin in screen pixels, in squares
   const worldLines = map.lines.map(live).filter((l) => l.points.length > 0 && boundsIntersect(boundsOf(l.points), view_, near(20)));
@@ -311,19 +376,17 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
   // An Area's label point, found on the stored (world) arrays so labelPoint's per-array cache hits on every render, then made anchor-relative.
   const worldById = new Map(worldLines.map((l) => [l.id, l]));
   const areaLabelAt = (id: string) => { const w = worldById.get(id)!; return L(labelPoint(w.points, w.area?.holes)); };
-  const fullIds = new Set([selLine, moved?.id, shift?.id, scaling?.id].filter((x): x is string => !!x)); // selected or being dragged: never faded
+  const fullIds = new Set([...sel.filter((s) => s.kind === "line").map((s) => s.id), moved?.id, shift?.id, scaling?.id].filter((x): x is string => !!x)); // selected or being dragged: never faded
   const selected = map.lines.find((l) => l.id === selLine);
   const selLocal = selected && (() => { const l = live(selected); return { ...l, points: l.points.map(L) }; })(); // the selected Line as drawn, anchor-relative
-  const [selMarker, setSelMarker] = useState<string | null>(null);
   const marker = map.markers.find((k) => k.id === selMarker);
   // A selected Marker never fades (like a selected Token), so zooming out keeps it selected.
   const locations = useLocations(campaignId) ?? [];
   const areaText = (a: NonNullable<MapLine["area"]>) => areaLabel(a, locations.find((l) => l.id === a.locationId)?.name);
   // Selecting a Shape that is an Area linked to a Location selects that Location too, so the Locations panel follows.
   const pickLine = (id: string) => {
-    if (id !== selLine) setSelSeg(null);
-    setSubtract(null); setSelHole(null); setNotch(null); setDragRefused(null);
-    setSelLine(id); setSelMarker(null); setSelToken(null);
+    clearItemModes(id === selLine);
+    selectOnly("line", id);
     const loc = map.lines.find((l) => l.id === id)?.area?.locationId;
     if (loc) selectLocation(campaignId, loc);
   };
@@ -352,7 +415,7 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
       if (!l.area?.holes) return l;
       const { holes, ...area } = l.area, rest = holes.filter((_, i) => i !== hole);
       return { ...l, area: rest.length ? { ...area, holes: rest } : area };
-    });
+    }, "Remove Hole");
   };
   /** A click on Line or Area `id` while subtracting: cut it out of the selected Area (a Hole), or say why not. The cutter stays; the Area stays
    *  selected. The Area itself cancels; a Route or open Line is ignored with a hint. Cuts work on stored (world) points, never anchor-relative. */
@@ -364,7 +427,7 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
     const r = cutArea(target.points, target.area.holes ?? [], cutter.points, target.segments);
     if (r.kind === "hole") {
       setSubtract(null);
-      void patchLine(target.id, (l) => (l.area ? { ...l, area: { ...l.area, holes: r.holes } } : l));
+      void patchLine(target.id, (l) => (l.area ? { ...l, area: { ...l.area, holes: r.holes } } : l), "Cut Area");
       return;
     }
     if (r.kind === "notch") { setNotch({ id: target.id, cutter: id, outline: r.outline, segments: r.segments, holes: r.holes }); return; }
@@ -375,23 +438,23 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
     touch: `That cut touches the edge of ${subLabel}`, hole: `That cut no longer crosses the edge of ${subLabel}`,
   })[kind];
   /** Saves a new outline, its segment kinds and Holes on the Area's Line (no Holes drops `holes`). */
-  const saveArea = (id: string, r: { outline: Pt[]; segments: SegmentKind[]; holes: Pt[][] }) => patchLine(id, (l) => {
+  const saveArea = (id: string, r: { outline: Pt[]; segments: SegmentKind[]; holes: Pt[][] }, label?: string) => patchLine(id, (l) => {
     if (!l.area) return l;
     const { holes: _old, ...area } = l.area;
     return { ...l, points: r.outline, segments: r.segments, area: r.holes.length ? { ...area, holes: r.holes } : area };
-  });
+  }, label);
   /** "Cut notch?" Yes. From Subtract shape: cut again from what is stored now (the preview came from the same data); the cutter stays. From
    *  a point drag: save the previewed Area. The Area stays selected. */
   const confirmNotch = () => {
     const target = selected, cutter = map.lines.find((l) => l.id === pending?.cutter);
     if (!pending || !target?.area) { cancelNotch(); return; }
     setNotch(null);
-    if (!pending.cutter) { void saveArea(target.id, pending); return; }
+    if (!pending.cutter) { void saveArea(target.id, pending, "Cut Area"); return; }
     if (!cutter) { setSubtract(null); return; }
     const r = cutArea(target.points, target.area.holes ?? [], cutter.points, target.segments);
     if (r.kind !== "notch") { setSubtract({ id: target.id, refused: refusal(r.kind) }); return; }
     setSubtract(null);
-    void saveArea(target.id, r);
+    void saveArea(target.id, r, "Cut Area");
   };
   /** A point drag released on the selected Area `l` (an outline point, or a Hole point when `hole` is set), when it has Holes: normalised
    *  (see normaliseArea). Merged Holes just save; a Notch waits for "Cut notch?"; a split, erase or touch saves nothing (it snaps back). */
@@ -404,10 +467,12 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
       split: `That would split ${label} in two`, erase: `That would remove all of ${label}`, touch: `That would make the edge of ${label} touch a Hole or itself`,
     }[r.kind] });
   };
-  const onLine = (id: string) => (pending ? undefined : sub ? cutWith(id) : pickLine(id));
-  const pickArea = (id: string) => { if (justPanned.current) justPanned.current = false; else if (pending) return; else if (sub) cutWith(id); else pickLine(id); }; // the click ending a drag-pan selects nothing
+  type Shiftable = { shiftKey?: boolean };
+  const onLine = (id: string, e?: Shiftable) => (pending ? undefined : sub ? cutWith(id) : isShiftAdd(e) ? toggle("line", id) : pickLine(id));
+  const pickArea = (id: string, e?: Shiftable) => { if (justPanned.current) justPanned.current = false; else if (pending) return; else if (sub) cutWith(id); else if (isShiftAdd(e)) toggle("line", id); else pickLine(id); }; // the click ending a drag-pan selects nothing
   // A click on empty Map deselects; while subtracting it only cancels Subtract shape (the Area stays selected); a waiting Notch ignores it.
-  const clickEmpty = () => { if (pending) return; if (sub) { setSubtract(null); return; } setSelLine(null); setSelMarker(null); setSelToken(null); };
+  // Shift on empty Map never clears (it may be the end of a tiny selection box).
+  const clickEmpty = (e?: Shiftable) => { if (pending) return; if (sub) { setSubtract(null); return; } if (!isShiftAdd(e)) setSel([]); };
   // Markers: placed freely (unsnapped) with the Marker tool, dragged and selected with Select or Marker. A linked one shows its Location's live name.
   const markerText = (k: MapMarker) => markerLabel(k, locations.find((l) => l.id === k.locationId)?.name);
   // Pointer points: `localFree` is relative to the anchor (what the layers draw in), `worldFree` absolute.
@@ -416,13 +481,13 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
   const worldFree = (e: { clientX: number; clientY: number }) => { const p = localFree(e); return p && W(p); };
   const patchMarker = (id: string, fn: (k: MapMarker) => MapMarker) => change((m) => ({ ...m, markers: m.markers.map((k) => (k.id === id ? fn(k) : k)) }));
   const pickMarker = (id: string) => {
-    setSelMarker(id); setSelLine(null); setSelToken(null);
+    selectOnly("marker", id);
     const loc = map.markers.find((k) => k.id === id)?.locationId;
     if (loc) selectLocation(campaignId, loc);
   };
   const placeMarker = (at: Pt, e?: { shiftKey?: boolean }) => {
     const k = newMarker(at, map.markers, pxPerSquare);
-    setSelMarker(k.id); setSelLine(null); setSelToken(null);
+    selectOnly("marker", k.id);
     void change((m) => ({ ...m, markers: [...m.markers, k] }));
     backToSelect(e);
   };
@@ -442,36 +507,52 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
     const l = newLine(points, closed), back = backToSelect(e); // the tool changes at once, so no click lands in a new draft
     void change((m) => ({ ...m, lines: [...m.lines, l] })).then(() => { if (back) pickLine(l.id); });
   };
-  const patchLine = (id: string, fn: (l: MapLine) => MapLine) => change((m) => ({ ...m, lines: m.lines.map((l) => (l.id === id ? fn(l) : l)) }));
+  const patchLine = (id: string, fn: (l: MapLine) => MapLine, label?: string) => change((m) => ({ ...m, lines: m.lines.map((l) => (l.id === id ? fn(l) : l)) }), label);
   const tokenSel = map.tokens.find((t) => t.id === selToken);
   const deleteSelected = () => {
-    if (hole !== null) removeHole();
-    else if (tokenSel && !marker && !selected) { setSelToken(null); void change((m) => ({ ...m, tokens: m.tokens.filter((k) => k.id !== tokenSel.id) })); }
-    else if (marker) { setSelMarker(null); void change((m) => ({ ...m, markers: m.markers.filter((k) => k.id !== marker.id) })); }
-    else if (selected) { setSelLine(null); void change((m) => ({ ...m, lines: m.lines.filter((l) => l.id !== selected.id) })); }
+    if (multi || selParty) { const all = sel; setSel([]); void change((m) => deleteItems(m, all), multi ? `Delete ${all.length} items` : undefined); }
+    else if (hole !== null) removeHole();
+    else if (tokenSel && !marker && !selected) { setSel([]); void change((m) => ({ ...m, tokens: m.tokens.filter((k) => k.id !== tokenSel.id) })); }
+    else if (marker) { setSel([]); void change((m) => ({ ...m, markers: m.markers.filter((k) => k.id !== marker.id) })); }
+    else if (selected) { setSel([]); void change((m) => ({ ...m, lines: m.lines.filter((l) => l.id !== selected.id) })); }
   };
+  // Arrow keys with 2+ selected (Select tool) nudge the whole selection: one shown-grid step, or one square with a Token in it. Each press is
+  // one undo step; holding the key repeats, and its repeats merge into the press's step (each press has its own merge key).
+  const nudgePress = useRef(0);
+  const nudgeSelection = (d: [number, number], e: KeyboardEvent) => {
+    if (!e.repeat) nudgePress.current++;
+    const n = selectionNudgeStep(sel, gridSquares);
+    void moveSelection(sel, { x: d[0] * n, y: d[1] * n }, nudgeMergeKey(nudgePress.current));
+  };
+  const nudging = tool === "select" && multi && !selDrag.busy;
+  for (const [k, d] of Object.entries(KEYS)) useShortcutClaim(k, nudging, (e) => nudgeSelection(d, e), { repeat: true }); // a fixed list: same hook order every render
+
   // Esc cancels the Line being drawn (instead of leaving for the Dashboard); Enter finishes it; Delete/Backspace remove the selection.
   // "+" zooms in and "-" zooms out (claims, so a second Map panel never conflicts; ignored while typing like every shortcut).
   useShortcutClaim("Plus", true, () => zoomBy(ZOOM_STEP));
   useShortcutClaim("Minus", true, () => zoomBy(1 / ZOOM_STEP));
   // Esc steps back inside the Map before it ever leaves for the Dashboard: cancel a scale drag, cancel Subtract shape, cancel the Line being drawn, else drop the selection,
   // else go back to the Select tool. Only with Select and nothing in progress does Esc reach the Dashboard.
-  const escapable = !!scaling || !!pending || !!sub || drawing || !!rule || tool !== "select" || !!selLine || !!selMarker || !!selToken;
+  const escapable = !!scaling || !!selDrag.scale || !!selDrag.by || !!selBox.box || !!pending || !!sub || drawing || !!rule || tool !== "select" || sel.length > 0;
   useShortcutClaim("Escape", escapable, () => {
     if (scaling) setScaling(null);
+    else if (selDrag.scale) selDrag.cancelScale();
+    else if (selDrag.by) selDrag.cancelDrag();
+    else if (selBox.box) selBox.cancel();
     else if (pending) cancelNotch();
     else if (sub) setSubtract(null);
     else if (hole !== null) setSelHole(null);
     else if (drawing) setDraft([]);
     else if (rule) setRule(null);
-    else if (selLine || selMarker || selToken) { setSelLine(null); setSelMarker(null); setSelToken(null); setSelSeg(null); }
+    else if (sel.length) { setSel([]); setSelSeg(null); }
     else pickTool("select");
   });
+  useShortcutClaim("Shift+Escape", !!selBox.box, selBox.cancel); // Shift is usually still held mid-box
   const enter = () => (draft.length >= 2 ? finishLine(false) : setDraft([]));
   useShortcutClaim("Enter", drawing, enter);
   useShortcutClaim("Shift+Enter", drawing, enter); // Shift keeps the tool (shiftHeld)
   // Not while "Cut notch?" or Subtract shape waits: Delete then neither removes the Area nor its Hole.
-  const deletable = !pending && !sub && (!!selected || !!marker || !!tokenSel) && (tool === "select" || (tool === "marker" && !!marker));
+  const deletable = !pending && !sub && (!!selected || !!marker || !!tokenSel || ((multi || selParty) && tool === "select")) && (tool === "select" || (tool === "marker" && !!marker));
   useShortcutClaim("Delete", deletable, deleteSelected);
   useShortcutClaim("Backspace", deletable, deleteSelected);
   // Tool keys (see src/map/keys.ts). Switching tool mid-Line drops the draft, like the buttons do.
@@ -483,6 +564,34 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
   useShortcutClaim(BATTLE_KEY, true, () => setView({ centre, pxPerSquare: BATTLE_PX_PER_SQUARE }));
   const findInput = useRef<HTMLInputElement>(null);
   useShortcutClaim(FIND_KEY, true, () => findInput.current?.focus());
+  // Map undo: Cmd/Ctrl+Z takes back the last edit made here (mid-Line, the last point instead); redo puts it back. Typing keeps the field's own undo.
+  const undoLabels = useMapUndo(map.id);
+  // After an undo or redo (or a paste), what the step touched becomes the selection (everything it touched that still exists; a lone Line goes
+  // through pickLine, so a linked Area's Location follows as on a click), and the view pans (never zooms) to it only when none of it is in view.
+  const selectStepItems = (step: MapStep | null, dir: Direction) => {
+    if (!step) return;
+    const onMap = touched(step, dir), picks = itemsOf(onMap);
+    clearItemModes(); setScaling(null); selDrag.cancelScale();
+    if (picks.length === 1 && picks[0].kind === "line") pickLine(picks[0].id); else setSel(picks);
+    const all = selectionBounds(onMap, picks);
+    if (!all || picks.some((p) => { const b = selectionBounds(onMap, [p]); return !!b && boundsIntersect(b, view_, 0); })) return;
+    setView({ pxPerSquare, centre: { x: (all.x0 + all.x1) / 2, y: (all.y0 + all.y1) / 2 } });
+  };
+  const undo = () => (drawing ? setDraft((d) => d.slice(0, -1)) : void undoMap(map.id).then((s) => selectStepItems(s, "undo")));
+  const redo = () => { if (!drawing) void redoMap(map.id).then((s) => selectStepItems(s, "redo")); };
+  for (const k of UNDO_KEYS) useShortcutClaim(k, true, undo); // fixed lists, so the hooks run in the same order every render
+  for (const k of REDO_KEYS) useShortcutClaim(k, true, redo);
+
+  // Map clipboard (src/map/useMapClipboard.ts): the pasted things become the selection. A copy keeps the names things were shown with.
+  const clipboard = useMapClipboard({
+    map, sel, pxPerSquare, centre, worldFree,
+    shown: { token: (t) => shown.find((x) => x.t.id === t.id)?.name ?? t.name, location: (id) => locations.find((l) => l.id === id)?.name },
+    edit: (fn, label) => change(fn, label),
+    onCut: (rest) => { setSel(rest); clearItemModes(); },
+    onPaste: () => { setTool("select"); setDraft([]); }, // the paste is selected, ready to drag
+    onPasted: (step) => selectStepItems(step, "redo"),
+  });
+  const { copy, cut } = clipboard;
 
   // Find: type part of a name, pick a result, and the view goes to it (see findView for the zoom per kind) and selects it.
   const [findText, setFindText] = useState("");
@@ -490,7 +599,7 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
     ...map.markers.map((k): FindTarget => ({ kind: "marker", id: k.id, label: markerText(k), at: { x: k.x, y: k.y }, placedAt: k.placedAt })),
     ...map.lines.filter((l) => l.area && l.points.length).map((l): FindTarget => ({ kind: "area", id: l.id, label: areaText(l.area!), at: lineCentre(l.points), bounds: lineBounds(l.points) })),
     ...shown.map(({ t, name }): FindTarget => ({ kind: "token", id: t.id, label: name, at: { x: t.x + 0.5, y: t.y + 0.5 } })),
-    ...(map.partyToken ? [{ kind: "party", id: PARTY, label: "Party token", at: { x: map.partyToken.x + 0.5, y: map.partyToken.y + 0.5 } } as FindTarget] : []),
+    ...(map.partyToken ? [{ kind: "party", id: PARTY_ID, label: "Party token", at: { x: map.partyToken.x + 0.5, y: map.partyToken.y + 0.5 } } as FindTarget] : []),
   ];
   const found = findTargets(targets, findText);
   const goTo = (f: FindTarget) => {
@@ -521,6 +630,12 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
             {label}<kbd className="tool-key" aria-hidden="true">{TOOL_KEYS[t]}</kbd>
           </button>
         ))}
+        <span className="row" role="group" aria-label="Undo and redo">
+          <button className="text-action" aria-keyshortcuts={ariaKeys(UNDO_KEYS)} disabled={!drawing && !undoLabels.undo} onClick={undo}
+            title={drawing ? `Undo the last point (${shownKeys(UNDO_KEYS)})` : undoLabels.undo ? `Undo ${undoLabels.undo} (${shownKeys(UNDO_KEYS)})` : "Nothing to undo"}>Undo</button>
+          <button className="text-action" aria-keyshortcuts={ariaKeys(REDO_KEYS)} disabled={drawing || !undoLabels.redo} onClick={redo}
+            title={undoLabels.redo && !drawing ? `Redo ${undoLabels.redo} (${shownKeys(REDO_KEYS)})` : "Nothing to redo"}>Redo</button>
+        </span>
         <span className="row zoom-ctl" role="group" aria-label="Zoom">
           <button className="text-action glyph" aria-label="Zoom out" title="Zoom out (-)" onClick={() => zoomBy(1 / ZOOM_STEP)}>−</button>
           <span className="muted" aria-live="polite">{formatZoom(pxPerSquare)}</span>
@@ -543,6 +658,7 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
         )}
         {refusedText && <span role="status" aria-label="Point drag">{refusedText}</span>}
         {sub && !pending && <span role="status" aria-label="Subtract shape">{sub.refused ? `${sub.refused}. ` : ""}Click a Shape or Area to cut from {subLabel}, Esc to cancel</span>}
+        {clipboard.note && <span role="status" aria-label="Map clipboard">{clipboard.note}</span>}
         {rule && <span role="status" aria-label="Measured distance">{+(distanceSquares(rule.a, rule.b) / gridSquares).toFixed(2)} squares, {measured}</span>}
       </div>
       <details className="map-settings">
@@ -553,12 +669,13 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
         </div>
       </details>
       <div className="map-scroll fit">
-        <svg ref={svg} viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} className="map-canvas" role="group" aria-label="Map canvas" style={{ "--ui": U / pxPerSquare } as React.CSSProperties}>
+        <svg ref={svg} viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} className="map-canvas" role="group" aria-label="Map canvas"
+          {...selDrag.canvas} onPointerMoveCapture={(e) => { clipboard.trackPointer(e); selDrag.canvas.onPointerMoveCapture(e); }} onPointerLeave={clipboard.forgetPointer} style={{ "--ui": U / pxPerSquare } as React.CSSProperties}>
           <LabelLayer.Provider value={labelLayer}>
           {/* Drag the background to pan. */}
           <rect x={box.x} y={box.y} width={box.w} height={box.h} className="map-bg" data-testid="map-pan"
-            onPointerDown={panStart} onPointerMove={panMove} onPointerUp={() => { if (!panEnd()) clickEmpty(); }} />
-          <AreasLayer lines={liveLines} pxPerSquare={pxPerSquare} full={fullIds} labelOf={areaText} labelAt={areaLabelAt} selectedId={selected?.id} selectable={tool === "select"} onSelect={pickArea} onEmpty={clickEmpty} snap={snapping && gridSquares}
+            onPointerDown={panStart} onPointerMove={panMove} onPointerUp={(e) => { if (!panEnd()) clickEmpty(e); }} onPointerCancel={selBox.cancel} />
+          <AreasLayer lines={liveLines} pxPerSquare={pxPerSquare} full={fullIds} labelOf={areaText} labelAt={areaLabelAt} selectedId={selected?.id} picked={selIds} selectable={tool === "select"} onSelect={pickArea} onEmpty={clickEmpty} snap={snapping && gridSquares}
             fits={(l) => l.points.every((p) => p.x * U >= box.x && p.x * U <= box.x + box.w && p.y * U >= box.y && p.y * U <= box.y + box.h)}
             covers={(l) => [[box.x, box.y], [box.x + box.w, box.y], [box.x, box.y + box.h], [box.x + box.w, box.y + box.h]].every(([x, y]) => pointInPolygon({ x: x / U, y: y / U }, l.points))}
             onShift={(id, by) => setShift({ id, by })}
@@ -572,7 +689,7 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
               {gridAt(view_.y0, view_.y1, g.ft / FEET_PER_SQUARE, A.y).map((y) => <line key={`h${y}`} x1={box.x} y1={y} x2={box.x + box.w} y2={y} className="grid-line" />)}
             </g>
           ))}
-          <LinesLayer lines={liveLines} pxPerSquare={pxPerSquare} full={fullIds} labels={labels} selectedId={selected?.id} selectable={tool === "select"} onSelect={onLine}
+          <LinesLayer lines={liveLines} pxPerSquare={pxPerSquare} full={fullIds} labels={labels} selectedId={selected?.id} picked={selIds} selectable={tool === "select"} onSelect={onLine}
             selectedSegment={selSeg} onSegment={setSelSeg}
             onSplit={(i, e) => {
               const l = selected, q = worldFree(e);
@@ -588,8 +705,8 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
           {/* Under the Markers, so in the Marker tool a press on a Marker drags it rather than placing a new one. */}
           {tool === "marker" && <rect x={box.x} y={box.y} width={box.w} height={box.h} className="map-draw-surface" data-testid="map-marker-surface"
             onClick={(e) => { const p = worldFree(e); if (p) placeMarker(p, e); }} />}
-          <MarkersLayer markers={map.markers.filter((k) => k.id === selMarker || boundsIntersect({ x0: k.x, y0: k.y, x1: k.x, y1: k.y }, view_, near(60))).map((k) => ({ ...k, ...L(k) }))} labelOf={markerText} pxPerSquare={pxPerSquare} selectedId={marker?.id} selectable={tool === "select" || tool === "marker"} svgPoint={freePoint}
-            onSelect={pickMarker} onDrop={(id, at) => { const w = W(at); void patchMarker(id, (k) => ({ ...k, x: w.x, y: w.y })); }} />
+          <MarkersLayer markers={map.markers.filter((k) => selIds.has(k.id) || boundsIntersect({ x0: k.x, y0: k.y, x1: k.x, y1: k.y }, view_, near(60))).map((k) => ({ ...k, ...L(selDrag.livePoint("marker", k.id, k)) }))} labelOf={markerText} pxPerSquare={pxPerSquare} selectedIds={new Set(sel.filter((s) => s.kind === "marker").map((s) => s.id))} selectable={tool === "select" || tool === "marker"} svgPoint={freePoint}
+            onSelect={(id, e) => (isShiftAdd(e) ? toggle("marker", id) : pickMarker(id))} onDrop={(id, at) => { const w = W(at); void patchMarker(id, (k) => ({ ...k, x: w.x, y: w.y })); }} />
           {selectedToken && speedFeet !== null && (() => {
             const r = reachArea(selectedToken, speedFeet);
             return (
@@ -601,19 +718,19 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
           })()}
           {shown.map(({ t, name: label, defeated, selected, linked }) => {
             const turn = linked && t.combatantId === enc?.activeId;
-            const p = drag?.id === t.id ? drag : t;
+            const p = drag?.id === t.id ? drag : selDrag.livePoint("token", t.id, t, true);
             const short = tokenLabel(label);
             // Culled off-screen; faded when its square is tiny (not rendered at 0, so not dragged or clicked). Selected or dragged ones stay full.
             if (!boundsIntersect({ x0: p.x, y0: p.y, x1: p.x + 1, y1: p.y + 1 }, view_, 1)) return null;
-            const forced = selected || t.id === selToken || drag?.id === t.id, fade = forced ? 1 : fadeBySize(pxPerSquare, TOKEN_MIN_PX);
+            const picked = hasItem(sel, { kind: "token", id: t.id }), forced = selected || picked || drag?.id === t.id, fade = forced ? 1 : fadeBySize(pxPerSquare, TOKEN_MIN_PX);
             if (fade <= 0) return null;
             return (
-              <g key={t.id} opacity={fade} className={"map-token" + (selected || t.id === selToken ? " selected" : "") + (defeated ? " defeated" : "")} tabIndex={0} role="button"
+              <g key={t.id} opacity={fade} className={"map-token" + (selected || picked ? " selected" : "") + (defeated ? " defeated" : "")} tabIndex={0} role="button"
                 aria-label={`Token ${label}${defeated ? ", defeated" : ""}`} aria-pressed={linked ? selected : undefined} aria-current={turn ? "true" : undefined}
-                onClick={() => select(t)}
-                data-col={p.x} data-row={p.y} transform={`translate(${(p.x - A.x) * U} ${(p.y - A.y) * U})${U < CELL ? ` scale(${U / CELL})` : ""}`}
+                onClick={(e) => select(t, e)}
+                data-col={p.x} data-row={p.y} data-token={t.id} transform={`translate(${(p.x - A.x) * U} ${(p.y - A.y) * U})${U < CELL ? ` scale(${U / CELL})` : ""}`}
                 onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(t); } else nudge(t, e); }}
-                onPointerDown={(e) => { (e.currentTarget as Element).setPointerCapture?.(e.pointerId); setDrag({ id: t.id, x: t.x, y: t.y, sx: e.clientX, sy: e.clientY, moved: false }); }}
+                onPointerDown={(e) => { if (e.shiftKey) return; (e.currentTarget as Element).setPointerCapture?.(e.pointerId); setDrag({ id: t.id, x: t.x, y: t.y, sx: e.clientX, sy: e.clientY, moved: false }); }}
                 onPointerMove={(e) => dragTo(t.id, e)}
                 onPointerUp={() => { if (drag?.id === t.id) { if (drag.moved) void patchToken(t.id, { x: drag.x, y: drag.y }); setDrag(null); } }}>
                 <circle cx={CELL / 2} cy={CELL / 2} r={CELL / 2 - 2} fill={t.color} />
@@ -621,20 +738,21 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
                 <title>{label}</title>
                 {/* The active combatant's ember ring: kept on every linked Token so the turn fades from one to the next. */}
                 {linked && <circle cx={CELL / 2} cy={CELL / 2} r={CELL / 2 + 1} className="token-turn" fill="none" opacity={turn ? 1 : 0} style={turnFade} pointerEvents="none" aria-hidden="true" />}
-                {(selected || t.id === selToken) && <circle cx={CELL / 2} cy={CELL / 2} r={CELL / 2 - 1} className="token-selected" fill="none" />}
+                {(selected || picked) && <circle cx={CELL / 2} cy={CELL / 2} r={CELL / 2 - 1} className="token-selected" fill="none" />}
                 {defeated && <path d={`M${CELL * 0.25} ${CELL * 0.25} L${CELL * 0.75} ${CELL * 0.75} M${CELL * 0.75} ${CELL * 0.25} L${CELL * 0.25} ${CELL * 0.75}`} className="token-defeated-mark" />}
               </g>
             );
           })}
           {map.partyToken && (() => {
-            const p = drag?.id === PARTY ? drag : map.partyToken;
+            const p = drag?.id === PARTY_ID ? drag : selDrag.livePoint("party", PARTY_ID, map.partyToken, true);
             return (
-              <g className="map-token party-token" tabIndex={0} role="button" aria-label="Party token"
+              <g className={"map-token party-token" + (selIds.has(PARTY_ID) ? " selected" : "")} tabIndex={0} role="button" aria-label="Party token" aria-pressed={selIds.has(PARTY_ID)}
+                onClick={(e) => selectParty(e)}
                 data-col={p.x} data-row={p.y} transform={`translate(${(p.x - A.x + 0.5) * U} ${(p.y - A.y + 0.5) * U})`}
                 onKeyDown={nudgeParty}
-                onPointerDown={(e) => { (e.currentTarget as Element).setPointerCapture?.(e.pointerId); setDrag({ id: PARTY, ...map.partyToken!, sx: e.clientX, sy: e.clientY, moved: false }); }}
-                onPointerMove={(e) => dragTo(PARTY, e)}
-                onPointerUp={() => { if (drag?.id === PARTY) { const to = { x: drag.x, y: drag.y }, moved = drag.moved; setDrag(null); if (moved) void moveParty(() => to); } }}>
+                onPointerDown={(e) => { if (e.shiftKey) return; (e.currentTarget as Element).setPointerCapture?.(e.pointerId); setDrag({ id: PARTY_ID, ...map.partyToken!, sx: e.clientX, sy: e.clientY, moved: false }); }}
+                onPointerMove={(e) => dragTo(PARTY_ID, e)}
+                onPointerUp={() => { if (drag?.id === PARTY_ID) { const to = { x: drag.x, y: drag.y }, moved = drag.moved; setDrag(null); if (moved) void moveParty(() => to); } }}>
                 {/* Never fades. Drawn at its true square size, but never smaller than PARTY_MIN_PX on screen: below that it is scaled up about
                     its square's centre (like a Marker), so it stays visible and grabbable when zoomed far out. */}
                 <g style={{ transform: `scale(${Math.max(1, PARTY_MIN_PX / pxPerSquare) * (U / CELL)})` }}>
@@ -670,16 +788,22 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
             <path className="map-notch-preview" data-testid="notch-preview" pointerEvents="none" fillRule="evenodd"
               d={[pending.outline, ...pending.holes].map((ring) => ringPath(ring.map(L), U)).join(" ")} />
           )}
+          {selBox.box && (() => { // the selection box being drawn: dashed, a constant stroke on screen
+            const a = L(selBox.box.a), b = L(selBox.box.b);
+            return <rect className="map-select-box" data-testid="select-box" x={Math.min(a.x, b.x) * U} y={Math.min(a.y, b.y) * U} width={Math.abs(b.x - a.x) * U} height={Math.abs(b.y - a.y) * U} fill="none" pointerEvents="none" />;
+          })()}
           {/* The scale box (not while Subtract shape or a Notch waits), before the point handles so they stay on top. The press fixes the centre. */}
-          {tool === "select" && selected && !sub && !pending && <ScaleHandles line={selLocal!} label={labels.get(selected.id)!} pxPerSquare={pxPerSquare} svgPoint={freePoint}
+          {tool === "select" && selected && !sub && !pending && <ScaleHandles bounds={boundsOf(selLocal!.points)} label={labels.get(selected.id)!} pxPerSquare={pxPerSquare} svgPoint={freePoint}
             onStart={(at) => { setDragRefused(null); setScaling({ id: selected.id, ...scaleBasis(selected), from: W(at), k: 1 }); }}
             onMove={(at) => { if (scaling?.id === selected.id) setScaling({ ...scaling, k: scaleFactor(scaling.centre, scaling.from, W(at), scaling.size, SCALE_MIN_PX / pxPerSquare) }); }}
             onCancel={() => setScaling(null)}
             onDrop={(at) => {
               if (scaling?.id !== selected.id) return; // cancelled with Esc
               const { centre } = scaling, k = scaleFactor(centre, scaling.from, W(at), scaling.size, SCALE_MIN_PX / pxPerSquare);
-              void patchLine(selected.id, (l) => scaleLine(l, centre, k)).then(() => setScaling(null));
+              void patchLine(selected.id, (l) => scaleLine(l, centre, k), `Scale ${lineNoun(selected)}`).then(() => setScaling(null));
             }} />}
+          {/* With 2+ selected: one scale box around the whole selection. Markers and Tokens move but keep their size; one undo step on release. */}
+          {(() => { const b = selDrag.scaleBox(); return b && <ScaleHandles bounds={b} label="selection" pxPerSquare={pxPerSquare} svgPoint={freePoint} {...selDrag.handles} />; })()}
           {tool === "select" && selected && !pending && <PointHandles line={selLocal!} label={labels.get(selected.id)!} pxPerSquare={pxPerSquare} svgPoint={svgPoint}
             onMove={(index, at) => { setDragRefused(null); setMoved({ id: selected.id, index, at: W(at) }); }}
             onDrop={(index, at) => {
@@ -710,13 +834,13 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
           </div>
         )}
       </div>
-      {tool === "select" && selected && <LineEditor line={selected} label={labels.get(selected.id)!} length={routeLength(live(selected).points)} onDelete={deleteSelected}
+      {tool === "select" && selected && <LineEditor line={selected} label={labels.get(selected.id)!} length={routeLength(live(selected).points)} onDelete={deleteSelected} onCopy={() => copy()} onCut={() => cut()}
         segment={selSeg} onSegment={setSelSeg}
         onSplit={(i) => { const [a, b] = segmentsOf(selected)[i]; void patchLine(selected.id, (l) => splitSegment(l, i, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })); setSelSeg(null); }}
         onKind={(i, kind) => void patchLine(selected.id, (l) => ({ ...l, segments: l.segments.map((k, j) => (i === null || j === i ? kind : k)) }))}
         onRoute={(on) => { setSelSeg(null); void patchLine(selected.id, ({ route: _old, ...l }) => (on && !l.closed ? { ...l, route: true } : l)); }} />}
       {marker && (tool === "select" || tool === "marker") && <MarkerEditor marker={marker} label={markerText(marker)} locations={locations} pxPerSquare={pxPerSquare}
-        onChange={(fn) => void patchMarker(marker.id, fn)} onDelete={deleteSelected}
+        onChange={(fn) => void patchMarker(marker.id, fn)} onDelete={deleteSelected} onCopy={() => copy()} onCut={() => cut()}
         onCreateLocation={() => void createLocation(campaignId, { name: marker.name.trim() || "Marker", notes: "" }).then((loc) => {
           selectLocation(campaignId, loc.id);
           return patchMarker(marker.id, (k) => ({ ...k, locationId: loc.id }));
@@ -732,6 +856,12 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
             return patchLine(selected.id, (l) => (l.area ? { ...l, area: { ...l.area, locationId: loc.id } } : l));
           });
         }} />}
+      {tool === "select" && multi && (
+        <div className="row map-selection" role="group" aria-label="Map selection">
+          <span className="grow" role="status" aria-label="Selection summary">{selectionSummary(sel, map.lines)}</span>
+          <RowMenu label="Actions for selection" items={[{ label: "Copy", onSelect: () => copy() }, { label: "Cut", onSelect: () => cut() }, { label: "Delete", danger: true, onSelect: deleteSelected }]} />
+        </div>
+      )}
       <form className="row" aria-label="Add token" onSubmit={addToken}>
         <input aria-label="Token name" placeholder="Token name" value={name} onChange={(e) => setName(e.target.value)} />
         <input aria-label="Token colour" type="color" value={color} onChange={(e) => setColor(e.target.value)} />
@@ -750,7 +880,7 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
         <ul className="npc-items" aria-label="Tokens">
           {shown.map(({ t, name: label, linked }) => (
             <li key={t.id} className="row" aria-label={`Token row ${label}`}>
-              <input aria-label={`Colour of ${label}`} type="color" value={t.color} onChange={(e) => void patchToken(t.id, { color: e.target.value })} />
+              <input aria-label={`Colour of ${label}`} type="color" value={t.color} onChange={(e) => void patchToken(t.id, { color: e.target.value }, fieldMergeKey(t.id, "color"))} onBlur={() => endMapMerge(map.id)} />
               {t.id === selToken && <InkSwatches value={t.color} label={`Ink palette for ${label}`} onPick={(color) => void patchToken(t.id, { color })} />}
               {linked ? <span className="grow" aria-label={`Name of ${label}`}>{label}</span> : <input aria-label={`Name of ${label}`} className="grow" defaultValue={t.name} key={t.name}
                 onBlur={(e) => { const n = e.target.value.trim(); if (n && n !== t.name) void patchToken(t.id, { name: n }); }}
@@ -761,7 +891,7 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
                   {enc.combatants.filter((c) => c.kind !== "lair" && (c.id === t.combatantId || !placed.has(c.id))).map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                 </select>
               )}
-              <RowMenu label={`Actions for ${label}`} items={[{ label: "Delete", danger: true, onSelect: () => void change((m) => ({ ...m, tokens: m.tokens.filter((k) => k.id !== t.id) })) }]} />
+              <RowMenu label={`Actions for ${label}`} items={[{ label: "Copy", onSelect: () => copy([{ kind: "token", id: t.id }]) }, { label: "Cut", onSelect: () => cut([{ kind: "token", id: t.id }]) }, { label: "Delete", danger: true, onSelect: () => void change((m) => ({ ...m, tokens: m.tokens.filter((k) => k.id !== t.id) })) }]} />
             </li>
           ))}
         </ul>

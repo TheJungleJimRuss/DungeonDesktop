@@ -16,8 +16,9 @@ const handled = new WeakSet<Event>();
 
 /** Claims: a panel can take a key from the registry while it has something in progress (Esc cancels a Line being drawn
  *  instead of leaving for the Dashboard). A claim beats the registered shortcut for the same combo, only while it is
- *  active, and never conflicts with it. The most recent claim wins. */
-const claims: { combo: string; handler: () => void }[] = [];
+ *  active, and never conflicts with it. The most recent claim wins. A claim made with `repeat` also takes held-key
+ *  repeats (its handler sees `e.repeat`); every other key repeat is ignored. */
+const claims: { combo: string; handler: (e: KeyboardEvent) => void; repeat: boolean }[] = [];
 
 const MODS = ["Ctrl", "Meta", "Alt", "Shift"] as const;
 
@@ -70,11 +71,12 @@ const escapeFromEditor = (e: KeyboardEvent) =>
 /** Window-level keydown handler: skips typing, open dialogs and open menus, runs each event at most once.
  *  Since typing is already excluded, a bare key also triggers its Alt shortcut ("1" runs Alt+1). */
 export function handleKeydown(e: KeyboardEvent) {
-  if (handled.has(e) || e.defaultPrevented || e.isComposing || e.repeat) return;
+  if (handled.has(e) || e.defaultPrevented || e.isComposing) return;
   if ((isTyping(e.target) && !escapeFromEditor(e)) || overlayOpen()) return;
   const combo = comboOf(e);
   const claim = [...claims].reverse().find((c) => c.combo === combo);
-  if (claim) { handled.add(e); e.preventDefault(); claim.handler(); return; }
+  if (e.repeat && !claim?.repeat) return;
+  if (claim) { handled.add(e); e.preventDefault(); claim.handler(e); return; }
   const s = registry.get(combo) ?? (combo.includes("+") ? undefined : registry.get(`Alt+${combo}`));
   if (!s) return;
   handled.add(e);
@@ -103,13 +105,13 @@ export function listShortcuts(): { combo: string; label: string }[] {
 }
 
 /** While `active`, this component's handler takes `combo` ahead of the registered shortcut (see `claims`). */
-export function useShortcutClaim(combo: string, active: boolean, handler: () => void) {
+export function useShortcutClaim(combo: string, active: boolean, handler: (e: KeyboardEvent) => void, { repeat = false } = {}) {
   const ref = useRef(handler);
   ref.current = handler;
   useEffect(() => {
     if (!active) return;
-    const claim = { combo: normalizeCombo(combo), handler: () => ref.current() };
+    const claim = { combo: normalizeCombo(combo), handler: (e: KeyboardEvent) => ref.current(e), repeat };
     claims.push(claim);
     return () => { claims.splice(claims.indexOf(claim), 1); };
-  }, [combo, active]);
+  }, [combo, active, repeat]);
 }

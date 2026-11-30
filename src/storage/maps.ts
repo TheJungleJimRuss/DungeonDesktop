@@ -91,19 +91,23 @@ export async function createEncounterMap(campaignId: string, base?: string): Pro
   return createMap(campaignId, encounterMapName(await listMaps(campaignId), base));
 }
 
-/** Read-modify-write one Map; a Map that no longer exists is left alone. Token positions are rounded to whole squares. */
-export async function updateMap(id: string, change: (m: MapRecord) => MapRecord): Promise<void> {
+/** Read-modify-write one Map; a Map that no longer exists is left alone. Token positions are rounded to whole squares.
+ *  `written` sees the record as read and as stored (Map undo records its step from them, src/map/undoStore.ts). */
+export async function updateMap(id: string, change: (m: MapRecord) => MapRecord, written?: (before: MapRecord, after: MapRecord) => void): Promise<void> {
   const db = await getDb();
   const tx = db.transaction("maps", "readwrite");
   const row = (await tx.store.get(id)) as MapRecord | undefined;
-  if (row) {
-    const next = change(row);
+  let after: MapRecord | undefined;
+  const next = row && change(row);
+  if (row && next && next !== row) { // `change` handing back the stored record unchanged writes nothing
     // Tokens always sit on whole squares (even with the grid hidden).
     const tokens = next.tokens.map((t) => ({ ...t, x: Math.round(t.x), y: Math.round(t.y) }));
     const partyToken = next.partyToken && { x: Math.round(next.partyToken.x), y: Math.round(next.partyToken.y) };
-    await tx.store.put({ ...next, tokens, ...(partyToken ? { partyToken } : {}), updatedAt: Date.now() });
+    after = { ...next, tokens, ...(partyToken ? { partyToken } : {}), updatedAt: Date.now() };
+    await tx.store.put(after);
   }
   await tx.done;
+  if (row && after) written?.(row, after);
 }
 
 export async function deleteMap(id: string): Promise<void> {

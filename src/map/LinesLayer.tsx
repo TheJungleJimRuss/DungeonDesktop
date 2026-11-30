@@ -24,18 +24,22 @@ function Segment({ a, b, u, kind, index, opacity }: { a: Pt; b: Pt; u: number; k
 /** The drawn Lines and Shapes (as shown, with any drag in progress). Each is a button (in the Select tool): clicking selects it
  *  (a locked Area's outline, unless selected, needs a double-click; Enter still selects it).
  *  The selected Line's segments are buttons too: clicking one picks it for the editor (`selectedSegment`). */
-export function LinesLayer({ lines, pxPerSquare, full, labels, selectedId, onSelect, selectedSegment, onSegment, onSplit, selectable }: {
-  lines: MapLine[]; labels: Map<string, string>; selectedId?: string;
+export function LinesLayer({ lines, pxPerSquare, full, labels, selectedId, picked, onSelect, selectedSegment, onSegment, onSplit, selectable }: {
+  lines: MapLine[]; labels: Map<string, string>;
+  /** The one selected Line (its segments become buttons); `picked` is every Line in the Map selection (drawn selected). */
+  selectedId?: string; picked?: ReadonlySet<string>;
   /** Screen pixels per square: segments shorter than a few pixels fade out (and stop catching clicks). */
   pxPerSquare: number;
   /** Ids drawn at full opacity whatever their size: the selected, dragged or being-edited Line. */
   full: ReadonlySet<string>;
-  onSelect: (id: string) => void;
+  /** A click (with its Shift state: Shift-click passes no lock, it adds or removes the Line). */
+  onSelect: (id: string, e?: { shiftKey?: boolean }) => void;
   selectedSegment: number | null; onSegment: (index: number) => void; selectable: boolean;
   /** Double-click on a segment: add a point there. */
   onSplit: (index: number, e: { clientX: number; clientY: number }) => void;
 }) {
   const sel = selectable ? lines.find((l) => l.id === selectedId) : undefined;
+  const on = (id: string) => id === selectedId || !!picked?.has(id);
   const u = unitsPerSquare(pxPerSquare), px = (n: number) => n * u;
   return (
     <g className="map-lines">
@@ -51,9 +55,9 @@ export function LinesLayer({ lines, pxPerSquare, full, labels, selectedId, onSel
         if (!op.some((o) => o > 0)) return null;
         const hit = segs.flatMap(([a, c], i) => (op[i] > 0 ? [`M${px(a.x)} ${px(a.y)}L${px(c.x)} ${px(c.y)}`] : [])).join("");
         return (
-          <g key={l.id} className={"map-line" + (l.route ? " map-route" : "") + (l.id === selectedId ? " selected" : "")} role="button" aria-label={label} aria-pressed={l.id === selectedId}
+          <g key={l.id} className={"map-line" + (l.route ? " map-route" : "") + (on(l.id) ? " selected" : "")} role="button" aria-label={label} aria-pressed={on(l.id)} data-line={l.id}
             tabIndex={selectable ? 0 : -1} pointerEvents={selectable ? undefined : "none"}
-            onClick={() => { if (!l.area?.locked || l.id === selectedId) onSelect(l.id); }} onDoubleClick={() => { if (l.area?.locked) onSelect(l.id); }} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(l.id); } }}>
+            onClick={(e) => { if (e.shiftKey || !l.area?.locked || l.id === selectedId) onSelect(l.id, e); }} onDoubleClick={() => { if (l.area?.locked) onSelect(l.id); }} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(l.id); } }}>
             {l.route
               ? <path d={d} className="map-route-path" fill="none" opacity={routeF} pointerEvents="none" />
               : segs.map(([a, c], i) => (op[i] > 0 ? <Segment key={i} a={a} b={c} u={u} kind={l.segments[i] ?? "plain"} index={i} opacity={op[i]} /> : null))}

@@ -45,6 +45,14 @@ _Avoid_: edge.
 
 **Party Token**: An optional Token (at most one per Map) standing for the whole party. Unlike other Tokens it never fades when zoomed out. Dropping it inside an Area, or on a Marker, that is linked to a Location sets the party's location.
 
+**Map selection**: The Lines, Shapes, Areas, Markers, Tokens and Party Token the DM has picked on a Map with the Select tool: one by clicking, several by Shift-clicking or a Shift-drag box. What the DM does to it (move, scale, nudge, copy, cut, delete) happens to all of it at once.
+_Avoid_: group, multi-selection.
+
+**Map undo**: Taking back the DM's last Map edit, one step at a time, on the Map in view; redo puts it back. Each Map keeps its own steps until the app is reloaded. Changes made outside the Map's tools (an Encounter adding Tokens, another tab) are never undone.
+_Avoid_: history, revert.
+
+**Map clipboard**: What the DM last copied or cut from a Map, ready to paste onto any Map at the pointer. Copies are free-standing: no Combatant or Location links, and never the Party Token. Distinct from Paste stat block, which reads text.
+
 **Stat Block**: The rules entry describing a creature's abilities, as used in Combat.
 
 **Custom Entry**: A monster, spell or magic item the DM adds to one Campaign, shaped like its SRD counterpart and found by Global Search alongside the SRD. Used for content from the DM's own books.

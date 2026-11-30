@@ -1,6 +1,5 @@
 import { useRef } from "react";
-import type { MapLine } from "../storage/maps";
-import { boundsOf, type Pt } from "./geometry";
+import type { Bounds, Pt } from "./geometry";
 import { unitsPerSquare } from "./lines";
 import { ScreenSized } from "./ScreenSized";
 
@@ -9,17 +8,15 @@ const SCALE_PAD_PX = 10;
 const CORNERS = ["top-left", "top-right", "bottom-left", "bottom-right"] as const;
 type Corner = (typeof CORNERS)[number];
 
-/** The selected Line's scale box: a dashed box padded outside its (anchor-relative) points, with a handle at each corner, all of a constant
- *  screen size. Dragging a handle (primary button) reports the pointer's svg point (`onStart` on press, `onMove` live, `onDrop` on release); a
+/** A scale box: a dashed box padded outside `bounds` (anchor-relative squares: the selected Line's points, or the whole selection's union box),
+ *  with a handle at each corner, all of a constant screen size. Dragging a handle (primary button) reports the pointer's svg point (`onStart` on press, `onMove` live, `onDrop` on release); a
  *  cancelled pointer or lost capture calls `onCancel`.
- *  Nothing is drawn for a Line whose points all coincide. */
-export function ScaleHandles({ line, label, pxPerSquare, svgPoint, onStart, onMove, onDrop, onCancel }: {
-  line: MapLine; label: string; pxPerSquare: number; svgPoint: (e: { clientX: number; clientY: number }) => Pt | null;
+ *  Nothing is drawn for a box with no size (its points all coincide). */
+export function ScaleHandles({ bounds: b, label, pxPerSquare, svgPoint, onStart, onMove, onDrop, onCancel }: {
+  bounds: Bounds; label: string; pxPerSquare: number; svgPoint: (e: { clientX: number; clientY: number }) => Pt | null;
   onStart: (at: Pt) => void; onMove: (at: Pt) => void; onDrop: (at: Pt) => void; onCancel: () => void;
 }) {
   const active = useRef<Corner | null>(null); // a ref, so the lostpointercapture right after a release already sees it ended
-  if (line.points.length < 2) return null;
-  const b = boundsOf(line.points);
   if (b.x1 - b.x0 <= 0 && b.y1 - b.y0 <= 0) return null;
   const u = unitsPerSquare(pxPerSquare), pad = SCALE_PAD_PX / pxPerSquare;
   const x0 = (b.x0 - pad) * u, y0 = (b.y0 - pad) * u, x1 = (b.x1 + pad) * u, y1 = (b.y1 + pad) * u;

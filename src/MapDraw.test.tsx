@@ -71,12 +71,13 @@ describe("Lines and Shapes on a Map", () => {
     await waitFor(async () => expect((await stored(id)).lines[1].segments).toEqual(["plain", "plain", "wall"]));
   });
 
-  it("deletes the selection with the button and with Delete, but not while typing in a field", async () => {
+  it("deletes the selection from its Row menu and with Delete, but not while typing in a field", async () => {
     const user = userEvent.setup();
     render(<App />);
     const { id, panel } = await openMap(user, [line("a", [[1, 1], [4, 1]], false), line("b", [[2, 3], [5, 3]], false)]);
     await user.click(await panel.findByRole("button", { name: "Line 1" }));
-    await user.click(await panel.findByRole("button", { name: "Delete Line 1" }));
+    await user.click(await panel.findByRole("button", { name: "Actions for Line 1" }));
+    await user.click(panel.getByRole("menuitem", { name: "Delete" }));
     await waitFor(async () => expect((await stored(id)).lines.map((l) => l.id)).toEqual(["b"]));
 
     await user.click(await panel.findByRole("button", { name: "Line 1" }));
@@ -84,7 +85,7 @@ describe("Lines and Shapes on a Map", () => {
     await user.type(field, "ab{Backspace}{Delete}"); // typing: the keys edit the field only
     expect(field).toHaveValue("a");
     expect((await stored(id)).lines).toHaveLength(1);
-    expect(panel.getByRole("button", { name: "Delete Line 1" })).toBeInTheDocument();
+    expect(panel.getByRole("button", { name: "Actions for Line 1" })).toBeInTheDocument();
 
     await user.click(document.body);
     await user.keyboard("{Delete}");

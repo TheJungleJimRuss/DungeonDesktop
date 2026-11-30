@@ -47,6 +47,9 @@ export const newLine = (points: Pt[], closed: boolean): MapLine => ({
   id: crypto.randomUUID(), points, closed, segments: Array<SegmentKind>(closed ? points.length : points.length - 1).fill("plain"),
 });
 
+/** What a Line is called in labels and counts: Area, Route, Shape or Line. */
+export const lineNoun = (l: MapLine) => (l.area ? "Area" : l.route ? "Route" : l.closed ? "Shape" : "Line");
+
 /** "Line 1", "Shape 2", "Route 1": numbered by order among Lines of the same kind. */
 export function lineLabels(lines: MapLine[]): Map<string, string> {
   let open = 0, shapes = 0, routes = 0;

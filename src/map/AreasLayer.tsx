@@ -12,7 +12,7 @@ import { AREA_MIN_PX, areaLabelOpacity, boundsOf, fadeBySize, pointInArea, point
  *  there is not on the Area: it selects a smaller Area under it, else acts like a click on empty Map (`onEmpty`).
  *  A locked Area (unless selected) is skipped by a single click, which picks an unlocked Area under the pointer or acts as a click on empty Map;
  *  a double-click picks the smallest Area under the pointer, locked or not. */
-export function AreasLayer({ lines, pxPerSquare, full, labelOf, labelAt, selectedId, selectable, snap, fits, covers, pointAt, onSelect, onEmpty, onShift, onShiftEnd, onPanStart, onPanMove, onPanEnd }: {
+export function AreasLayer({ lines, pxPerSquare, full, labelOf, labelAt, selectedId, picked, selectable, snap, fits, covers, pointAt, onSelect, onEmpty, onShift, onShiftEnd, onPanStart, onPanMove, onPanEnd }: {
   lines: MapLine[];
   /** Screen pixels per square: an Area a few pixels across fades out (fill and name), not rendered and not hit at 0; its name hides first, when it no longer fits. */
   pxPerSquare: number;
@@ -20,14 +20,18 @@ export function AreasLayer({ lines, pxPerSquare, full, labelOf, labelAt, selecte
   full: ReadonlySet<string>;
   labelOf: (area: NonNullable<MapLine["area"]>) => string;
   /** Where Area `id`'s label goes, as drawn (see labelPoint; worked out on the stored arrays so its cache holds across renders). */
-  labelAt: (id: string) => Pt; selectedId?: string; selectable: boolean; snap: number | false;
+  labelAt: (id: string) => Pt; selectedId?: string;
+  /** Every Area in the Map selection (drawn selected); only the one `selectedId` drags. */
+  picked?: ReadonlySet<string>; selectable: boolean; snap: number | false;
   /** True when the whole Area is inside the shown view; only then can it be dragged (otherwise a press pans the Map). */
   fits: (area: MapLine) => boolean;
   /** True when the Area fills the whole shown view: it then becomes plain background (no hit target, no label). */
   covers: (area: MapLine) => boolean;
-  pointAt: (e: { clientX: number; clientY: number }) => Pt | null; onSelect: (id: string) => void;
+  pointAt: (e: { clientX: number; clientY: number }) => Pt | null;
+  /** A click on a fill, with its Shift state (Shift-click passes no lock: it picks the smallest Area under the pointer, locked or not). */
+  onSelect: (id: string, e?: { shiftKey?: boolean }) => void;
   /** A click that lands in a Hole with no other Area under it (as a click on empty Map). */
-  onEmpty: () => void;
+  onEmpty: (e?: { shiftKey?: boolean }) => void;
   onShift: (id: string, by: Pt) => void; onShiftEnd: (id: string, by: Pt | null) => void;
   /** A press on a fill that moves pans the Map (as from empty space); one that does not move is a click and selects. `onPanEnd` says whether it moved. */
   onPanStart: (e: React.PointerEvent) => void; onPanMove: (e: React.PointerEvent) => void; onPanEnd: () => boolean;
@@ -39,14 +43,14 @@ export function AreasLayer({ lines, pxPerSquare, full, labelOf, labelAt, selecte
   const clickable = hittable.filter((l) => !l.area?.locked || l.id === selectedId); // a single click passes through locked Areas
   const pick = (l: MapLine, e: React.MouseEvent, among: MapLine[]) => {
     const p = pointAt(e);
-    if (!p) { if (among.includes(l)) onSelect(l.id); else onEmpty(); return; }
+    if (!p) { if (among.includes(l)) onSelect(l.id, e); else onEmpty(e); return; }
     const hit = areaAt(among, p);
-    if (hit) onSelect(hit.id); else if (l.area?.holes?.some((h) => pointInPolygon(p, h)) || !among.includes(l)) onEmpty(); else onSelect(l.id);
+    if (hit) onSelect(hit.id, e); else if (l.area?.holes?.some((h) => pointInPolygon(p, h)) || !among.includes(l)) onEmpty(e); else onSelect(l.id, e);
   };
   const justDragged = useRef(false);
   const down = (id: string) => (e: React.PointerEvent) => {
     const area = lines.find((l) => l.id === id);
-    const p = id === selectedId && area && fits(area) ? pointAt(e) : null;
+    const p = id === selectedId && !e.shiftKey && area && fits(area) ? pointAt(e) : null; // Shift never grabs: it adds to the selection
     const from = p && area && pointInArea(p, area.points, area.area?.holes) ? p : null; // a press in a Hole doesn't grab the Area
     if (!from) { onPanStart(e); return; }
     (e.currentTarget as Element).setPointerCapture?.(e.pointerId);
@@ -89,10 +93,10 @@ export function AreasLayer({ lines, pxPerSquare, full, labelOf, labelAt, selecte
           </g>
         ) : null;
         return (
-          <g key={l.id} className={"map-area" + (l.id === selectedId ? " selected" : "")}>
+          <g key={l.id} className={"map-area" + (l.id === selectedId || picked?.has(l.id) ? " selected" : "")}>
             <path d={d} className="map-area-fill" fill={l.area.color} fillRule="evenodd" opacity={fade} data-area={l.id} role={selectable ? "button" : undefined} aria-label={selectable ? `Area ${text}` : undefined}
               tabIndex={-1} pointerEvents={selectable ? undefined : "none"} onPointerDown={down(l.id)} onPointerMove={move} onPointerUp={up}
-              onClick={(e) => { if (justDragged.current) { justDragged.current = false; return; } pick(l, e, clickable); }}
+              onClick={(e) => { if (justDragged.current) { justDragged.current = false; return; } pick(l, e, e.shiftKey ? hittable : clickable); }}
               onDoubleClick={(e) => pick(l, e, hittable)} />
             {labelFade > 0 && <OnTop><ScreenSized x={c.x * U} y={c.y * U} opacity={labelFade}><text className="map-area-label" textAnchor="middle" dominantBaseline="middle" pointerEvents="none">{text}</text></ScreenSized></OnTop>}
           </g>

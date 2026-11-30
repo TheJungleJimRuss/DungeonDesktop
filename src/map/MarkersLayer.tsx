@@ -10,16 +10,20 @@ const DRAG_SLOP_PX = 3; // a press that moves less than this selects the Marker 
 
 /** The Markers: an icon in a badge with the name below, drawn in on-screen pixels (--ui counter-scales with zoom). In the Select tool a Marker
  *  selects on press and drags freely (no snapping); the drag is shown live and saved on release. In other tools the Markers let clicks through. */
-export function MarkersLayer({ markers, labelOf, pxPerSquare, selectedId, selectable, svgPoint, onSelect, onDrop }: {
-  markers: MapMarker[]; labelOf: (m: MapMarker) => string; pxPerSquare: number; selectedId?: string; selectable: boolean;
-  svgPoint: (e: { clientX: number; clientY: number }) => Pt | null; onSelect: (id: string) => void; onDrop: (id: string, at: Pt) => void;
+export function MarkersLayer({ markers, labelOf, pxPerSquare, selectedIds, selectable, svgPoint, onSelect, onDrop }: {
+  markers: MapMarker[]; labelOf: (m: MapMarker) => string; pxPerSquare: number;
+  /** The Markers in the Map selection: drawn selected and never faded. */
+  selectedIds: ReadonlySet<string>; selectable: boolean;
+  svgPoint: (e: { clientX: number; clientY: number }) => Pt | null; 
+  /** A press or click, with its Shift state. A Shift press neither selects nor drags: the click that follows adds or removes the Marker. */
+  onSelect: (id: string, e?: { shiftKey?: boolean }) => void; onDrop: (id: string, at: Pt) => void;
 }) {
   const [drag, setDrag] = useState<{ id: string; at: Pt; moved: boolean; sx: number; sy: number } | null>(null);
   const U = unitsPerSquare(pxPerSquare);
   return (
     <g className="map-markers">
       {markers.map((m) => {
-        const at = drag?.id === m.id ? drag.at : m, label = labelOf(m), on = m.id === selectedId;
+        const at = drag?.id === m.id ? drag.at : m, label = labelOf(m), on = selectedIds.has(m.id);
         // Fades with zoom out; the selected or dragged one stays at full opacity. At 0 it is neither drawn nor hit.
         const opacity = on || drag?.id === m.id ? 1 : markerOpacity(m.placedAt ?? BATTLE_PX_PER_SQUARE, pxPerSquare, m.priority ?? "normal");
         if (opacity <= 0) return null;
@@ -27,8 +31,8 @@ export function MarkersLayer({ markers, labelOf, pxPerSquare, selectedId, select
           <Fragment key={m.id}>
           <g className={"map-marker" + (on ? " selected" : "")} role="button" aria-label={`Marker ${label}`} aria-pressed={on} data-marker={m.id}
             tabIndex={selectable ? 0 : -1} pointerEvents={selectable ? undefined : "none"} transform={`translate(${at.x * U} ${at.y * U})`} opacity={opacity < 1 ? opacity : undefined}
-            onClick={() => onSelect(m.id)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(m.id); } }}
-            onPointerDown={(e) => { (e.currentTarget as Element).setPointerCapture?.(e.pointerId); onSelect(m.id); setDrag({ id: m.id, at: { x: m.x, y: m.y }, moved: false, sx: e.clientX, sy: e.clientY }); }}
+            onClick={(e) => onSelect(m.id, e)} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(m.id); } }}
+            onPointerDown={(e) => { if (e.shiftKey) return; (e.currentTarget as Element).setPointerCapture?.(e.pointerId); onSelect(m.id); setDrag({ id: m.id, at: { x: m.x, y: m.y }, moved: false, sx: e.clientX, sy: e.clientY }); }}
             onPointerMove={(e) => { if (drag?.id === m.id) { if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < DRAG_SLOP_PX) return; const p = svgPoint(e); if (p) setDrag({ ...drag, at: p, moved: true }); } }}
             onPointerUp={() => { if (drag?.id === m.id) { if (drag.moved) onDrop(m.id, drag.at); setDrag(null); } }}>
             <g className="map-marker-body" style={{ transform: "scale(var(--ui))" }}>

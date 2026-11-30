@@ -70,7 +70,8 @@ describe("Markers", () => {
     expect(panel.getByRole("button", { name: "Icon camp" })).toHaveAttribute("aria-pressed", "true");
     expect(panel.getByLabelText("Marker note")).toHaveValue("Bring rope");
 
-    await user.click(panel.getByRole("button", { name: "Delete Marker Camp Fire" }));
+    await user.click(panel.getByRole("button", { name: "Actions for Marker Camp Fire" }));
+    await user.click(panel.getByRole("menuitem", { name: "Delete" }));
     await waitFor(async () => expect(await markers(id)).toEqual([]));
     expect(panel.queryByRole("button", { name: /^Marker / })).not.toBeInTheDocument();
   });

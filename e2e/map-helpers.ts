@@ -53,13 +53,15 @@ export async function reopenMap(page: Page, name: string) {
 }
 
 /** Edits the first Map record straight in IndexedDB (reload afterwards: the app does not hear about it). */
-export const editStoredMap = (page: Page, patch: { tokenAt?: { x: number; y: number }; lines?: unknown[] }) => page.evaluate(async (p) => {
+export const editStoredMap = (page: Page, patch: { tokenAt?: { x: number; y: number }; lines?: unknown[]; markers?: unknown[]; tokens?: unknown[] }) => page.evaluate(async (p) => {
   const dbs = await indexedDB.databases();
   const db = await new Promise<IDBDatabase>((res, rej) => { const r = indexedDB.open(dbs[0].name!); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
   const tx = db.transaction("maps", "readwrite"), store = tx.objectStore("maps");
   const row = await new Promise<any>((res, rej) => { const r = store.getAll(); r.onsuccess = () => res(r.result[0]); r.onerror = () => rej(r.error); });
   if (p.tokenAt) row.tokens = row.tokens.map((t: any) => ({ ...t, ...p.tokenAt }));
   if (p.lines) row.lines = p.lines;
+  if (p.markers) row.markers = p.markers;
+  if (p.tokens) row.tokens = p.tokens;
   store.put(row);
   await new Promise<void>((res, rej) => { tx.oncomplete = () => res(); tx.onerror = () => rej(tx.error); });
   db.close();

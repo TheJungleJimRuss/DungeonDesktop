@@ -826,7 +826,7 @@ button.ink-swatch { width:20px; height:20px; min-width:0; min-height:0; padding:
 button.ink-swatch[aria-pressed="true"] { outline:2px solid var(--c-focus, currentColor); outline-offset:2px; }
 
 /* Map: the selected Line's scale box (spec 0014). The box stroke is counter-scaled by --ui; handles are drawn in screen pixels by ScreenSized. */
-.map-scale-box { stroke:var(--c-map-select); stroke-width:calc(1px * var(--ui)); stroke-dasharray:calc(5px * var(--ui)) calc(4px * var(--ui)); }
+.map-scale-box, .map-select-box { stroke:var(--c-map-select); stroke-width:calc(1px * var(--ui)); stroke-dasharray:calc(5px * var(--ui)) calc(4px * var(--ui)); }
 .map-scale-handle { fill:var(--c-map-bg); stroke:var(--c-map-select); stroke-width:1.5px; outline:none; }
 .map-scale-handle.top-left, .map-scale-handle.bottom-right { cursor:nwse-resize; }
 .map-scale-handle.top-right, .map-scale-handle.bottom-left { cursor:nesw-resize; }

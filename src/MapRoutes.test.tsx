@@ -93,7 +93,8 @@ describe("Routes", () => {
     expect(within(editor).getByText("35 ft")).toBeInTheDocument();
     expect(panel.queryByRole("button", { name: "Make area" })).not.toBeInTheDocument();
     expect(panel.queryByLabelText("Segment 1 type")).not.toBeInTheDocument();
-    await user.click(panel.getByRole("button", { name: "Delete Route 1" }));
+    await user.click(panel.getByRole("button", { name: "Actions for Route 1" }));
+    await user.click(panel.getByRole("menuitem", { name: "Delete" }));
     await waitFor(async () => expect((await stored(id)).lines).toHaveLength(0));
   });
 

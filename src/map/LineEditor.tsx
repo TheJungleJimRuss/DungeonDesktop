@@ -1,18 +1,19 @@
 import type { MapLine, SegmentKind } from "../storage/maps";
+import RowMenu from "../ui/RowMenu";
 
 const KINDS: [SegmentKind, string][] = [["plain", "Plain"], ["wall", "Wall"], ["door", "Door"]];
 
 /** Under the canvas: one type for the whole Line (plain, Wall or Door), or, once a segment is clicked on the canvas, that segment's type alone.
  *  A Route has no types: it shows its length, and a clicked segment can be split. An open Line can be made a Route (Make route), and back
- *  (Unmake route; its segment types were kept). */
-export function LineEditor({ line, label, length, segment, onSegment, onSplit, onKind, onRoute, onDelete }: {
+ *  (Unmake route; its segment types were kept). Copy, Cut and Delete live in its Row menu. */
+export function LineEditor({ line, label, length, segment, onSegment, onSplit, onKind, onRoute, onDelete, onCopy, onCut }: {
   line: MapLine; label: string; length?: string; segment: number | null; onSegment: (index: number | null) => void;
   /** Add a point in the middle of segment `index`. */
   onSplit: (index: number) => void;
   /** `index` null = every segment. */
   onKind: (index: number | null, kind: SegmentKind) => void;
   /** Make the open Line a Route (true) or a plain Line again (false). */
-  onRoute: (route: boolean) => void; onDelete: () => void;
+  onRoute: (route: boolean) => void; onDelete: () => void; onCopy: () => void; onCut: () => void;
 }) {
   const kinds = new Set(line.segments);
   /** Plain / Wall / Door as text toggles; `value` null (a mixed Line) presses none. */
@@ -44,7 +45,7 @@ export function LineEditor({ line, label, length, segment, onSegment, onSplit, o
         <button className="text-action" onClick={() => onSegment(null)}>All segments</button>
       </>}
       {!line.closed && <button className="text-action" onClick={() => onRoute(!line.route)} title={line.route ? "Turn this Route back into a Line" : "Turn this Line into a Route that shows its length"}>{line.route ? "Unmake route" : "Make route"}</button>}
-      <button className="text-action danger" aria-label={`Delete ${label}`} onClick={onDelete}>Delete</button>
+      <RowMenu label={`Actions for ${label}`} items={[{ label: "Copy", onSelect: onCopy }, { label: "Cut", onSelect: onCut }, { label: "Delete", danger: true, onSelect: onDelete }]} />
     </div>
   );
 }
