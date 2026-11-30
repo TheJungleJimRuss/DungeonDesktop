@@ -1,7 +1,7 @@
-import { useRef } from "react";
 import type { Bounds, Pt } from "./geometry";
 import { unitsPerSquare } from "./lines";
 import { ScreenSized } from "./ScreenSized";
+import { useHandleDrag } from "./useHandleDrag";
 
 /** Screen pixels between the points and the scale box, so a corner handle never sits on a point handle. */
 const SCALE_PAD_PX = 10;
@@ -16,7 +16,7 @@ export function ScaleHandles({ bounds: b, label, pxPerSquare, svgPoint, onStart,
   bounds: Bounds; label: string; pxPerSquare: number; svgPoint: (e: { clientX: number; clientY: number }) => Pt | null;
   onStart: (at: Pt) => void; onMove: (at: Pt) => void; onDrop: (at: Pt) => void; onCancel: () => void;
 }) {
-  const active = useRef<Corner | null>(null); // a ref, so the lostpointercapture right after a release already sees it ended
+  const drag = useHandleDrag<Corner>(svgPoint, { onStart: (_c, at) => onStart(at), onMove: (_c, at) => onMove(at), onDrop: (_c, at) => onDrop(at), onCancel });
   if (b.x1 - b.x0 <= 0 && b.y1 - b.y0 <= 0) return null;
   const u = unitsPerSquare(pxPerSquare), pad = SCALE_PAD_PX / pxPerSquare;
   const x0 = (b.x0 - pad) * u, y0 = (b.y0 - pad) * u, x1 = (b.x1 + pad) * u, y1 = (b.y1 + pad) * u;
@@ -27,11 +27,7 @@ export function ScaleHandles({ bounds: b, label, pxPerSquare, svgPoint, onStart,
       {CORNERS.map((c) => (
         <ScreenSized key={c} x={at[c][0]} y={at[c][1]}>
           <rect className={`map-scale-handle ${c}`} x={-5} y={-5} width={10} height={10} pointerEvents="all" role="button" tabIndex={-1} aria-label={`Scale ${label} from ${c} corner`}
-            onPointerDown={(e) => { e.stopPropagation(); if (e.button !== 0) return; const q = svgPoint(e); if (!q) return; (e.currentTarget as Element).setPointerCapture?.(e.pointerId); active.current = c; onStart(q); }}
-            onPointerMove={(e) => { if (active.current === c) { const q = svgPoint(e); if (q) onMove(q); } }}
-            onPointerUp={(e) => { if (active.current === c) { const q = svgPoint(e); active.current = null; if (q) onDrop(q); else onCancel(); } }}
-            onPointerCancel={() => { if (active.current === c) { active.current = null; onCancel(); } }}
-            onLostPointerCapture={() => { if (active.current === c) { active.current = null; onCancel(); } }} />
+            {...drag(c)} />
         </ScreenSized>
       ))}
     </g>

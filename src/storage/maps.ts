@@ -7,9 +7,13 @@ import type { CombatantKind } from "../combat/rules";
 
 export type SegmentKind = "plain" | "wall" | "door";
 export interface MapPoint { x: number; y: number; }
+/** A Circle's centre and radius, in squares (spec 0017). */
+export interface CircleGeom { x: number; y: number; r: number }
 /** A drawn Line (later tickets). `segments[i]` describes points i to i+1; a closed Line has one more (last back to first). */
 export interface MapLine {
   id: string; points: MapPoint[]; closed: boolean; segments: SegmentKind[]; route?: true;
+  /** Present when the Shape is a Circle (spec 0017): centre and radius in squares. `points` then hold its derived outline (circleOutline), never edited directly. */
+  circle?: CircleGeom;
   /** Present when the Shape is an Area. `holes`: parts cut out of it (rings of points in squares, strictly inside the outline, not overlapping); absent = none. */
   /** `priority`: how far out its label stays (absent: normal). `locked`: a single click passes through it; only a double-click selects it (absent: unlocked). */
   area?: { kind: string; color: string; name?: string; locationId?: string; holes?: MapPoint[][]; priority?: AreaPriority; locked?: true };

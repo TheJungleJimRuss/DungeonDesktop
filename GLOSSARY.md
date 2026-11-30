@@ -18,6 +18,8 @@ _Avoid_: World Map, Battle Map (both are just Maps); scale map, region map.
 
 **Shape**: A Line closed back on its first point. Its segments can be walls or doors like a Line's.
 
+**Circle**: A Shape that stays a true circle, drawn with the Circle tool by dragging out from its centre and resized by its radius. Its whole outline is plain or a wall. It can become an Area and have Holes; a Notch, or Turn into Shape, makes it an ordinary Shape with points.
+
 **Wall**: A Line or Shape segment drawn as a barrier. It is only drawn, never enforced on Tokens or sight.
 
 **Door**: A Line or Shape segment drawn as a gap with a door mark.

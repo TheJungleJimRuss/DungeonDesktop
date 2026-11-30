@@ -47,13 +47,18 @@ export const newLine = (points: Pt[], closed: boolean): MapLine => ({
   id: crypto.randomUUID(), points, closed, segments: Array<SegmentKind>(closed ? points.length : points.length - 1).fill("plain"),
 });
 
-/** What a Line is called in labels and counts: Area, Route, Shape or Line. */
-export const lineNoun = (l: MapLine) => (l.area ? "Area" : l.route ? "Route" : l.closed ? "Shape" : "Line");
+/** What a Line is called in labels and counts: Area, Route, Circle, Shape or Line. */
+export const lineNoun = (l: MapLine) => (l.area ? "Area" : l.route ? "Route" : l.circle ? "Circle" : l.closed ? "Shape" : "Line");
 
-/** "Line 1", "Shape 2", "Route 1": numbered by order among Lines of the same kind. */
+/** "Line 1", "Shape 2", "Circle 1", "Route 1": numbered by order among Lines of the same kind (Circles apart from other Shapes). */
 export function lineLabels(lines: MapLine[]): Map<string, string> {
-  let open = 0, shapes = 0, routes = 0;
-  return new Map(lines.map((l) => [l.id, l.route && !l.closed ? `Route ${++routes}` : l.closed ? `Shape ${++shapes}` : `Line ${++open}`]));
+  const counts = new Map<string, number>();
+  return new Map(lines.map((l) => {
+    const noun = lineNoun({ ...l, area: undefined, route: l.route && !l.closed ? true : undefined }); // numbered by shape, an Area by its Line's
+    const n = (counts.get(noun) ?? 0) + 1;
+    counts.set(noun, n);
+    return [l.id, `${noun} ${n}`];
+  }));
 }
 
 /** Split segment `index` by adding a point at `at` (a point on it): the two halves keep the original's type. */

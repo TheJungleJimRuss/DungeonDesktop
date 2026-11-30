@@ -1,4 +1,5 @@
-import { splitSegment } from "./lines";
+import { lineLabels, splitSegment } from "./lines";
+import { newCircle } from "./circle";
 import type { MapLine } from "../storage/maps";
 
 const line = (closed: boolean): MapLine => ({
@@ -19,5 +20,13 @@ describe("splitSegment", () => {
   });
   it("ignores an index that is not a segment", () => {
     expect(splitSegment(line(false), 5, { x: 0, y: 0 })).toEqual(line(false));
+  });
+});
+
+describe("lineLabels", () => {
+  it("numbers Circles apart from other Shapes", () => {
+    const c1 = { ...newCircle({ x: 0, y: 0, r: 1 }), id: "c1" }, c2 = { ...newCircle({ x: 5, y: 0, r: 1 }), id: "c2" };
+    const got = lineLabels([line(true), c1, { ...line(true), id: "b" }, c2, { ...line(false), id: "o" }]);
+    expect([...got.values()]).toEqual(["Shape 1", "Circle 1", "Shape 2", "Circle 2", "Line 1"]);
   });
 });

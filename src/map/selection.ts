@@ -48,7 +48,7 @@ export const addItems = (sel: readonly SelItem[], items: readonly SelItem[]): Se
 /** The selected items that still exist on `map` (a delete elsewhere drops them). */
 export const existing = (sel: readonly SelItem[], map: MapItems): SelItem[] => { const all = itemsOf(map); return sel.filter((s) => hasItem(all, s)); };
 
-const ORDER = ["Line", "Shape", "Route", "Area", "Marker", "Token", "Party Token"] as const;
+const ORDER = ["Line", "Shape", "Circle", "Route", "Area", "Marker", "Token", "Party Token"] as const;
 
 /** "3 selected (2 Areas, 1 Marker)": the count by kind, in glossary nouns, in a fixed order. */
 export function selectionSummary(sel: readonly SelItem[], lines: readonly MapLine[]): string {

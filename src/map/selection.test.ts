@@ -25,6 +25,8 @@ describe("Map selection", () => {
     expect(selectionSummary(s, m.lines)).toBe("3 selected (2 Areas, 1 Marker)");
     expect(selectionSummary([{ kind: "token", id: "t1" }, { kind: "party", id: "party-token" }, { kind: "line", id: "r1" }, { kind: "line", id: "l1" }], m.lines))
       .toBe("4 selected (1 Line, 1 Route, 1 Token, 1 Party Token)");
+    const c = line("c1", { closed: true, circle: { x: 0, y: 0, r: 1 } });
+    expect(selectionSummary([{ kind: "line", id: "c1" }, { kind: "line", id: "l1" }], [...m.lines, c])).toBe("2 selected (1 Line, 1 Circle)");
   });
 
   it("keeps only items that exist and deletes all selected at once", () => {

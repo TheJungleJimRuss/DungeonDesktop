@@ -17,7 +17,7 @@ describe("scaleBar", () => {
   });
 });
 
-import { BATTLE_PX_PER_SQUARE, MAX_PX_PER_SQUARE, FEET_PER_SQUARE, MIN_PX_PER_SQUARE, battleView, clampPxPerSquare, fitView, formatSquares, gridLadder, mapBounds } from "./scale";
+import { BATTLE_PX_PER_SQUARE, MAX_PX_PER_SQUARE, FEET_PER_SQUARE, MIN_PX_PER_SQUARE, battleView, clampPxPerSquare, fitView, formatRadius, formatSquares, gridLadder, mapBounds } from "./scale";
 
 describe("formatSquares (5 ft per square)", () => {
   it("reads ft below 1,000 ft and mi from there", () => {
@@ -27,6 +27,16 @@ describe("formatSquares (5 ft per square)", () => {
     expect(formatSquares(200)).toBe("0.19 mi");
     expect(formatSquares(1056)).toBe("1 mi");
     expect(formatSquares(0)).toBe("0 ft");
+  });
+});
+describe("formatRadius (a Circle's radius)", () => {
+  it("reads whole ft below 1,000 ft and mi to two decimals from there", () => {
+    expect(formatRadius(3.01)).toBe("15 ft");
+    expect(formatRadius(1.5)).toBe("8 ft");
+    expect(formatRadius(199.8)).toBe("999 ft");
+    expect(formatRadius(199.95)).toBe("0.19 mi");
+    expect(formatRadius(1320)).toBe("1.25 mi");
+    expect(formatRadius(0)).toBe("0 ft");
   });
 });
 describe("zoom limits and battle scale", () => {

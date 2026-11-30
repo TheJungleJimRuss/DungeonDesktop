@@ -1,6 +1,7 @@
-import type { MapLine } from "../storage/maps";
+import type { CircleGeom, MapLine, SegmentKind } from "../storage/maps";
 import { boundsOf, filledArea, pointInArea, type Pt } from "./geometry";
 import { INK_DEFAULTS } from "../theme/inks";
+import { circleOutline, mapCircle } from "./circle";
 
 export const DEFAULT_AREA_KIND = "Area", DEFAULT_AREA_COLOR = INK_DEFAULTS.area;
 
@@ -39,17 +40,31 @@ export function movePoint(l: MapLine, hole: number | undefined, index: number, a
   return { ...l, area: { ...l.area, holes: l.area.holes.map((h, k) => (k === hole ? set(h) : h)) } };
 }
 
-/** The Line with `f` applied to every point: the outline's and, for an Area, its Holes' (used for drags and the anchor conversion). */
+/** The Line with `f` applied to every point: the outline's and, for an Area, its Holes' (used for drags and the anchor conversion).
+ *  A Circle maps its centre and radius instead, and its outline is regenerated from them (circleOutline), so the two never drift apart. */
 export function mapLinePoints(l: MapLine, f: (p: Pt) => Pt): MapLine {
-  const points = l.points.map(f);
-  if (!l.area?.holes) return { ...l, points };
-  return { ...l, points, area: { ...l.area, holes: l.area.holes.map((h) => h.map(f)) } };
+  const circle = l.circle && mapCircle(l.circle, f);
+  const out = circle ? { ...l, points: circleOutline(circle), circle } : { ...l, points: l.points.map(f) };
+  if (!l.area?.holes) return out;
+  return { ...out, area: { ...l.area, holes: l.area.holes.map((h) => h.map(f)) } };
 }
 
 /** The Line scaled by `k` about `centre`: every outline point and, for an Area, every Hole point; everything else is kept. */
 export function scaleLine(l: MapLine, centre: Pt, k: number): MapLine {
   return mapLinePoints(l, (p) => ({ x: centre.x + (p.x - centre.x) * k, y: centre.y + (p.y - centre.y) * k }));
 }
+
+/** A Circle with radius `r` about its unchanged centre (its Holes scale with it); anything else is returned as is. */
+export function withRadius(l: MapLine, r: number): MapLine {
+  const c = l.circle;
+  if (!c || !(c.r > 0)) return l;
+  const out = scaleLine(l, c, r / c.r);
+  return { ...out, circle: { ...out.circle!, r } };
+}
+
+/** A radius-handle drag's radius: the pointer's distance from the centre, but never below `minR` (squares), unless the Circle is already smaller,
+ *  in which case it can't shrink further but is never pushed bigger. */
+export const dragRadius = (c: CircleGeom, to: Pt, minR: number) => Math.max(Math.hypot(to.x - c.x, to.y - c.y), Math.min(c.r, minR));
 
 /** The scale factor of a corner drag: the pointer's distance from `centre` over the press's (1 when the press was at the centre),
  *  clamped so a shape whose larger side is `size` never drops below `minSize` (1 when it has no size). A shape already below
@@ -64,4 +79,16 @@ export function scaleFactor(centre: Pt, from: Pt, to: Pt, size: number, minSize:
 export function scaleBasis(l: MapLine): { centre: Pt; size: number } {
   const b = boundsOf(l.points);
   return { centre: { x: (b.x0 + b.x1) / 2, y: (b.y0 + b.y1) / 2 }, size: Math.max(b.x1 - b.x0, b.y1 - b.y0) };
+}
+
+/** Saves what a cut or a normalise gave on an Area's Line: new Holes (no Holes drops `holes`), and, when `outline` is given (a Notch),
+ *  the new outline and segment kinds. A Hole keeps a Circle a Circle; a Notch rewrites its outline, so `circle` is dropped and it
+ *  becomes an ordinary Shape (spec 0017). Anything not an Area comes back unchanged. */
+export function applyAreaCut(l: MapLine, r: { holes: Pt[][]; outline?: Pt[]; segments?: SegmentKind[] }): MapLine {
+  if (!l.area) return l;
+  const { holes: _old, ...area } = l.area;
+  const next: MapLine = { ...l, area: r.holes.length ? { ...area, holes: r.holes } : area };
+  if (!r.outline) return next;
+  const { circle: _c, ...shape } = next;
+  return { ...shape, points: r.outline, segments: r.segments ?? l.segments };
 }

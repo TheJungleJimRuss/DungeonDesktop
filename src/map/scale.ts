@@ -28,6 +28,13 @@ export function formatSquares(squares: number): string {
   return Math.abs(ft) >= MILES_FROM_FEET ? `${+(ft / FEET_PER_MILE).toFixed(2)} mi` : `${+ft.toFixed(2)} ft`;
 }
 
+/** A Circle's radius from a count of base squares (spec 0017): whole ft below 1,000 ft, mi from there to two decimals at most ("15 ft", "1.25 mi").
+ *  Rounder than formatSquares, since a dragged radius is never exact; the ruler and Routes keep formatSquares. */
+export function formatRadius(squares: number): string {
+  const ft = Math.round(Math.abs(squares) * FEET_PER_SQUARE);
+  return ft >= MILES_FROM_FEET ? `${+(Math.abs(squares) * FEET_PER_SQUARE / FEET_PER_MILE).toFixed(2)} mi` : `${ft} ft`;
+}
+
 /** The grid ladder in feet: the 1, 2, 5 series, but never finer than the 5 ft base square (2.5 ft and below are not wanted), up to 500 ft;
  *  then miles (1, 2, 5, 10, 20 ... mi). 500 ft to 1 mi (5,280 ft) is one rung. */
 function ladderStep(i: number): number {

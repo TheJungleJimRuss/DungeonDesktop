@@ -788,6 +788,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .map-draw-surface { fill:transparent; cursor:crosshair; }
 .map-draft-line { stroke:var(--c-map-select); stroke-width:calc(2px * var(--ui)); } .map-draft-line.preview { stroke-dasharray:calc(6px * var(--ui)); opacity:.7; }
 .map-draft-point { r:calc(4px * var(--ui)); fill:var(--c-map-select); } .map-draft-point.first { r:calc(6px * var(--ui)); }
+.map-circle-radius { fill:var(--c-map-ink); font-size:14px; font-weight:700; paint-order:stroke; stroke:var(--c-map-bg); stroke-width:4px; stroke-linejoin:round; }
 .map-line-editor { flex-wrap:wrap; } .map-line-editor .segment-kinds { gap:4px; flex-wrap:nowrap; }
 .map-area-fill { fill-opacity:.28; cursor:pointer; }
 .map-area.selected .map-area-fill { fill-opacity:.4; }
@@ -830,6 +831,8 @@ button.ink-swatch[aria-pressed="true"] { outline:2px solid var(--c-focus, curren
 .map-scale-handle { fill:var(--c-map-bg); stroke:var(--c-map-select); stroke-width:1.5px; outline:none; }
 .map-scale-handle.top-left, .map-scale-handle.bottom-right { cursor:nwse-resize; }
 .map-scale-handle.top-right, .map-scale-handle.bottom-left { cursor:nesw-resize; }
+.map-circle-radius-handle { cursor:ew-resize; }
+.map-circle-centre { fill:var(--c-map-select); stroke:var(--c-map-bg); stroke-width:1.5px; cursor:move; outline:none; }
 
 /* ---- Book type (spec 0013 ticket 03) ---- */
 /* Blackletter only on the title roles: campaign name, Mode and panel titles, Stat Block and NPC names, dialog titles.

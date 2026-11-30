@@ -26,6 +26,9 @@ const fromRing = (ring: Ring): Pt[] => {
   if (out.length > 1 && out[0].x === out[out.length - 1].x && out[0].y === out[out.length - 1].y) out.pop();
   return out;
 };
+/** A ring rounded as a clipped ring is (see fromRing): what an untouched outline comes back as. A Circle's outline is irrational, so
+ *  comparing the clipped outline with the stored one would see the rounding as a change (a Notch); compare with this instead. */
+const rounded = (pts: Pt[]): Pt[] => fromRing(toRing(pts));
 const TOL = 1e-7;
 const onSeg = (p: Pt, a: Pt, b: Pt) => distanceToSegment(p, a, b) < TOL;
 const onRing = (p: Pt, ring: Pt[]) => ring.some((a, i) => onSeg(p, a, ring[(i + 1) % ring.length]));
@@ -78,10 +81,11 @@ export function cutArea(outline: Pt[], holes: Pt[][], cutter: Pt[], kinds: Segme
   if (result.length > 1) return { kind: "split" };
   const [outer, ...inner] = result[0].map(fromRing);
   const newHoles = inner.filter((h) => h.length >= 3);
-  const before = filledArea(outline, holes), after = filledArea(outer, newHoles), scale = Math.max(1, polygonArea(outline));
+  const was = rounded(outline);
+  const before = filledArea(was, holes.map(rounded)), after = filledArea(outer, newHoles), scale = Math.max(1, polygonArea(outline));
   if (Math.abs(before - after) <= EPS * scale) return { kind: "miss" };
   // The outer ring keeps the outline's whole area only when the cut stayed inside it (a cut can only shrink the outer ring).
-  const sameOutline = Math.abs(polygonArea(outer) - polygonArea(outline)) <= EPS * scale;
+  const sameOutline = Math.abs(polygonArea(outer) - polygonArea(was)) <= EPS * scale;
   // A Hole must be strictly inside, and the outline one simple ring: a Hole touching the outline (even at one point) or an outline
   // touching itself is refused.
   if (!holesSimple(newHoles)) return { kind: "touch" };
@@ -115,7 +119,7 @@ export function normaliseArea(outline: Pt[], holes: Pt[][], kinds: SegmentKind[]
   const [outer, ...inner] = result[0].map(fromRing);
   const newHoles = inner.filter((h) => h.length >= 3), scale = Math.max(1, polygonArea(outline));
   if (!holesSimple(newHoles)) return { kind: "touch" };
-  if (Math.abs(polygonArea(outer) - polygonArea(outline)) <= EPS * scale) {
+  if (Math.abs(polygonArea(outer) - polygonArea(rounded(outline))) <= EPS * scale) {
     if (newHoles.some((h) => ringsTouch(h, outline))) return { kind: "touch" };
     return { kind: "ok", holes: kept(newHoles, holes) };
   }

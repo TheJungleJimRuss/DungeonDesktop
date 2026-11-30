@@ -51,9 +51,15 @@ function diffItems<T extends { id: string }>(before: T[], after: T[]): ItemChang
   return out;
 }
 
+/** Equal up to rounding at the size of the coordinates involved (`scale`): far from the origin a move rounds by more than 1e-9 squares. */
+const near = (a: number, b: number, scale: number) => Math.abs(a - b) <= Math.max(1e-9, 1e-12 * Math.abs(scale));
+
 /** Every point moved by the same amount (and nothing else changed). */
-const translated = (a: MapPoint[], b: MapPoint[]) =>
-  a.length === b.length && a.length > 0 && a.every((p, i) => Math.abs((b[i].x - p.x) - (b[0].x - a[0].x)) < 1e-9 && Math.abs((b[i].y - p.y) - (b[0].y - a[0].y)) < 1e-9);
+const translated = (a: MapPoint[], b: MapPoint[]) => {
+  if (a.length !== b.length || a.length === 0) return false;
+  const dx = b[0].x - a[0].x, dy = b[0].y - a[0].y;
+  return a.every((p, i) => near(b[i].x - p.x, dx, Math.max(Math.abs(p.x), Math.abs(b[i].x))) && near(b[i].y - p.y, dy, Math.max(Math.abs(p.y), Math.abs(b[i].y))));
+};
 
 function labelFor(s: Omit<MapStep, "label">): string {
   const n = s.lines.length + s.markers.length + s.tokens.length + (s.party ? 1 : 0);
@@ -64,10 +70,11 @@ function labelFor(s: Omit<MapStep, "label">): string {
     const c = s.lines[0], noun = lineNoun((c.after ?? c.before)!);
     const v = verb(c, "Draw", "Delete");
     if (v) return `${v} ${noun}`;
-    const { points: pb, area: ab, ...rb } = c.before!, { points: pa, area: aa, ...ra } = c.after!;
+    const { points: pb, area: ab, circle: cb, ...rb } = c.before!, { points: pa, area: aa, circle: ca, ...ra } = c.after!;
+    const circleKept = !cb === !ca && (!cb || near(cb.r, ca!.r, Math.max(Math.abs(cb.x), Math.abs(cb.y), Math.abs(ca!.x), Math.abs(ca!.y), cb.r))); // a Circle moves with its outline (points are regenerated from it)
     const { holes: hb, ...restB } = ab ?? {}, { holes: ha, ...restA } = aa ?? {};
     const holesMoved = !hb && !ha || (hb?.length === ha?.length && (hb ?? []).every((h, i) => translated(h, ha![i])));
-    return same(rb, ra) && same(restB, restA) && translated(pb, pa) && holesMoved ? `Move ${noun}` : `Edit ${noun}`;
+    return same(rb, ra) && same(restB, restA) && translated(pb, pa) && holesMoved && circleKept ? `Move ${noun}` : `Edit ${noun}`;
   }
   const point = (c: ItemChange<MapMarker | MapToken>, noun: string, add: string) => {
     const v = verb(c, add, "Delete");

@@ -2,6 +2,7 @@ import { useRef } from "react";
 import { areaPriorityOf, type MapLine } from "../storage/maps";
 import { unitsPerSquare } from "./lines";
 import { areaAt } from "./areas";
+import { circlePath } from "./circle";
 import { OnTop, ScreenSized } from "./ScreenSized";
 import { AREA_MIN_PX, areaLabelOpacity, boundsOf, fadeBySize, pointInArea, pointInPolygon, ringPath, snapToStep, type Pt } from "./geometry";
 
@@ -79,13 +80,18 @@ export function AreasLayer({ lines, pxPerSquare, full, labelOf, labelAt, selecte
       {lines.map((l) => {
         if (!l.area || !l.closed) return null;
         const c = labelAt(l.id);
-        const d = [l.points, ...(l.area.holes ?? [])].map((r) => ringPath(r, U)).join(" ");
+        // A Circle Area stays round: a <circle> without Holes, else two arcs plus the Hole rings (even-odd), never its polygon outline.
+        const holes = l.area.holes ?? [], circ = l.circle;
+        const d = [circ ? circlePath(circ, U) : ringPath(l.points, U), ...holes.map((r) => ringPath(r, U))].join(" ");
+        const round = !!circ && !holes.length;
+        const Fill = round ? "circle" : "path"; // a tag name, so the element is stable across renders
+        const shape = round ? { cx: circ!.x * U, cy: circ!.y * U, r: circ!.r * U, "data-circle-area": l.id } : { d, fillRule: "evenodd" as const };
         const text = labelOf(l.area);
         const b = boundsOf(l.points), forced = full.has(l.id);
         const sizePx = Math.max(b.x1 - b.x0, b.y1 - b.y0) * pxPerSquare;
         const fade = forced ? 1 : fadeBySize(sizePx, AREA_MIN_PX);
         const labelFade = forced ? 1 : areaLabelOpacity(fade, (b.x1 - b.x0) * pxPerSquare, text, areaPriorityOf(l.area), sizePx);
-        if (covers(l)) return <path key={l.id} d={d} className="map-area-fill map-area-backdrop" fill={l.area.color} fillRule="evenodd" data-area={l.id} pointerEvents="none" />;
+        if (covers(l)) return <Fill key={l.id} {...shape} className="map-area-fill map-area-backdrop" fill={l.area.color} data-area={l.id} pointerEvents="none" />;
         if (fade <= 0) return labelFade > 0 ? ( // a Highest or Always Area too small to draw: a dot and its label
           <g key={l.id} className="map-area map-area-faded">
             <ScreenSized x={c.x * U} y={c.y * U}><circle r={3} fill={l.area.color} className="map-area-dot" pointerEvents="none" /></ScreenSized>
@@ -94,7 +100,7 @@ export function AreasLayer({ lines, pxPerSquare, full, labelOf, labelAt, selecte
         ) : null;
         return (
           <g key={l.id} className={"map-area" + (l.id === selectedId || picked?.has(l.id) ? " selected" : "")}>
-            <path d={d} className="map-area-fill" fill={l.area.color} fillRule="evenodd" opacity={fade} data-area={l.id} role={selectable ? "button" : undefined} aria-label={selectable ? `Area ${text}` : undefined}
+            <Fill {...shape} className="map-area-fill" fill={l.area.color} opacity={fade} data-area={l.id} role={selectable ? "button" : undefined} aria-label={selectable ? `Area ${text}` : undefined}
               tabIndex={-1} pointerEvents={selectable ? undefined : "none"} onPointerDown={down(l.id)} onPointerMove={move} onPointerUp={up}
               onClick={(e) => { if (justDragged.current) { justDragged.current = false; return; } pick(l, e, e.shiftKey ? hittable : clickable); }}
               onDoubleClick={(e) => pick(l, e, hittable)} />

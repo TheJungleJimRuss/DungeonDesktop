@@ -26,10 +26,14 @@ import { TOKEN_MIN_PX, boundsIntersect, boundsOf, fadeBySize, labelPoint, pointI
 import { anchorFor, toLocal, toWorld } from "../map/anchor";
 import { LinesLayer, PointHandles } from "../map/LinesLayer";
 import { DrawLayer } from "../map/DrawLayer";
+import { CircleDrawLayer } from "../map/CircleDrawLayer";
+import { useCircleDraw } from "../map/useCircleDraw";
+import { circleToShape, newCircle } from "../map/circle";
 import { LineEditor } from "../map/LineEditor";
 import { AreasLayer, HoleEdges } from "../map/AreasLayer";
 import { AreaEditor } from "../map/AreaEditor";
-import { areaLabel, mapLinePoints, movePoint, scaleBasis, scaleFactor, scaleLine } from "../map/areas";
+import { applyAreaCut, areaLabel, dragRadius, mapLinePoints, movePoint, scaleBasis, scaleFactor, scaleLine, withRadius } from "../map/areas";
+import { CircleHandles, type CircleHandle } from "../map/CircleHandles";
 import { ScaleHandles } from "../map/ScaleHandles";
 import { cutArea, normaliseArea } from "../map/cut";
 import { MarkersLayer } from "../map/MarkersLayer";
@@ -63,10 +67,11 @@ export const PARTY_MIN_PX = 14;
 const KEYS: Record<string, [number, number]> = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 const TOOLS: [Tool, string, string][] = [
   ["select", "Select", "Select, move and edit"], ["draw", "Draw", "Draw Lines and Shapes"],
+  ["circle", "Circle", "Draw a Circle: press at its centre and drag out the radius"],
   ["marker", "Marker", "Place a Marker"], ["ruler", "Ruler", "Measure a distance"],
 ];
 const TOOL_HINTS: Record<Exclude<Tool, "select">, string> = {
-  draw: "Click to add points", marker: "Click to place a Marker", ruler: "Press and drag, or click start then end",
+  draw: "Click to add points", circle: "Press at the centre and drag out the radius", marker: "Click to place a Marker", ruler: "Press and drag, or click start then end",
 };
 
 /** One Map: settings, Tokens and the endless zoomable canvas. Keyed by Map id, so each Map keeps its own view.
@@ -316,7 +321,7 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
   const rulerDown = (q: Pt | null) => { if (q && (!rule || rule.locked)) setRule({ a: q, b: q, locked: false }); };
   const rulerOver = (q: Pt | null) => { if (q && rule && !rule.locked && !same(q, rule.b)) setRule({ ...rule, b: q }); };
   const rulerEnd = (q: Pt | null, e?: { shiftKey?: boolean }) => { if (q && rule && !rule.locked && !same(q, rule.a)) { setRule({ ...rule, b: q, locked: true }); backToSelect(e); } };
-  const pickTool = (t: Tool) => { setTool((cur) => (cur === t && t !== "select" ? "select" : t)); setRule(null); setDraft([]); setSubtract(null); setSel([]); };
+  const pickTool = (t: Tool) => { setTool((cur) => (cur === t && t !== "select" ? "select" : t)); setRule(null); setDraft([]); circleDraw.cancel(); setSubtract(null); setSel([]); };
   // Finishing an action (a Line, a Marker, a measurement) goes back to Select, unless Shift is held: then the tool stays for another.
   const shiftHeld = useRef(false);
   useEffect(() => {
@@ -342,6 +347,12 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
   const [shift, setShift] = useState<{ id: string; by: Pt } | null>(null);
   // A corner-handle scale (`scaling`): factor `k` about `centre` (world space, the centre of the stored points' box); `from` is where the press began.
   const [scaling, setScaling] = useState<{ id: string; centre: Pt; size: number; from: Pt; k: number } | null>(null);
+  // A lone Circle's handle drag (spec 0017): its centre handle moves it by `to - from`; its radius handle sets the radius to the pointer's
+  // distance from the centre (never below half SCALE_MIN_PX across). World space, unsnapped; saved on release, Esc cancels.
+  const [circleEdit, setCircleEdit] = useState<{ id: string; handle: CircleHandle; from: Pt; to: Pt } | null>(null);
+  const circleEdited = (l: MapLine, e: NonNullable<typeof circleEdit>): MapLine => !l.circle ? l
+    : e.handle === "centre" ? mapLinePoints(l, (p) => ({ x: p.x + e.to.x - e.from.x, y: p.y + e.to.y - e.from.y }))
+    : withRadius(l, dragRadius(l.circle, e.to, SCALE_MIN_PX / 2 / pxPerSquare));
   // Selection drag and selection scale (2+ selected, Select tool): src/map/useSelectionDrag.ts. One undo step on release; a Party Token in the
   // selection that lands on a linked Marker or Area sets the party location.
   const transformSelection = (fn: (m: MapRecord) => MapRecord, label: string, mergeKey?: MergeKey) => {
@@ -368,6 +379,7 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
   const plus = (p: Pt, by: Pt) => ({ x: p.x + by.x, y: p.y + by.y });
   const live = (l: MapLine): MapLine => moved?.id === l.id ? movePoint(l, moved.hole, moved.index, moved.at)
     : shift?.id === l.id ? mapLinePoints(l, (p) => plus(p, shift.by))
+    : circleEdit?.id === l.id ? circleEdited(l, circleEdit)
     : selDrag.liveLine(l) ?? (scaling?.id === l.id ? scaleLine(l, scaling.centre, scaling.k) : l);
   // Only what meets the view is rendered (a margin covers strokes and badges, which are in screen pixels).
   const near = (px: number) => px / pxPerSquare; // a margin in screen pixels, in squares
@@ -376,9 +388,9 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
   // An Area's label point, found on the stored (world) arrays so labelPoint's per-array cache hits on every render, then made anchor-relative.
   const worldById = new Map(worldLines.map((l) => [l.id, l]));
   const areaLabelAt = (id: string) => { const w = worldById.get(id)!; return L(labelPoint(w.points, w.area?.holes)); };
-  const fullIds = new Set([...sel.filter((s) => s.kind === "line").map((s) => s.id), moved?.id, shift?.id, scaling?.id].filter((x): x is string => !!x)); // selected or being dragged: never faded
+  const fullIds = new Set([...sel.filter((s) => s.kind === "line").map((s) => s.id), moved?.id, shift?.id, scaling?.id, circleEdit?.id].filter((x): x is string => !!x)); // selected or being dragged: never faded
   const selected = map.lines.find((l) => l.id === selLine);
-  const selLocal = selected && (() => { const l = live(selected); return { ...l, points: l.points.map(L) }; })(); // the selected Line as drawn, anchor-relative
+  const selLocal = selected && (() => { const l = live(selected); return mapLinePoints(l, L); })(); // the selected Line as drawn, anchor-relative
   const marker = map.markers.find((k) => k.id === selMarker);
   // A selected Marker never fades (like a selected Token), so zooming out keeps it selected.
   const locations = useLocations(campaignId) ?? [];
@@ -427,7 +439,7 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
     const r = cutArea(target.points, target.area.holes ?? [], cutter.points, target.segments);
     if (r.kind === "hole") {
       setSubtract(null);
-      void patchLine(target.id, (l) => (l.area ? { ...l, area: { ...l.area, holes: r.holes } } : l), "Cut Area");
+      void patchLine(target.id, (l) => applyAreaCut(l, { holes: r.holes }), "Cut Area"); // a Circle stays a Circle
       return;
     }
     if (r.kind === "notch") { setNotch({ id: target.id, cutter: id, outline: r.outline, segments: r.segments, holes: r.holes }); return; }
@@ -437,12 +449,8 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
     miss: `That shape doesn't overlap ${subLabel}`, erase: `That cut would remove all of ${subLabel}`, split: `That cut would split ${subLabel} in two`,
     touch: `That cut touches the edge of ${subLabel}`, hole: `That cut no longer crosses the edge of ${subLabel}`,
   })[kind];
-  /** Saves a new outline, its segment kinds and Holes on the Area's Line (no Holes drops `holes`). */
-  const saveArea = (id: string, r: { outline: Pt[]; segments: SegmentKind[]; holes: Pt[][] }, label?: string) => patchLine(id, (l) => {
-    if (!l.area) return l;
-    const { holes: _old, ...area } = l.area;
-    return { ...l, points: r.outline, segments: r.segments, area: r.holes.length ? { ...area, holes: r.holes } : area };
-  }, label);
+  /** Saves Holes, and a new outline with its segment kinds when given, on the Area's Line (see applyAreaCut: a new outline makes a Circle a Shape). */
+  const saveArea = (id: string, r: { outline?: Pt[]; segments?: SegmentKind[]; holes: Pt[][] }, label?: string) => patchLine(id, (l) => applyAreaCut(l, r), label);
   /** "Cut notch?" Yes. From Subtract shape: cut again from what is stored now (the preview came from the same data); the cutter stays. From
    *  a point drag: save the previewed Area. The Area stays selected. */
   const confirmNotch = () => {
@@ -461,7 +469,7 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
   const dropAreaPoint = (l: MapLine, hole: number | undefined, index: number, at: Pt) => {
     const next = movePoint(l, hole, index, at), label = l.area ? areaText(l.area) : "";
     const r = normaliseArea(next.points, next.area?.holes ?? [], next.segments);
-    if (r.kind === "ok") void saveArea(l.id, { outline: next.points, segments: next.segments, holes: r.holes });
+    if (r.kind === "ok") void saveArea(l.id, hole === undefined ? { outline: next.points, segments: next.segments, holes: r.holes } : { holes: r.holes });
     else if (r.kind === "notch") setNotch({ id: l.id, outline: r.outline, segments: r.segments, holes: r.holes });
     else setDragRefused({ id: l.id, text: {
       split: `That would split ${label} in two`, erase: `That would remove all of ${label}`, touch: `That would make the edge of ${label} touch a Hole or itself`,
@@ -507,6 +515,11 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
     const l = newLine(points, closed), back = backToSelect(e); // the tool changes at once, so no click lands in a new draft
     void change((m) => ({ ...m, lines: [...m.lines, l] })).then(() => { if (back) pickLine(l.id); });
   };
+  // The Circle tool (spec 0017): press at the centre, drag out the radius (never snapped); the release saves it as one undo step.
+  const circleDraw = useCircleDraw((e) => worldFree(e), () => pxPerSquare, (c, e) => {
+    const l = newCircle(c), back = backToSelect(e);
+    void change((m) => ({ ...m, lines: [...m.lines, l] }), "Draw Circle").then(() => { if (back) pickLine(l.id); });
+  });
   const patchLine = (id: string, fn: (l: MapLine) => MapLine, label?: string) => change((m) => ({ ...m, lines: m.lines.map((l) => (l.id === id ? fn(l) : l)) }), label);
   const tokenSel = map.tokens.find((t) => t.id === selToken);
   const deleteSelected = () => {
@@ -531,11 +544,14 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
   // "+" zooms in and "-" zooms out (claims, so a second Map panel never conflicts; ignored while typing like every shortcut).
   useShortcutClaim("Plus", true, () => zoomBy(ZOOM_STEP));
   useShortcutClaim("Minus", true, () => zoomBy(1 / ZOOM_STEP));
-  // Esc steps back inside the Map before it ever leaves for the Dashboard: cancel a scale drag, cancel Subtract shape, cancel the Line being drawn, else drop the selection,
-  // else go back to the Select tool. Only with Select and nothing in progress does Esc reach the Dashboard.
-  const escapable = !!scaling || !!selDrag.scale || !!selDrag.by || !!selBox.box || !!pending || !!sub || drawing || !!rule || tool !== "select" || sel.length > 0;
+  // Esc steps back inside the Map before it ever leaves for the Dashboard: cancel a Circle being drawn, a scale drag or a Circle handle drag, a
+  // selection drag or box, the Cut notch question, Subtract shape, the selected Hole, the Line being drawn, the measurement, else drop the
+  // selection, else go back to the Select tool. Only with Select and nothing in progress does Esc reach the Dashboard.
+  const escapable = !!circleDraw.draft || !!scaling || !!circleEdit || !!selDrag.scale || !!selDrag.by || !!selBox.box || !!pending || !!sub || drawing || !!rule || tool !== "select" || sel.length > 0;
   useShortcutClaim("Escape", escapable, () => {
-    if (scaling) setScaling(null);
+    if (circleDraw.busy()) circleDraw.cancel();
+    else if (scaling) setScaling(null);
+    else if (circleEdit) setCircleEdit(null);
     else if (selDrag.scale) selDrag.cancelScale();
     else if (selDrag.by) selDrag.cancelDrag();
     else if (selBox.box) selBox.cancel();
@@ -558,6 +574,7 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
   // Tool keys (see src/map/keys.ts). Switching tool mid-Line drops the draft, like the buttons do.
   useShortcutClaim(TOOL_KEYS.select, true, () => pickTool("select"));
   useShortcutClaim(TOOL_KEYS.draw, true, () => pickTool("draw"));
+  useShortcutClaim(TOOL_KEYS.circle, true, () => pickTool("circle"));
   useShortcutClaim(TOOL_KEYS.marker, true, () => pickTool("marker"));
   useShortcutClaim(TOOL_KEYS.ruler, true, () => pickTool("ruler"));
   useShortcutClaim(FIT_KEY, true, () => setView(fitView(mapBounds(map), size)));
@@ -651,7 +668,7 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
         {!drawing && !rule && tool !== "select" && <span className="muted" aria-label="Tool hint">{TOOL_HINTS[tool]}; hold Shift to keep the tool, Esc for Select</span>}
         {pending && (
           <span role="group" aria-label="Cut notch" className="row">
-            <span>Cut notch? The new outline of {selLabel} is shown dashed</span>
+            <span>Cut notch? The new outline of {selLabel} is shown dashed{map.lines.find((l) => l.id === pending.id)?.circle ? ". The Circle becomes a Shape." : ""}</span>
             <button className="danger" onClick={confirmNotch}>Yes</button>
             <button className="text-action" onClick={cancelNotch}>No</button>
           </span>
@@ -766,6 +783,9 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
           })()}
           {tool === "draw" && <DrawLayer box={box} points={draft.map(L)} pxPerSquare={pxPerSquare} svgPoint={svgPoint} freePoint={freePoint}
             onAdd={(p) => setDraft((d) => [...d, W(p)])} onClose={(e) => finishLine(true, e)} onFinish={(e) => finishLine(false, e)} onCancel={() => setDraft([])} />}
+          {tool === "circle" && <CircleDrawLayer box={box} pxPerSquare={pxPerSquare}
+            draft={circleDraw.draft && { ...circleDraw.draft, ...L(circleDraw.draft), edge: L(circleDraw.draft.edge) }}
+            onDown={circleDraw.start} onMove={circleDraw.move} onUp={circleDraw.end} onCancel={circleDraw.cancel} />}
           {ruler && <rect x={box.x} y={box.y} width={box.w} height={box.h} className="ruler-square"
             onPointerDown={(e) => rulerDown(rulerAt(e))} onPointerMove={(e) => rulerOver(rulerAt(e))} onPointerUp={(e) => rulerEnd(rulerAt(e), e)} />}
           {ruler && visibleSquares <= MAX_RULER_SQUARES && Array.from({ length: visibleSquares }, (_, i) => {
@@ -793,7 +813,19 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
             return <rect className="map-select-box" data-testid="select-box" x={Math.min(a.x, b.x) * U} y={Math.min(a.y, b.y) * U} width={Math.abs(b.x - a.x) * U} height={Math.abs(b.y - a.y) * U} fill="none" pointerEvents="none" />;
           })()}
           {/* The scale box (not while Subtract shape or a Notch waits), before the point handles so they stay on top. The press fixes the centre. */}
-          {tool === "select" && selected && !sub && !pending && <ScaleHandles bounds={boundsOf(selLocal!.points)} label={labels.get(selected.id)!} pxPerSquare={pxPerSquare} svgPoint={freePoint}
+          {/* A lone Circle has a centre handle and a radius handle instead (spec 0017); each drag is one undo step. */}
+          {tool === "select" && selected?.circle && selLocal?.circle && !sub && !pending && <CircleHandles circle={selLocal.circle} label={labels.get(selected.id)!}
+            resizing={circleEdit?.id === selected.id && circleEdit.handle === "radius"} pxPerSquare={pxPerSquare} svgPoint={freePoint}
+            onStart={(handle, at) => { setDragRefused(null); setCircleEdit({ id: selected.id, handle, from: W(at), to: W(at) }); }}
+            onMove={(handle, at) => { if (circleEdit?.id === selected.id && circleEdit.handle === handle) setCircleEdit({ ...circleEdit, to: W(at) }); }}
+            onCancel={() => setCircleEdit(null)}
+            onDrop={(handle, at) => {
+              if (circleEdit?.id !== selected.id || circleEdit.handle !== handle) return; // cancelled with Esc
+              const e = { ...circleEdit, to: W(at) }, noun = lineNoun(selected);
+              if (e.to.x === e.from.x && e.to.y === e.from.y) { setCircleEdit(null); return; } // a click on a handle changes nothing
+              void patchLine(selected.id, (l) => circleEdited(l, e), handle === "centre" ? `Move ${noun}` : `Resize ${noun}`).then(() => setCircleEdit(null));
+            }} />}
+          {tool === "select" && selected && !selected.circle && !sub && !pending && <ScaleHandles bounds={boundsOf(selLocal!.points)} label={labels.get(selected.id)!} pxPerSquare={pxPerSquare} svgPoint={freePoint}
             onStart={(at) => { setDragRefused(null); setScaling({ id: selected.id, ...scaleBasis(selected), from: W(at), k: 1 }); }}
             onMove={(at) => { if (scaling?.id === selected.id) setScaling({ ...scaling, k: scaleFactor(scaling.centre, scaling.from, W(at), scaling.size, SCALE_MIN_PX / pxPerSquare) }); }}
             onCancel={() => setScaling(null)}
@@ -804,7 +836,7 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
             }} />}
           {/* With 2+ selected: one scale box around the whole selection. Markers and Tokens move but keep their size; one undo step on release. */}
           {(() => { const b = selDrag.scaleBox(); return b && <ScaleHandles bounds={b} label="selection" pxPerSquare={pxPerSquare} svgPoint={freePoint} {...selDrag.handles} />; })()}
-          {tool === "select" && selected && !pending && <PointHandles line={selLocal!} label={labels.get(selected.id)!} pxPerSquare={pxPerSquare} svgPoint={svgPoint}
+          {tool === "select" && selected && !selected.circle && !pending && <PointHandles line={selLocal!} label={labels.get(selected.id)!} pxPerSquare={pxPerSquare} svgPoint={svgPoint}
             onMove={(index, at) => { setDragRefused(null); setMoved({ id: selected.id, index, at: W(at) }); }}
             onDrop={(index, at) => {
               const w = W(at);
@@ -838,7 +870,8 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
         segment={selSeg} onSegment={setSelSeg}
         onSplit={(i) => { const [a, b] = segmentsOf(selected)[i]; void patchLine(selected.id, (l) => splitSegment(l, i, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })); setSelSeg(null); }}
         onKind={(i, kind) => void patchLine(selected.id, (l) => ({ ...l, segments: l.segments.map((k, j) => (i === null || j === i ? kind : k)) }))}
-        onRoute={(on) => { setSelSeg(null); void patchLine(selected.id, ({ route: _old, ...l }) => (on && !l.closed ? { ...l, route: true } : l)); }} />}
+        onRoute={(on) => { setSelSeg(null); void patchLine(selected.id, ({ route: _old, ...l }) => (on && !l.closed ? { ...l, route: true } : l)); }}
+        onShape={() => { setSelSeg(null); void patchLine(selected.id, circleToShape, "Turn Circle into Shape"); }} />}
       {marker && (tool === "select" || tool === "marker") && <MarkerEditor marker={marker} label={markerText(marker)} locations={locations} pxPerSquare={pxPerSquare}
         onChange={(fn) => void patchMarker(marker.id, fn)} onDelete={deleteSelected} onCopy={() => copy()} onCut={() => cut()}
         onCreateLocation={() => void createLocation(campaignId, { name: marker.name.trim() || "Marker", notes: "" }).then((loc) => {

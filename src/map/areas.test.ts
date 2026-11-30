@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { MapLine } from "../storage/maps";
-import { scaleBasis, scaleFactor, scaleLine } from "./areas";
+import { mapLinePoints, scaleBasis, scaleFactor, scaleLine } from "./areas";
+import { circleOutline, newCircle } from "./circle";
 
 const pts = (p: [number, number][]) => p.map(([x, y]) => ({ x, y }));
 
@@ -47,5 +48,28 @@ describe("scaleBasis", () => {
   it("is the centre of the outline's box and its larger side", () => {
     const l: MapLine = { id: "l", closed: false, segments: ["plain", "plain"], points: pts([[0, 0], [6, 1], [2, 3]]) };
     expect(scaleBasis(l)).toEqual({ centre: { x: 3, y: 1.5 }, size: 6 });
+  });
+});
+
+describe("a Circle through the point-mapping funnel (spec 0017)", () => {
+  const c = () => newCircle({ x: 2, y: 1, r: 1.5 }, "wall");
+  it("a move maps the centre, keeps the radius and regenerates the outline from the circle", () => {
+    const m = mapLinePoints(c(), (p) => ({ x: p.x + 3, y: p.y - 2 }));
+    expect(m.circle).toEqual({ x: 5, y: -1, r: 1.5 });
+    expect(m.points).toEqual(circleOutline(m.circle!));
+    expect(m.segments).toEqual(c().segments);
+  });
+  it("a scale maps the centre about the scale centre and scales the radius; the outline follows", () => {
+    const s = scaleLine(c(), { x: 0, y: 0 }, 2);
+    expect(s.circle!.x).toBeCloseTo(4, 12);
+    expect(s.circle!.y).toBeCloseTo(2, 12);
+    expect(s.circle!.r).toBeCloseTo(3, 12);
+    expect(s.points).toEqual(circleOutline(s.circle!));
+  });
+  it("a Circle Area's Holes map as points; the Circle stays a Circle", () => {
+    const a: MapLine = { ...c(), area: { kind: "Lake", color: "#00f", holes: [pts([[2, 1], [2.5, 1], [2.5, 1.5]])] } };
+    const m = mapLinePoints(a, (p) => ({ x: p.x + 1, y: p.y }));
+    expect(m.area?.holes).toEqual([pts([[3, 1], [3.5, 1], [3.5, 1.5]])]);
+    expect(m.points).toEqual(circleOutline(m.circle!));
   });
 });

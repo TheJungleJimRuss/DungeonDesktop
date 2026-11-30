@@ -1,5 +1,6 @@
 import { selectionDelta, selectionNudgeStep, moveItems, scaleItems, scaleSquare, selectionBounds } from "./selectionMove";
 import type { MapLine, MapRecord } from "../storage/maps";
+import { circleOutline, newCircle } from "./circle";
 import type { SelItem } from "./selection";
 
 const shape = (id: string): MapLine => ({
@@ -108,5 +109,26 @@ describe("selectionBounds", () => {
 
   it("is null for nothing that exists", () => {
     expect(selectionBounds(map(), [{ kind: "line", id: "gone" }])).toBeNull();
+  });
+});
+
+describe("a Circle in a Map selection (spec 0017)", () => {
+  const withCircle = (): MapRecord => ({ ...map(), lines: [...map().lines, { ...newCircle({ x: 6, y: 2, r: 2 }), id: "c1" }] });
+  const sel: SelItem[] = [{ kind: "line", id: "a1" }, { kind: "line", id: "c1" }];
+  const circleOf = (m: MapRecord) => m.lines.find((l) => l.id === "c1")!;
+  it("moveItems moves its centre, keeps its radius and regenerates its outline", () => {
+    const c = circleOf(moveItems(withCircle(), sel, { x: -1, y: 3 }));
+    expect(c.circle).toEqual({ x: 5, y: 5, r: 2 });
+    expect(c.points).toEqual(circleOutline(c.circle!));
+  });
+  it("scaleItems scales it about the selection's centre, staying a Circle", () => {
+    const c = circleOf(scaleItems(withCircle(), sel, { x: 4, y: 2 }, 0.5));
+    expect(c.circle!.x).toBeCloseTo(5, 12);
+    expect(c.circle!.y).toBeCloseTo(2, 12);
+    expect(c.circle!.r).toBeCloseTo(1, 12);
+    expect(c.points).toEqual(circleOutline(c.circle!));
+  });
+  it("selectionBounds includes its outline", () => {
+    expect(selectionBounds(withCircle(), [{ kind: "line", id: "c1" }])).toEqual({ x0: 4, y0: 0, x1: 8, y1: 4 });
   });
 });

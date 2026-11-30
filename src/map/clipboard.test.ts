@@ -1,6 +1,7 @@
 import { newMapRecord, type MapLine, type MapRecord } from "../storage/maps";
 import { clearClip, copyItems, pasteClip, readClip, writeClip } from "./clipboard";
 import { PARTY_ID, type SelItem } from "./selection";
+import { circleOutline, newCircle } from "./circle";
 
 const area = (id: string, pts: [number, number][], locationId?: string): MapLine => ({
   id, closed: true, points: pts.map(([x, y]) => ({ x, y })), segments: pts.map(() => "plain"),
@@ -98,5 +99,20 @@ describe("the window's clip", () => {
     const clip = copyItems(base(), all, 32)!;
     writeClip(clip);
     expect(readClip()).toBe(clip);
+  });
+});
+
+describe("a Circle on the Map clipboard (spec 0017)", () => {
+  it("copies and pastes as a Circle, repositioned with its outline regenerated, the radius kept", () => {
+    const m: MapRecord = { ...newMapRecord("c1", "One"), lines: [{ ...newCircle({ x: 2, y: 3, r: 1 }, "wall"), id: "c1" }] };
+    const clip = copyItems(m, [{ kind: "line", id: "c1" }], 32)!;
+    expect(clip.lines[0].circle).toEqual({ x: 0, y: 0, r: 1 }); // relative to the box centre, which is the Circle's centre
+    expect(clip.lines[0].points).toEqual(circleOutline(clip.lines[0].circle!));
+    const { map: pasted } = pasteClip(m, clip, { x: 10, y: -4 }, 64, newId);
+    const c = pasted.lines[1];
+    expect(c).toMatchObject({ id: "new1", closed: true, circle: { x: 10, y: -4, r: 1 } });
+    expect(c.points).toEqual(circleOutline(c.circle!));
+    expect(c.segments.every((s) => s === "wall")).toBe(true);
+    expect(m.lines[0].circle).toEqual({ x: 2, y: 3, r: 1 }); // the original is untouched
   });
 });

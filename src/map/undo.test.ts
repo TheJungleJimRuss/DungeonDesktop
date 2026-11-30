@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import type { MapLine, MapMarker, MapRecord, MapToken } from "../storage/maps";
 import { MERGE_MS, UNDO_CAP, applyStep, diffMap, emptyUndo, endMerge, fieldMergeKey, nudgeMergeKey, pushStep, redoStep, touched, undoStep, withLocation, type MapStep } from "./undo";
+import { newCircle } from "./circle";
+import { mapLinePoints, scaleLine } from "./areas";
 
 const pts = (p: [number, number][]) => p.map(([x, y]) => ({ x, y }));
 const line = (id: string, p: [number, number][], closed = false, extra: Partial<MapLine> = {}): MapLine =>
@@ -197,5 +199,32 @@ describe("touched", () => {
     const s = diffMap(before, after)!;
     expect(touched(s, "undo")).toEqual({ lines: [before.lines[0]], markers: [marker("k")], tokens: [] });
     expect(touched(s, "redo")).toEqual({ lines: [], markers: [marker("k", 5, 5)], tokens: [token("t")], partyToken: { x: 2, y: 2 } });
+  });
+});
+
+describe("a Circle in undo steps (spec 0017)", () => {
+  it("a moved Circle is labelled Move; a resized one Edit; undo and redo carry the circle field", () => {
+    const c = { ...newCircle({ x: 1, y: 1, r: 2 }), id: "c" };
+    const before = rec({ lines: [c] });
+    const moved = rec({ lines: [mapLinePoints(c, (p) => ({ x: p.x + 2, y: p.y + 0.5 }))] });
+    const s = diffMap(before, moved)!;
+    expect(s.label).toBe("Move Circle");
+    expect(diffMap(before, rec({ lines: [scaleLine(c, { x: 1, y: 1 }, 2)] }))!.label).toBe("Edit Circle");
+    const back = applyStep(moved, s, "undo")!;
+    expect(back.lines[0]).toEqual(c);
+    expect(applyStep(back, s, "redo")!.lines[0].circle).toEqual({ x: 3, y: 1.5, r: 2 });
+  });
+
+  it("far from the origin a pure move is still Move (tolerances follow the coordinates' size); a small resize is still Edit", () => {
+    for (const far of [1e6, 1e7]) {
+      const c = { ...newCircle({ x: far + 0.3, y: -far - 0.7, r: 0.3 }), id: "c" };
+      const before = rec({ lines: [c] });
+      const step = (x: number, y: number) => mapLinePoints(c, (p) => ({ x: p.x + x, y: p.y + y }));
+      expect(diffMap(before, rec({ lines: [step(0.137, -2.71)] }))!.label).toBe("Move Circle");
+      const shape = line("s", [[far + 0.1, far + 0.2], [far + 3.3, far + 0.2], [far + 1.7, far + 4.9]], true);
+      const movedShape = mapLinePoints(shape, (p) => ({ x: p.x + 0.137, y: p.y - 2.71 }));
+      expect(diffMap(rec({ lines: [shape] }), rec({ lines: [movedShape] }))!.label).toBe("Move Shape");
+      expect(diffMap(before, rec({ lines: [scaleLine(c, c.circle!, 1.01)] }))!.label).toBe("Edit Circle");
+    }
   });
 });
