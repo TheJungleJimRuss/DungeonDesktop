@@ -108,6 +108,16 @@ describe("Award XP to party when an Encounter ends", () => {
     expect((await listParty(id)).map((m) => m.xp)).toEqual([0, 0]);
   });
 
+  it("Cancel closes the step and keeps the encounter running", async () => {
+    const user = userEvent.setup();
+    const { id, p } = await fight(user, true);
+    await user.click(await screen.findByRole("button", { name: "Cancel" }, T));
+    expect(screen.queryByRole("dialog", { name: /award xp to party/i })).not.toBeInTheDocument();
+    expect(p.queryByText(/no encounter in progress/i)).not.toBeInTheDocument();
+    expect(await p.findByRole("button", { name: /end encounter/i }, T)).toBeInTheDocument();
+    expect((await listParty(id)).map((m) => m.xp)).toEqual([0, 0]);
+  });
+
   it("pre-fills 0 when nothing was defeated", async () => {
     const user = userEvent.setup();
     await fight(user, false);

@@ -275,7 +275,7 @@ function Tracker({ campaign, enc }: { campaign: PanelProps["campaign"]; enc: Enc
         {!awarding && <EndEncounterButton onEnd={(keep) => { setKeepTokens(keep); if (hasParty) setAwarding(true); else void finish(null, keep); }} />}
       </div>
       {saving && <SaveEncounterForm campaignId={campaign.id} enc={enc} onClose={() => setSaving(false)} />}
-      {awarding && <AwardXpStep campaignId={campaign.id} enc={enc} onFinish={(a) => void finish(a)} />}
+      {awarding && <AwardXpStep campaignId={campaign.id} enc={enc} onFinish={(a) => void finish(a)} onCancel={() => setAwarding(false)} />}
       <ConditionNotices enc={enc} update={update} />
       {n === 0 && <p className="muted">Add combatants below.</p>}
       {unrolled.length > 0 && (

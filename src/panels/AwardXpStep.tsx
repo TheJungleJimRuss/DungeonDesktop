@@ -6,7 +6,7 @@ import { defeatedMonsterXp, xpShare } from "../combat/xpAward";
 import type { Encounter } from "../combat/rules";
 
 /** Inline step shown after "Yes, end it": the defeated monsters' XP, editable, split evenly among the Party combatants. */
-export default function AwardXpStep({ campaignId, enc, onFinish }: { campaignId: string; enc: Encounter; onFinish: (award: (() => Promise<void>) | null) => void }) {
+export default function AwardXpStep({ campaignId, enc, onFinish, onCancel }: { campaignId: string; enc: Encounter; onFinish: (award: (() => Promise<void>) | null) => void; onCancel: () => void }) {
   const customs = useCustomEntries(campaignId);
   const [srdXp, setSrdXp] = useState<Map<string, number>>(new Map());
   useEffect(() => { void loadMonsters().then((ms) => setSrdXp(new Map(ms.map((m) => [m.id, m.xp])))); }, []);
@@ -31,6 +31,7 @@ export default function AwardXpStep({ campaignId, enc, onFinish }: { campaignId:
       <button className="primary"
         onClick={() => onFinish(async () => { if (share > 0) for (const id of partyIds) await awardXp(id, share); })}>Award and end</button>
       <button className="text-action" onClick={() => onFinish(null)}>End without XP</button>
+      <button className="text-action" onClick={onCancel}>Cancel</button>
     </div>
   );
 }
