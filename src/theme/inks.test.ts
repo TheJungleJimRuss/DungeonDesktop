@@ -5,8 +5,8 @@ import { THEMES, contrastRatio } from "./palette";
 const PARTY_RING_ROLE = "map-ink" as const, PARTY_STAR = "#fbf3e0";
 
 describe("Ink palette", () => {
-  it("has the eight named inks as distinct #rrggbb hexes", () => {
-    expect(INKS.map((i) => i.id)).toEqual(["rubric", "jade", "lapis", "gold", "umber", "violet", "slate", "ochre"]);
+  it("has the named inks in rainbow order, then the earth tones, as distinct #rrggbb hexes", () => {
+    expect(INKS.map((i) => i.id)).toEqual(["rubric", "ochre", "saffron", "jade", "lapis", "indigo", "violet", "gold", "umber", "slate"]);
     for (const i of INKS) expect(i.hex).toMatch(/^#[0-9a-f]{6}$/);
     expect(new Set(INKS.map((i) => i.hex)).size).toBe(INKS.length);
   });
@@ -34,7 +34,7 @@ describe("Ink palette", () => {
   });
 
   it("names the ink a stored colour is, ignoring case, or none", () => {
-    expect(inkOf(INKS[1].hex.toUpperCase())?.id).toBe("jade");
+    expect(inkOf(INKS.find((i) => i.id === "jade")!.hex.toUpperCase())?.id).toBe("jade");
     expect(inkOf("#123456")).toBeUndefined();
   });
 });

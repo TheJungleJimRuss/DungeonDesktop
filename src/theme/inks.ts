@@ -6,18 +6,22 @@
  */
 import type { CombatantKind } from "../combat/rules";
 
-export type InkId = "rubric" | "jade" | "lapis" | "gold" | "umber" | "violet" | "slate" | "ochre";
+export type InkId = "rubric" | "ochre" | "saffron" | "jade" | "lapis" | "indigo" | "violet" | "gold" | "umber" | "slate";
 export interface Ink { id: InkId; label: string; hex: string }
 
+/** Rainbow order (red, orange, yellow, green, blue, indigo, violet), then the earth tones. Saffron is the brightest
+ *  yellow that still reads at 3:1 on the Night vellum; a true yellow cannot. */
 export const INKS: readonly Ink[] = [
   { id: "rubric", label: "Rubric", hex: "#c23a2c" },
+  { id: "ochre", label: "Ochre", hex: "#b5641c" },
+  { id: "saffron", label: "Saffron", hex: "#8f7400" },
   { id: "jade", label: "Jade", hex: "#2a8467" },
   { id: "lapis", label: "Lapis", hex: "#3d6fb6" },
+  { id: "indigo", label: "Indigo", hex: "#4b3fa0" },
+  { id: "violet", label: "Violet", hex: "#8a5cb8" },
   { id: "gold", label: "Gold", hex: "#8a6510" },
   { id: "umber", label: "Umber", hex: "#93663c" },
-  { id: "violet", label: "Violet", hex: "#8a5cb8" },
   { id: "slate", label: "Slate", hex: "#66788a" },
-  { id: "ochre", label: "Ochre", hex: "#b5641c" },
 ];
 
 export const INK = Object.fromEntries(INKS.map((i) => [i.id, i.hex])) as Record<InkId, string>;
