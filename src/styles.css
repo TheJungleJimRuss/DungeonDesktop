@@ -304,6 +304,7 @@ button.text-action.inspiration[aria-pressed="true"] { color:var(--c-rubric); }
 .sheet-form fieldset { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px,1fr)); gap:6px; border:1px solid var(--c-line); border-radius:var(--r-inner, 8px); }
 .sheet-form label { display:flex; flex-direction:column; font-size:12px; color:var(--c-text-muted); gap:2px; }
 .sheet-form label.check { flex-direction:row; align-items:center; gap:6px; }
+.sheet-form label.check > input { margin:0; }
 .sheet-form .wide, .sheet-form .row { grid-column:1 / -1; }
 .sheet-form fieldset { grid-template-columns:repeat(auto-fill, minmax(110px,1fr)); }
 .sheet-form fieldset.abilities { grid-template-columns:repeat(auto-fit, minmax(105px,1fr)); }
@@ -953,8 +954,30 @@ a:focus-visible { outline:2px solid var(--c-focus); outline-offset:2px; border-r
 
 /* ---- Polish pass (spec 0013 ticket 09) ---- */
 /* Checkboxes and radios are not text fields: no field height, padding or keycap shadow (it drew a stray line above each box). */
-input[type="checkbox"], input[type="radio"] { min-height:0; padding:0; accent-color:var(--c-jade); }
-input[type="checkbox"]:not(:focus-visible), input[type="radio"]:not(:focus-visible) { box-shadow:none; }
+/* Drawn in the book's style (user call 2026-12-01): a raised vellum box with a gold rule; checked = a jade fill with
+   the tick cut out in the panel colour (a clip-path on ::before, so it follows both Themes); mixed = a dash. */
+input[type="checkbox"], input[type="radio"] {
+  appearance:none; -webkit-appearance:none; display:inline-grid; place-content:center; flex:none;
+  width:16px; height:16px; min-width:16px; min-height:0; margin:0 4px 0 0; padding:0; vertical-align:-3px;
+  background:var(--c-panel-raised); border:1px solid var(--c-line-strong); border-radius:var(--r-small);
+  box-shadow:inset 0 1px 2px color-mix(in srgb, var(--c-shadow) 18%, transparent); cursor:pointer;
+  transition:background-color .12s ease, border-color .12s ease, box-shadow .12s ease;
+}
+input[type="radio"] { border-radius:50%; }
+input[type="checkbox"]::before, input[type="radio"]::before {
+  content:""; width:10px; height:10px; background:var(--c-panel-raised); transform:scale(0); transition:transform .1s ease-out;
+}
+input[type="checkbox"]::before { clip-path:polygon(14% 44%, 0 59%, 40% 100%, 100% 22%, 85% 8%, 39% 69%); }
+input[type="checkbox"]:indeterminate::before { clip-path:inset(40% 5%); }
+input[type="radio"]::before { width:8px; height:8px; border-radius:50%; }
+input[type="checkbox"]:checked, input[type="checkbox"]:indeterminate, input[type="radio"]:checked { background:var(--c-jade); border-color:var(--c-jade); box-shadow:none; }
+input[type="checkbox"]:checked::before, input[type="checkbox"]:indeterminate::before, input[type="radio"]:checked::before { transform:scale(1); }
+input[type="checkbox"]:hover:not(:disabled), input[type="radio"]:hover:not(:disabled) { border-color:var(--c-gold); box-shadow:0 0 0 2px color-mix(in srgb, var(--c-gold) 22%, transparent); }
+input[type="checkbox"]:checked:hover:not(:disabled), input[type="radio"]:checked:hover:not(:disabled) { border-color:var(--c-gold); }
+input[type="checkbox"]:focus-visible, input[type="radio"]:focus-visible { box-shadow:var(--focus-ring); }
+input[type="checkbox"]:disabled, input[type="radio"]:disabled { opacity:.45; cursor:not-allowed; }
+label:has(> input[type="checkbox"]:not(:disabled)), label:has(> input[type="radio"]:not(:disabled)) { cursor:pointer; }
+@media (prefers-reduced-motion: reduce) { input[type="checkbox"]::before, input[type="radio"]::before { transition:none; } }
 /* Character form Defenses: three lists side by side, each two columns of damage types, instead of nested 130px grids overlapping. */
 .sheet-form fieldset.defenses { grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); }
 .sheet-form fieldset.defense-list { grid-template-columns:repeat(2, minmax(0, 1fr)); gap:2px 8px; min-width:0; }
