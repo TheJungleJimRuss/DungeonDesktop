@@ -13,3 +13,5 @@
 - [x] Browser-checked, including the Map right after a change
 
 **Changed after build (2026-12-01):** the View Transition cross-fade swallowed clicks (Chromium hit-tests the transition layer as the page root, `pointer-events:none` doesn't help), breaking 18 Map e2e tests. Replaced with a Web Animations fade-in of the content area (`fadeIn` in the motion module); the DM chose this. e2e/motion-modes.spec.ts now checks the fade, no View Transition, and a Map click during the fade.
+
+**Changed again (2026-12-01):** the DM found the fade harsh. A Mode change now slides sideways: a copy of the old content (`.mode-leaving`, inert, aria-hidden) slides out while the new content slides in from the other side (40px, Web Animations; forward in the Mode order slides left, back slides right). e2e map helpers wait for the slide before measuring the canvas.

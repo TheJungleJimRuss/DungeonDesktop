@@ -11,7 +11,16 @@ export async function openMap(page: Page, name: string) {
   const map = page.getByRole("region", { name: "Map" });
   await map.getByRole("button", { name: "New map" }).click();
   await expect(map.getByRole("group", { name: "Map canvas" })).toBeVisible();
+  await settleModeSlide(page);
   return map;
+}
+
+/** Waits for the Mode change slide (spec 0018) to finish: while it runs the content is shifted sideways, so screen
+ *  positions measured mid-slide would be off by up to 40px. */
+export async function settleModeSlide(page: Page) {
+  await page.evaluate(() => Promise.all(
+    (document.getElementById("main-content")?.getAnimations() ?? []).map((a) => a.finished.catch(() => undefined)),
+  ));
 }
 
 export interface View { cx: number; cy: number; px: number }
@@ -22,6 +31,7 @@ export const BATTLE: View = { cx: 0, cy: 0, px: 32 };
 /** Measures the canvas now and returns a function from a point in squares to screen pixels (the canvas has no letterboxing: the view
  *  centre is the canvas centre and one square is `px` pixels). `f` offsets the point, to test snapping. Measure again after the page scrolls. */
 export async function gridAt(map: Locator, view: View = BATTLE, origin = { x: 0, y: 0 }) {
+  await settleModeSlide(map.page());
   const box = await map.getByRole("group", { name: "Map canvas" }).boundingBox();
   return (col: number, row: number, f = 0) => [box!.x + box!.width / 2 + (col - origin.x + f - view.cx) * view.px, box!.y + box!.height / 2 + (row - origin.y + f - view.cy) * view.px] as const;
 }

@@ -63,14 +63,56 @@ export function withViewTransition(update: () => void, opts: { kind?: string } =
 }
 
 /** Mode change fade-in (spec 0018), the --motion-cross token. */
-export const MODE_FADE_MS = 180;
+/** Mode change slide (spec 0018, revised 2026-12-01): the old content slides out to one side while the new slides in
+ *  from the other, so the swap reads as turning a page rather than a blink. Plain Web Animations on a throwaway copy
+ *  of the old content and on the live new content, never a View Transition (which sends every click to the page
+ *  root), so the new Mode takes clicks at once. */
+export const MODE_SLIDE_MS = 260;
+const MODE_LEAVE_MS = 180;
+const MODE_SLIDE_PX = 40;
+let leaving: HTMLElement | null = null;
 
-/** Fades an element in over MODE_FADE_MS with the Web Animations API. The element stays fully interactive while it
- *  runs (unlike a View Transition, which sends every click to the page root). Nothing under reduced motion or where
- *  element.animate is missing (jsdom). */
-export function fadeIn(el: Element | null): void {
-  if (!el || typeof el.animate !== "function" || prefersReducedMotion()) return;
-  el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: MODE_FADE_MS, easing: "cubic-bezier(.2, .7, .3, 1)" });
+const canSlide = (el: Element | null): el is HTMLElement =>
+  !!el && el instanceof HTMLElement && typeof el.animate === "function" && !prefersReducedMotion();
+
+/** Copies the content area as it looks now, laid exactly over it, inert and hidden from assistive tech, ready to slide
+ *  away once the new content renders. Call before the state change. Null where nothing slides (reduced motion, jsdom). */
+export function snapshotForSlide(el: HTMLElement | null): HTMLElement | null {
+  leaving?.remove();
+  leaving = null;
+  if (!canSlide(el) || !el.parentElement) return null;
+  const ghost = el.cloneNode(true) as HTMLElement;
+  for (const n of [ghost, ...ghost.querySelectorAll<HTMLElement>("[id]")]) if (!(n instanceof SVGElement)) n.removeAttribute("id");
+  ghost.removeAttribute("tabindex");
+  ghost.setAttribute("aria-hidden", "true");
+  ghost.inert = true;
+  ghost.classList.add("mode-leaving");
+  Object.assign(ghost.style, {
+    position: "absolute", margin: "0", pointerEvents: "none", overflow: "hidden",
+    top: `${el.offsetTop}px`, left: `${el.offsetLeft}px`, width: `${el.offsetWidth}px`,
+    height: `${Math.min(el.offsetHeight, Math.max(0, window.innerHeight - el.getBoundingClientRect().top))}px`,
+  });
+  el.parentElement.insertBefore(ghost, el);
+  leaving = ghost;
+  return ghost;
+}
+
+/** Slides the snapshot out and the new content in. `dir` 1 = moving forward (old goes left, new comes from the
+ *  right), -1 = back. Without a snapshot it does nothing. */
+export function slideModes(el: HTMLElement | null, ghost: HTMLElement | null, dir: 1 | -1): void {
+  if (!ghost) return;
+  if (!canSlide(el)) { ghost.remove(); return; }
+  const out = ghost.animate(
+    [{ transform: "translateX(0)", opacity: 1 }, { transform: `translateX(${-dir * MODE_SLIDE_PX}px)`, opacity: 0 }],
+    { duration: MODE_LEAVE_MS, easing: "cubic-bezier(.4, 0, 1, 1)", fill: "forwards" },
+  );
+  const drop = () => { ghost.remove(); if (leaving === ghost) leaving = null; };
+  out.onfinish = drop;
+  out.oncancel = drop;
+  el.animate(
+    [{ transform: `translateX(${dir * MODE_SLIDE_PX}px)`, opacity: 0 }, { transform: "translateX(0)", opacity: 1 }],
+    { duration: MODE_SLIDE_MS, delay: 60, easing: "cubic-bezier(.2, .7, .3, 1)", fill: "backwards" },
+  );
 }
 
 /** How long a fold keeps its `data-fold` mark (spec 0018): longer than the open transition or the closing View

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fadeIn, FOLD_MARK_MS, foldMotion, MODE_FADE_MS, withViewTransition } from "./motion";
+import { FOLD_MARK_MS, foldMotion, withViewTransition } from "./motion";
 
 type Fake = { skipTransition: ReturnType<typeof vi.fn>; run: () => void };
 
@@ -118,18 +118,5 @@ describe("foldMotion", () => {
     expect(update).toHaveBeenCalledTimes(2);
     expect(start).not.toHaveBeenCalled();
     expect(el.dataset.fold).toBeUndefined();
-  });
-});
-
-describe("fadeIn (spec 0018 Mode change)", () => {
-  it("fades an element in with the Web Animations API", () => {
-    const el = document.createElement("main");
-    const animate = vi.fn();
-    (el as unknown as { animate: typeof animate }).animate = animate;
-    fadeIn(el);
-    expect(animate).toHaveBeenCalledWith([{ opacity: 0 }, { opacity: 1 }], expect.objectContaining({ duration: MODE_FADE_MS }));
-  });
-  it("does nothing without element.animate (jsdom) or with no element", () => {
-    expect(() => { fadeIn(document.createElement("main")); fadeIn(null); }).not.toThrow();
   });
 });

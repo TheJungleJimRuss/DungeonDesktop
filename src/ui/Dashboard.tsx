@@ -16,7 +16,7 @@ import ShortcutHelp from "./ShortcutHelp";
 import { selectionIdOf, selectStatBlock } from "../srd/selection";
 import { customSelectionId } from "../storage/customEntries";
 import { FONT_CREDIT, SRD_ATTRIBUTION, SRD_CHANGES } from "../srd/attribution";
-import { fadeIn, withViewTransition } from "../theme/motion";
+import { slideModes, snapshotForSlide, withViewTransition } from "../theme/motion";
 
 /** Registers Esc and one switch shortcut per Mode with the central shortcut layer. */
 function ModeShortcuts({ select }: { select: (id: ModeId | null) => void }) {
@@ -54,6 +54,9 @@ function StatBlockDrawer({ campaign, onClose }: { campaign: Campaign; onClose: (
 
 const placementOf = (e: { panelId: string }): PanelPlacement => ({ panelId: e.panelId, col: 1, colSpan: 1, row: 1, rowSpan: 1 });
 
+/** Position in the Mode nav: Dashboard first, then the Modes in order. */
+const modeOrder = (id: ModeId | null) => (id ? MODES.findIndex((m) => m.id === id) : -1);
+
 /** The Campaign screen: the Dashboard, or one of the Modes, plus the switcher. */
 export default function Dashboard({ campaign, onExit }: { campaign: Campaign; onExit: () => void }) {
   const [mode, setMode] = useState<ModeId | null>(null); // null = Dashboard
@@ -76,18 +79,23 @@ export default function Dashboard({ campaign, onExit }: { campaign: Campaign; on
   const onDashboard = !current;
   const layout = current ? current.layout : entries.map(placementOf);
 
-  // Spec 0018: a Mode change fades the new content in (Web Animations), not a View Transition, which would swallow
-  // clicks while it runs (the DM clicks the Map straight after Alt+2). Cancelling confirmLeave changes no mode, so no fade.
+  // Spec 0018: a Mode change slides the old content out and the new in (Web Animations on a copy), not a View
+  // Transition, which would swallow clicks while it runs (the DM clicks the Map straight after Alt+2). Forward in the
+  // Mode order (Dashboard first) slides left, back slides right. Cancelling confirmLeave changes no mode, so no slide.
   const content = useRef<HTMLElement>(null);
+  const ghost = useRef<HTMLElement | null>(null);
   const shownMode = useRef(mode);
   useLayoutEffect(() => {
     if (shownMode.current === mode) return;
+    const dir = modeOrder(mode) >= modeOrder(shownMode.current) ? 1 : -1;
     shownMode.current = mode;
-    fadeIn(content.current);
+    slideModes(content.current, ghost.current, dir);
+    ghost.current = null;
   }, [mode]);
 
   const select = (id: ModeId | null) => {
     if (id !== mode && !confirmLeave()) return;
+    if (id !== mode) ghost.current = snapshotForSlide(content.current);
     setMode(id);
     setCustomizing(false); // leaving (or re-entering) the Dashboard ends customizing
     if (id) {
