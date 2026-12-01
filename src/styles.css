@@ -451,6 +451,7 @@ button.text-action.star[aria-pressed="true"] { color:var(--c-rubric); } /* like 
 .map-find-results { position:absolute; top:100%; left:0; z-index:20; min-width:14rem; margin:2px 0 0; padding:4px; list-style:none; background:var(--c-panel); border:1px solid var(--c-line-strong); border-radius:var(--r-inner); box-shadow:0 4px 12px color-mix(in srgb, var(--c-shadow) 30%, transparent); }
 .map-find-results li { padding:2px 0; } .map-find-results button { width:100%; text-align:left; }
 .map-toolbar { flex-wrap:wrap; }
+.map-head { flex-wrap:wrap; }
 /* The add-Token row wraps whole buttons (never a button broken over two lines) when the Map panel is narrow. */
 form[aria-label="Add token"] { flex-wrap:wrap; } form[aria-label="Add token"] button { white-space:nowrap; }
 .map-toolbar .tool-key { margin-left:6px; padding:0 4px; font-size:11px; line-height:1.4; opacity:.6; border:1px solid var(--c-line); border-radius:var(--r-small); font-family:inherit; }

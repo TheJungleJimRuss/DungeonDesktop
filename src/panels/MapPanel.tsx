@@ -76,7 +76,7 @@ const TOOL_HINTS: Record<Exclude<Tool, "select">, string> = {
 
 /** One Map: toolbar, Tokens and the endless zoomable canvas. Keyed by Map id, so each Map keeps its own view.
  *  `enc` is the running Encounter when it is played on this Map: its Combatants can be linked to Tokens. */
-function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
+function MapView_({ map, enc, head }: { map: MapRecord; enc?: Encounter; head?: React.ReactNode }) {
   const campaignId = map.campaignId;
   const svg = useRef<SVGSVGElement>(null);
   const [labelLayer, setLabelLayer] = useState<SVGGElement | null>(null);
@@ -637,6 +637,17 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
 
   return (
     <div className="map-view">
+      {/* The panel's Map controls and the zoom group share the top row, so the canvas sits higher. */}
+      <div className="row map-head">
+        {head}
+        <span className="row zoom-ctl" role="group" aria-label="Zoom">
+          <button className="text-action glyph" aria-label="Zoom out" title="Zoom out (-)" onClick={() => zoomBy(1 / ZOOM_STEP)}>−</button>
+          <span className="muted" aria-live="polite">{formatZoom(pxPerSquare)}</span>
+          <button className="text-action glyph" aria-label="Zoom in" title="Zoom in (+)" onClick={() => zoomBy(ZOOM_STEP)}>+</button>
+          <button className="text-action" aria-keyshortcuts={FIT_KEY} onClick={() => setView(fitView(mapBounds(map), size))} title={`Zoom to everything drawn on the Map (battle scale at the start point when it is empty) (${FIT_KEY})`}>Fit all</button>
+          {map.showGrid && <span className="muted" aria-label="Grid scale" title="What one grid square stands for at this zoom">1 square = {formatSquares(gridSquares)}</span>}
+        </span>
+      </div>
       <div className="row map-toolbar" role="toolbar" aria-label="Map tools">
         <span className="map-find">
           <input ref={findInput} type="search" role="combobox" aria-label="Find on map" aria-expanded={found.length > 0} placeholder="Find… (/)" value={findText}
@@ -668,13 +679,6 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
             title={drawing ? `Undo the last point (${shownKeys(UNDO_KEYS)})` : undoLabels.undo ? `Undo ${undoLabels.undo} (${shownKeys(UNDO_KEYS)})` : "Nothing to undo"}>Undo</button>
           <button className="text-action" aria-keyshortcuts={ariaKeys(REDO_KEYS)} disabled={drawing || !undoLabels.redo} onClick={redo}
             title={undoLabels.redo && !drawing ? `Redo ${undoLabels.redo} (${shownKeys(REDO_KEYS)})` : "Nothing to redo"}>Redo</button>
-        </span>
-        <span className="row zoom-ctl" role="group" aria-label="Zoom">
-          <button className="text-action glyph" aria-label="Zoom out" title="Zoom out (-)" onClick={() => zoomBy(1 / ZOOM_STEP)}>−</button>
-          <span className="muted" aria-live="polite">{formatZoom(pxPerSquare)}</span>
-          <button className="text-action glyph" aria-label="Zoom in" title="Zoom in (+)" onClick={() => zoomBy(ZOOM_STEP)}>+</button>
-          <button className="text-action" aria-keyshortcuts={FIT_KEY} onClick={() => setView(fitView(mapBounds(map), size))} title={`Zoom to everything drawn on the Map (battle scale at the start point when it is empty) (${FIT_KEY})`}>Fit all</button>
-          {map.showGrid && <span className="muted" aria-label="Grid scale" title="What one grid square stands for at this zoom">1 square = {formatSquares(gridSquares)}</span>}
         </span>
         {rule && <button className="text-action" onClick={() => setRule(null)}>Clear measurement</button>}
       </div>
@@ -992,7 +996,7 @@ function MapPanel({ campaign }: PanelProps) {
 
   return (
     <div className="map-panel">
-      <div className="row">
+      <MapView_ key={current.id} map={current} enc={inUse ? enc! : undefined} head={<>
         {renaming ? (
           <input aria-label="Map name" autoFocus defaultValue={current.name}
             onBlur={(e) => rename(e.target.value)}
@@ -1010,8 +1014,7 @@ function MapPanel({ campaign }: PanelProps) {
             <button className="text-action" onClick={() => setConfirming(false)}>Cancel</button>
           </>
         ) : <button className="text-action danger" onClick={() => setConfirming(true)} disabled={inUse} title={inUse ? "The running Encounter is played on this Map" : undefined}>Delete map</button>}
-      </div>
-      <MapView_ key={current.id} map={current} enc={inUse ? enc! : undefined} />
+      </>} />
     </div>
   );
 }
