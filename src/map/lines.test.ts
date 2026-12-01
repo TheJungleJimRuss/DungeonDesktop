@@ -1,4 +1,4 @@
-import { lineLabels, splitSegment } from "./lines";
+import { lineLabels, splitLineAt, splitSegment } from "./lines";
 import { newCircle } from "./circle";
 import type { MapLine } from "../storage/maps";
 
@@ -20,6 +20,20 @@ describe("splitSegment", () => {
   });
   it("ignores an index that is not a segment", () => {
     expect(splitSegment(line(false), 5, { x: 0, y: 0 })).toEqual(line(false));
+  });
+});
+
+describe("splitLineAt", () => {
+  it("splits an open Line at an inner point into two that share it; segment types and fields stay", () => {
+    const [a, b] = splitLineAt({ ...line(false), route: true }, 1, "b")!;
+    expect(a).toEqual({ id: "a", closed: false, route: true, points: [{ x: 0, y: 0 }, { x: 4, y: 0 }], segments: ["wall"] });
+    expect(b).toEqual({ id: "b", closed: false, route: true, points: [{ x: 4, y: 0 }, { x: 4, y: 4 }], segments: ["door"] });
+  });
+  it("refuses an end point, a point that is not there, and a closed Shape", () => {
+    expect(splitLineAt(line(false), 0, "b")).toBeNull();
+    expect(splitLineAt(line(false), 2, "b")).toBeNull();
+    expect(splitLineAt(line(false), 7, "b")).toBeNull();
+    expect(splitLineAt(line(true), 1, "b")).toBeNull();
   });
 });
 

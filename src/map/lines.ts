@@ -70,6 +70,16 @@ export function splitSegment(l: MapLine, index: number, at: Pt): MapLine {
   return { ...l, points, segments };
 }
 
+/** Split an open Line (a Route) in two at point `index`, an inner point: the first part keeps the id and points 0..index, the second gets
+ *  `newId` and points index..end; both keep their segment types and every other field. Null when `index` is an end point, or the Line is closed. */
+export function splitLineAt(l: MapLine, index: number, newId: string): [MapLine, MapLine] | null {
+  if (l.closed || l.circle || index <= 0 || index >= l.points.length - 1) return null;
+  return [
+    { ...l, points: l.points.slice(0, index + 1), segments: l.segments.slice(0, index) },
+    { ...l, id: newId, points: l.points.slice(index), segments: l.segments.slice(index) },
+  ];
+}
+
 /** The segments of a Line as point pairs, in segment order. */
 export function segmentsOf(l: Pick<MapLine, "points" | "closed">): [Pt, Pt][] {
   const out: [Pt, Pt][] = [];

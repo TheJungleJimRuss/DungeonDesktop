@@ -115,6 +115,35 @@ describe("Routes", () => {
     await user.dblClick(panel.getByRole("button", { name: "Segment 3 of Route 1" }));
     await waitFor(async () => expect((await stored(id)).lines[0].points).toHaveLength(5));
   });
+
+  it("splits a Route in two at a clicked inner point, keeps the first selected, and undoes it in one step", async () => {
+    identitySvg();
+    const user = userEvent.setup();
+    render(<App />);
+    const { id, panel } = await openMap(user, [route()]);
+    await user.click(await panel.findByRole("button", { name: "Route 1" }));
+    const end = await panel.findByRole("button", { name: "Point 3 of Route 1" });
+    await user.click(end); // an end point cannot split
+    let editor = panel.getByRole("group", { name: "Edit Route 1" });
+    expect(within(editor).getByText("Point 3")).toBeInTheDocument();
+    expect(within(editor).queryByRole("button", { name: "Split route here" })).not.toBeInTheDocument();
+    expect((await stored(id)).lines[0].points).toEqual(route().points); // a click does not move the point
+
+    await user.click(panel.getByRole("button", { name: "Point 2 of Route 1" }));
+    expect(panel.getByRole("button", { name: "Point 2 of Route 1" })).toHaveAttribute("aria-pressed", "true");
+    await user.click(within(editor).getByRole("button", { name: "Split route here" }));
+    await waitFor(async () => expect((await stored(id)).lines).toHaveLength(2));
+    const [a, b] = (await stored(id)).lines;
+    expect(a).toMatchObject({ id: "r", route: true, points: [{ x: 2, y: 1 }, { x: 5, y: 1 }], segments: ["plain"] });
+    expect(b).toMatchObject({ route: true, closed: false, points: [{ x: 5, y: 1 }, { x: 5, y: 5 }], segments: ["plain"] });
+    editor = await panel.findByRole("group", { name: "Edit Route 1" });
+    expect(within(editor).getByText("15 ft")).toBeInTheDocument();
+    expect(panel.getByRole("button", { name: "Route 2" })).toBeInTheDocument();
+    expect(panel.getByRole("button", { name: "Undo" })).toHaveAttribute("title", expect.stringMatching(/^Undo Split Route/));
+
+    await user.click(panel.getByRole("button", { name: "Undo" }));
+    await waitFor(async () => expect((await stored(id)).lines).toEqual([route()]));
+  });
 });
 
 describe("unlinking a Location from a Marker or Area", () => {

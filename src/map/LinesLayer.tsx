@@ -83,21 +83,37 @@ export function LinesLayer({ lines, pxPerSquare, full, labels, selectedId, picke
 }
 
 /** Draggable handles on the selected Line's points; the drag is reported live and saved on release. */
-export function PointHandles({ line, label, pointLabel, pxPerSquare, svgPoint, onMove, onDrop }: {
+/** Screen pixels a point press may wander and still count as a click that picks the point. */
+const PICK_PX = 3;
+
+export function PointHandles({ line, label, pointLabel, pxPerSquare, svgPoint, onMove, onDrop, picked = null, onPick }: {
   line: MapLine; label: string; pxPerSquare: number; svgPoint: (e: { clientX: number; clientY: number }) => Pt | null;
   /** Each handle's name (default "Point <n> of <label>"). */
   pointLabel?: (index: number) => string;
   onMove: (index: number, at: Pt) => void; onDrop: (index: number, at: Pt) => void;
+  /** With `onPick`, a press that never moves past PICK_PX picks the point (shown pressed when it is `picked`) instead of dropping it. */
+  picked?: number | null; onPick?: (index: number) => void;
 }) {
-  const [active, setActive] = useState<number | null>(null);
+  const [active, setActive] = useState<{ index: number; x: number; y: number; moved: boolean } | null>(null);
   const px = (n: number) => n * unitsPerSquare(pxPerSquare);
+  const far = (e: { clientX: number; clientY: number }) => !!active && Math.hypot(e.clientX - active.x, e.clientY - active.y) > PICK_PX;
   return (
     <g className="map-handles">
       {line.points.map((p, i) => (
-        <circle key={i} className="map-handle" cx={px(p.x)} cy={px(p.y)} role="button" tabIndex={-1} aria-label={pointLabel ? pointLabel(i) : `Point ${i + 1} of ${label}`}
-          onPointerDown={(e) => { e.stopPropagation(); (e.currentTarget as Element).setPointerCapture?.(e.pointerId); setActive(i); }}
-          onPointerMove={(e) => { if (active === i) { const q = svgPoint(e); if (q) onMove(i, q); } }}
-          onPointerUp={(e) => { if (active === i) { const q = svgPoint(e); setActive(null); if (q) onDrop(i, q); } }} />
+        <circle key={i} className={"map-handle" + (picked === i ? " picked" : "")} cx={px(p.x)} cy={px(p.y)} role="button" tabIndex={-1}
+          aria-label={pointLabel ? pointLabel(i) : `Point ${i + 1} of ${label}`} aria-pressed={onPick ? picked === i : undefined}
+          onPointerDown={(e) => { e.stopPropagation(); (e.currentTarget as Element).setPointerCapture?.(e.pointerId); setActive({ index: i, x: e.clientX, y: e.clientY, moved: false }); }}
+          onPointerMove={(e) => {
+            if (active?.index !== i || (onPick && !active.moved && !far(e))) return;
+            if (!active.moved) setActive({ ...active, moved: true });
+            const q = svgPoint(e); if (q) onMove(i, q);
+          }}
+          onPointerUp={(e) => {
+            if (active?.index !== i) return;
+            setActive(null);
+            if (onPick && !active.moved && !far(e)) { onPick(i); return; }
+            const q = svgPoint(e); if (q) onDrop(i, q);
+          }} />
       ))}
     </g>
   );

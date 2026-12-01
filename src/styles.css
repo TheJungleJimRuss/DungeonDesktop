@@ -785,6 +785,7 @@ button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-
 .map-line.selected .map-route-path { stroke:var(--c-map-ink); }
 .map-route-label { fill:var(--c-map-ink); font-size:11px; font-weight:600; }
 .map-handle { r:calc(6px * var(--ui)); fill:var(--c-map-bg); stroke:var(--c-map-select); stroke-width:calc(2px * var(--ui)); cursor:move; }
+.map-handle.picked { fill:var(--c-map-select); }
 .map-draw-surface { fill:transparent; cursor:crosshair; }
 .map-draft-line { stroke:var(--c-map-select); stroke-width:calc(2px * var(--ui)); } .map-draft-line.preview { stroke-dasharray:calc(6px * var(--ui)); opacity:.7; }
 .map-draft-point { r:calc(4px * var(--ui)); fill:var(--c-map-select); } .map-draft-point.first { r:calc(6px * var(--ui)); }

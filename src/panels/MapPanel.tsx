@@ -21,7 +21,7 @@ import { routeLength } from "../map/routes";
 import { LabelLayer, ScreenSized } from "../map/ScreenSized";
 import { partyLocationAt, partyLocationInSquare } from "../map/party";
 import { BATTLE_PX_PER_SQUARE, battleView, FEET_PER_MILE, FEET_PER_SQUARE, MILES_FROM_FEET, clampPxPerSquare, fitView, formatSquares, gridLadder, mapBounds } from "../map/scale";
-import { CELL, lineLabels, lineNoun, newLine, pointerSquare, segmentsOf, splitSegment, unitsPerSquare, useCanvasSize } from "../map/lines";
+import { CELL, lineLabels, lineNoun, newLine, pointerSquare, segmentsOf, splitLineAt, splitSegment, unitsPerSquare, useCanvasSize } from "../map/lines";
 import { TOKEN_MIN_PX, boundsIntersect, boundsOf, fadeBySize, labelPoint, pointInPolygon, projectOnSegment, ringPath, snapToHalf, snapToStep, type Pt } from "../map/geometry";
 import { anchorFor, toLocal, toWorld } from "../map/anchor";
 import { LinesLayer, PointHandles } from "../map/LinesLayer";
@@ -234,6 +234,7 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
   /** The single-item states (segment, Hole, Subtract shape, Notch, a refused point drag) lapse; `keepSegment` keeps the selected segment. */
   const clearItemModes = (keepSegment = false) => {
     if (!keepSegment) setSelSeg(null);
+    setSelPoint(null);
     setSelHole(null); setSubtract(null); setNotch(null); setDragRefused(null);
   };
   /** Shift-click in the Select tool: add or remove one item. Single-item states lapse. */
@@ -342,6 +343,8 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
   const labels = lineLabels(map.lines);
   const [draft, setDraft] = useState<Pt[]>([]);
   const [selSeg, setSelSeg] = useState<number | null>(null);
+  // A Route's picked point (a click on its handle without a drag), where Split route here splits it in two.
+  const [selPointRaw, setSelPoint] = useState<{ id: string; index: number } | null>(null);
   // Drags in progress, shown live and saved on release: one point of a Line or of an Area's Hole `hole` (`moved`), or a whole Area (`shift`).
   const [moved, setMoved] = useState<{ id: string; hole?: number; index: number; at: Pt } | null>(null);
   const [shift, setShift] = useState<{ id: string; by: Pt } | null>(null);
@@ -390,6 +393,7 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
   const areaLabelAt = (id: string) => { const w = worldById.get(id)!; return L(labelPoint(w.points, w.area?.holes)); };
   const fullIds = new Set([...sel.filter((s) => s.kind === "line").map((s) => s.id), moved?.id, shift?.id, scaling?.id, circleEdit?.id].filter((x): x is string => !!x)); // selected or being dragged: never faded
   const selected = map.lines.find((l) => l.id === selLine);
+  const selPoint = selected?.route && selPointRaw?.id === selected.id && selPointRaw.index < selected.points.length ? selPointRaw.index : null;
   const selLocal = selected && (() => { const l = live(selected); return mapLinePoints(l, L); })(); // the selected Line as drawn, anchor-relative
   const marker = map.markers.find((k) => k.id === selMarker);
   // A selected Marker never fades (like a selected Token), so zooming out keeps it selected.
@@ -837,6 +841,7 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
           {/* With 2+ selected: one scale box around the whole selection. Markers and Tokens move but keep their size; one undo step on release. */}
           {(() => { const b = selDrag.scaleBox(); return b && <ScaleHandles bounds={b} label="selection" pxPerSquare={pxPerSquare} svgPoint={freePoint} {...selDrag.handles} />; })()}
           {tool === "select" && selected && !selected.circle && !pending && <PointHandles line={selLocal!} label={labels.get(selected.id)!} pxPerSquare={pxPerSquare} svgPoint={svgPoint}
+            picked={selPoint} onPick={selected.route ? (index) => { setSelSeg(null); setSelPoint({ id: selected.id, index }); } : undefined}
             onMove={(index, at) => { setDragRefused(null); setMoved({ id: selected.id, index, at: W(at) }); }}
             onDrop={(index, at) => {
               const w = W(at);
@@ -867,7 +872,22 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
         )}
       </div>
       {tool === "select" && selected && <LineEditor line={selected} label={labels.get(selected.id)!} length={routeLength(live(selected).points)} onDelete={deleteSelected} onCopy={() => copy()} onCut={() => cut()}
-        segment={selSeg} onSegment={setSelSeg}
+        segment={selSeg} onSegment={(i) => { setSelPoint(null); setSelSeg(i); }}
+        point={selPoint} onPoint={() => setSelPoint(null)}
+        onSplitAt={(i) => {
+          const parts = splitLineAt(selected, i, crypto.randomUUID());
+          if (!parts) return;
+          setSelPoint(null);
+          void change((m) => {
+            const at = m.lines.findIndex((l) => l.id === selected.id);
+            if (at < 0) return m;
+            const fresh = splitLineAt(m.lines[at], i, parts[1].id); // from the stored Line
+            if (!fresh) return m;
+            const lines = [...m.lines];
+            lines.splice(at, 1, ...fresh);
+            return { ...m, lines };
+          }, `Split ${lineNoun(selected)}`);
+        }}
         onSplit={(i) => { const [a, b] = segmentsOf(selected)[i]; void patchLine(selected.id, (l) => splitSegment(l, i, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 })); setSelSeg(null); }}
         onKind={(i, kind) => void patchLine(selected.id, (l) => ({ ...l, segments: l.segments.map((k, j) => (i === null || j === i ? kind : k)) }))}
         onRoute={(on) => { setSelSeg(null); void patchLine(selected.id, ({ route: _old, ...l }) => (on && !l.closed ? { ...l, route: true } : l)); }}
