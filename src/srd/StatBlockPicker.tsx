@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { crLabel, loadMonsters, type Monster } from "./monsters";
 import { buildIndex, search } from "./search";
 import { customSelectionId, useCustomEntries } from "../storage/customEntries";
+import { withViewTransition } from "../theme/motion";
 
 interface Choice { id: string; name: string; custom: boolean; cr?: number }
 
@@ -18,9 +19,9 @@ export default function StatBlockPicker({ campaignId, onPick, onClose }: { campa
   ]), [customs, srd]);
   const results = useMemo(() => search(index, query, 10), [index, query]);
   return (
-    <div className="backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) withViewTransition(onClose); }}>
       <div className="dialog" role="dialog" aria-modal="true" aria-label="Link Stat Block"
-        onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); onClose(); } }}>
+        onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); withViewTransition(onClose); } }}>
         <input ref={input} type="search" aria-label="Search Stat Blocks" placeholder="Search creatures…" value={query} onChange={(e) => setQuery(e.target.value)} />
         {query.trim() && results.length === 0 && <p className="muted">No matches.</p>}
         <ul className="search-results" aria-label="Stat Block results">
@@ -32,7 +33,7 @@ export default function StatBlockPicker({ campaignId, onPick, onClose }: { campa
             </li>
           ))}
         </ul>
-        <div className="row end"><button className="text-action" onClick={onClose}>Cancel</button></div>
+        <div className="row end"><button className="text-action" onClick={() => withViewTransition(onClose)}>Cancel</button></div>
       </div>
     </div>
   );

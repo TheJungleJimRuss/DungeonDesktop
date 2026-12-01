@@ -14,6 +14,7 @@ import {
 } from "../storage/npcs";
 import { Loading } from "../ui/PanelStates";
 import { GUARD } from "../ui/unsaved";
+import { withViewTransition } from "../theme/motion";
 
 const FIELDS = [
   ["name", "Name"], ["role", "Role"], ["appearance", "Appearance"], ["motivation", "Motivation"],
@@ -117,7 +118,7 @@ function NpcStatBlockLink({ campaignId, npc }: { campaignId: string; npc: Npc })
       </div>
       {picking && (
         <StatBlockPicker campaignId={campaignId} onClose={() => setPicking(false)}
-          onPick={(id) => { setPicking(false); void updateNpc(npc.id, { statBlockId: id }); }} />
+          onPick={(id) => { withViewTransition(() => setPicking(false)); void updateNpc(npc.id, { statBlockId: id }); }} />
       )}
     </section>
   );
@@ -186,9 +187,9 @@ export function NpcCard({ campaign, actions }: PanelProps & { actions: NpcAction
         <h2 id="del-npc-title">Delete "{doomed.name}"?</h2>
         <p>This permanently removes the NPC and its secrets.</p>
         <div className="row end">
-          <button className="text-action" onClick={() => setDeleting(null)}>Cancel</button>
+          <button className="text-action" onClick={() => withViewTransition(() => setDeleting(null))}>Cancel</button>
           <button className="danger" onClick={() => {
-            setDeleting(null);
+            withViewTransition(() => setDeleting(null));
             if (selected === doomed.id) selectNpc(campaign.id, null);
             if (editing === doomed.id) setEditing(null);
             void deleteNpc(doomed.id);

@@ -4,6 +4,7 @@ import { createLocation, selectLocation } from "../storage/locations";
 import { createNpc, emptyNpcDraft, selectNpc } from "../storage/npcs";
 import { createCustomEntry, emptyData } from "../storage/customEntries";
 import { addPartyMember } from "../storage/party";
+import { withViewTransition } from "../theme/motion";
 
 type Kind = "location" | "npc" | "spell" | "monster" | "player";
 
@@ -43,7 +44,7 @@ export default function QuickAdd({ campaign }: { campaign: Campaign }) {
   const [name, setName] = useState("");
   const [status, setStatus] = useState("");
   const nameRef = useRef<HTMLInputElement>(null);
-  const close = () => { setOpen(false); setStatus(""); };
+  const close = () => withViewTransition(() => { setOpen(false); setStatus(""); });
 
   useEffect(() => {
     if (!open) return;

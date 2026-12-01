@@ -10,6 +10,10 @@
   --glow-select:0 0 12px color-mix(in srgb, var(--c-link) 26%, transparent);
   --shade:0 12px 40px color-mix(in srgb, var(--c-shadow) 35%, transparent); /* dialogs, drawers, popups */
   --r-outer:4px; --r-inner:3px; --r-small:2px; --radius:4px;
+  /* Motion (spec 0018): fast = press, base = entrances, exit = View Transition fade-outs, slow = HP bar, cross = Mode cross-fade. The turn glow
+     keeps its own 200 ms (TURN_FADE_MS in src/theme/motion.ts). The reduced-motion rule below turns all of it off. */
+  --motion-fast:80ms; --motion-base:160ms; --motion-exit:120ms; --motion-slow:250ms; --motion-cross:180ms;
+  --ease-out:cubic-bezier(.2, .7, .3, 1); --ease-in:cubic-bezier(.5, 0, .75, .2);
   /* Book type (spec 0013 ticket 03; faces in src/theme/fonts.css). Title = blackletter, for title roles only. */
   --font-body:"Alegreya", Georgia, "Times New Roman", serif;
   --font-title:"Grenze Gotisch", "Alegreya", Georgia, serif;
@@ -44,7 +48,7 @@ input { min-width:0; }
 kbd { font:11px var(--font-mono); padding:0 4px; margin-left:4px; }
 .mode-head { margin-bottom:8px; } .mode-head h1 { margin:0; }
 .mode-grid { display:grid; grid-template-columns:repeat(12, minmax(0, 1fr)); grid-auto-rows:minmax(160px, auto); gap:8px; }
-.panel { min-width:0; overflow:auto; transition:border-color .15s; }
+.panel { min-width:0; overflow:auto; transition:border-color var(--motion-base); }
 .panel-title { font-size:12px; text-transform:uppercase; letter-spacing:.05em; color:var(--c-text-muted); margin:0 0 6px; }
 .panel-body p { margin:0; }
 
@@ -417,8 +421,89 @@ textarea { max-width:100%; }
   .campaign-list li.row .name { flex-basis:100%; }
   .sheet-abilities { grid-template-columns:repeat(3, minmax(0,1fr)); }
 }
+/* Overlays (spec 0018): they enter with a CSS keyframe (fade plus a 4 px rise; a Row menu from its side, the drawer from
+   its edge) and close through withViewTransition (src/theme/motion.ts): the element leaves the DOM at once and the
+   browser fades out its snapshot, named here so only the overlay fades and the rest of the page stays still. */
+@keyframes overlay-in { from { opacity:0; transform:translateY(4px); } }
+@keyframes scrim-in { from { opacity:0; } }
+@keyframes menu-in-left { from { opacity:0; transform:translateX(6px); } }
+@keyframes menu-in-right { from { opacity:0; transform:translateX(-6px); } }
+@keyframes drawer-in { from { opacity:0; transform:translateX(24px); } }
+@keyframes drawer-up { from { opacity:0; transform:translateY(24px); } }
+@keyframes overlay-out { to { opacity:0; } }
+.backdrop, .search-backdrop { animation:scrim-in var(--motion-base) var(--ease-out); }
+.backdrop > [role="dialog"], .search-backdrop > [role="dialog"], .award-xp, .old-maps-notice { animation:overlay-in var(--motion-base) var(--ease-out); }
+.row-menu-list { animation:menu-in-left var(--motion-base) var(--ease-out); }
+.row-menu-list.start { animation-name:menu-in-right; }
+.stat-drawer { animation:drawer-in var(--motion-base) var(--ease-out); }
+/* Rows ease in (ticket 04): a row added to the tracker, Party roster, NPC list or a sheet list after the list first
+   showed gets .row-enter for a moment (useRowEntrance in src/theme/motion.ts) and rises 4px as it fades in. Rows there
+   on opening don't, and removal stays instant. One class, so the HP flash rules below win while both apply.
+   Inline confirms (Remove? Yes/No, End encounter) fade in where their button was. */
+.row-enter { animation:overlay-in var(--motion-base) var(--ease-out); }
+.confirm-inline { animation:state-appear var(--motion-base) var(--ease-out); }
+/* HP change feedback (ticket 03): useHpFlash puts .hp-flash-damage / .hp-flash-heal on a tracker row, Player card or
+   roster card for 600 ms; the tint holds for a quarter of that, then fades back to the element's own background. .hp-flash-again alternates on each new
+   change so a second hit of the same kind restarts the animation (the attribute lifts it over row entrance animations). HP bars ease to their new width; state badges fade in. */
+@keyframes hp-flash-damage { 0%, 25% { background-color:color-mix(in srgb, var(--c-danger) 30%, var(--c-panel-raised)); } }
+@keyframes hp-flash-damage-2 { 0%, 25% { background-color:color-mix(in srgb, var(--c-danger) 30%, var(--c-panel-raised)); } }
+@keyframes hp-flash-heal { 0%, 25% { background-color:color-mix(in srgb, var(--c-success) 30%, var(--c-panel-raised)); } }
+@keyframes hp-flash-heal-2 { 0%, 25% { background-color:color-mix(in srgb, var(--c-success) 30%, var(--c-panel-raised)); } }
+[data-hp-flash].hp-flash-damage { animation:hp-flash-damage 600ms ease-out; } [data-hp-flash].hp-flash-damage.hp-flash-again { animation-name:hp-flash-damage-2; }
+[data-hp-flash].hp-flash-heal { animation:hp-flash-heal 600ms ease-out; } [data-hp-flash].hp-flash-heal.hp-flash-again { animation-name:hp-flash-heal-2; }
+.hp-bar > span { transition:width var(--motion-slow) var(--ease-out); }
+.hp-flag { animation:state-appear var(--motion-base) var(--ease-out); }
+@media (max-width: 1000px) { .stat-drawer { animation-name:drawer-up; } }
+.backdrop { view-transition-name:vt-dialog; }
+.search-backdrop { view-transition-name:vt-search; }
+.row-menu-list { view-transition-name:vt-menu; }
+.stat-drawer { view-transition-name:vt-drawer; }
+.award-xp { view-transition-name:vt-award; }
+.old-maps-notice { view-transition-name:vt-notice; }
+/* The page itself swaps instantly (no cross-fade, no plus-lighter blend); only the named overlays animate. */
+::view-transition-group(root), ::view-transition-old(root), ::view-transition-new(root) { animation:none; mix-blend-mode:normal; }
+::view-transition-old(vt-dialog), ::view-transition-old(vt-search), ::view-transition-old(vt-menu),
+::view-transition-old(vt-drawer), ::view-transition-old(vt-award), ::view-transition-old(vt-notice) {
+  animation:overlay-out var(--motion-exit) var(--ease-in) both;
+}
+::view-transition-new(vt-dialog), ::view-transition-new(vt-search), ::view-transition-new(vt-menu),
+::view-transition-new(vt-drawer), ::view-transition-new(vt-award), ::view-transition-new(vt-notice),
+::view-transition-group(vt-dialog), ::view-transition-group(vt-search), ::view-transition-group(vt-menu),
+::view-transition-group(vt-drawer), ::view-transition-group(vt-award), ::view-transition-group(vt-notice) { animation:none; }
+/* Folds (ticket 05): sheet sections and tracker row details. foldMotion (src/theme/motion.ts) marks the folding
+   section or row. Opening (data-fold="open") grows the shown body from height 0, clipped, as it fades in; where
+   @starting-style or interpolate-size is missing it just appears. A closed body keeps [hidden] (display:none), so no
+   display is set here. Closing runs a View Transition of kind "fold" that names only the marked element: its group
+   shrinks to the folded size, clipping the old snapshot (the body slides shut) while it fades under the new one (the
+   heading alone, at its own height, opaque). One arrow, turned by
+   aria-expanded. */
+[data-fold="open"] > .fold-body {
+  interpolate-size:allow-keywords; overflow:clip;
+  transition:height var(--motion-base) var(--ease-out), opacity var(--motion-base) var(--ease-out);
+  @starting-style { height:0; opacity:0; }
+}
+html[data-vt="fold"] [data-fold="close"] { view-transition-name:vt-fold; view-transition-group:nearest; }
+/* The sections and rows beside it slide to their new places with it (a sheet's columns reflow when one section
+   shrinks, rows below move up), each named after itself only during the fold. They and the folding one nest in their
+   panel's group, which clips them like the panel does, so a scrolled panel doesn't spill during the slide. The panel's
+   own snapshot swaps at once, like the page. Without match-element or nesting they just snap into place. */
+html[data-vt="fold"] .panel:has([data-fold="close"]) { view-transition-name:vt-fold-panel; }
+html[data-vt="fold"] :is(.sheet-grid, .init-list):has(> [data-fold="close"]) > :is(.sheet-card, .init-row):not([data-fold]) {
+  view-transition-name:match-element; view-transition-class:fold-sib; view-transition-group:nearest;
+}
+::view-transition-group(vt-fold-panel) { overflow:clip; animation-duration:var(--motion-base); animation-timing-function:var(--ease-out); }
+::view-transition-old(vt-fold-panel), ::view-transition-old(*.fold-sib) { animation:none; opacity:0; }
+::view-transition-new(vt-fold-panel), ::view-transition-new(*.fold-sib) { animation:none; mix-blend-mode:normal; height:auto; }
+::view-transition-group(*.fold-sib) { animation-duration:var(--motion-base); animation-timing-function:var(--ease-out); }
+::view-transition-group(vt-fold) { animation-duration:var(--motion-base); animation-timing-function:var(--ease-out); overflow:clip; }
+::view-transition-old(vt-fold), ::view-transition-new(vt-fold) { height:auto; mix-blend-mode:normal; }
+::view-transition-old(vt-fold) { animation:overlay-out var(--motion-base) var(--ease-in) both; }
+::view-transition-new(vt-fold) { animation:none; }
+.fold-mark { display:inline-block; transition:transform var(--motion-base) var(--ease-out); }
+[aria-expanded="false"] > .fold-mark { transform:rotate(-90deg); }
 @media (prefers-reduced-motion: reduce) {
   * { transition:none !important; animation:none !important; }
+  ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation:none !important; }
 }
 .map-panel { display:flex; flex-direction:column; gap:8px; }
 .map-canvas { width:100%; height:auto; background:var(--c-map-bg); border:1px solid var(--c-line); border-radius:var(--r-inner); touch-action:none; }
@@ -624,7 +709,7 @@ a { color:var(--c-link); text-decoration-color:var(--c-line-strong); }
 .muted, .panel-title, kbd { color:var(--c-text-muted); }
 
 /* Controls: transparent-ish fill, hairline, keycap edge */
-button, input, select, textarea { font-size:14px; color:var(--c-text-strong); background:var(--c-panel-raised); border:1px solid var(--c-line); border-radius:var(--r-inner); box-shadow:var(--keycap); transition:background-color .12s ease, border-color .12s ease, color .12s ease; }
+button, input, select, textarea { font-size:14px; color:var(--c-text-strong); background:var(--c-panel-raised); border:1px solid var(--c-line); border-radius:var(--r-inner); box-shadow:var(--keycap); transition:background-color .12s ease, border-color .12s ease, color .12s ease, transform var(--motion-fast) var(--ease-out); }
 button { min-height:28px; padding:4px 10px; color:var(--c-text-muted); }
 input, select, textarea { min-height:28px; padding:4px 10px; }
 button:where(:not(.primary):not(.danger)) { background:var(--c-panel-raised); border-color:var(--c-line-strong); color:var(--c-text-muted); }
@@ -966,7 +1051,7 @@ input[type="checkbox"], input[type="radio"] {
 }
 input[type="radio"] { border-radius:50%; }
 input[type="checkbox"]::before, input[type="radio"]::before {
-  content:""; width:10px; height:10px; background:var(--c-panel-raised); transform:scale(0); transition:transform .1s ease-out;
+  content:""; width:10px; height:10px; background:var(--c-panel-raised); transform:scale(0); transition:transform var(--motion-fast) var(--ease-out);
 }
 input[type="checkbox"]::before { clip-path:polygon(14% 44%, 0 59%, 40% 100%, 100% 22%, 85% 8%, 39% 69%); }
 input[type="checkbox"]:indeterminate::before { clip-path:inset(40% 5%); }
@@ -1100,3 +1185,11 @@ button.text-toggle.npc-item, button.text-action.npc-item { display:flex; }
 .sheet-fold-mark { display:inline-block; width:1em; font-size:12px; }
 .sheet-card.collapsed { padding-bottom:4px; }
 .sheet-card.collapsed h4 { margin-bottom:0; border-bottom-color:transparent; }
+
+/* Press (spec 0018 ticket 04): buttons, boxed or text, sink 1px while pressed (the transform transition is in the
+   control rule above). Last in the file so it beats the earlier `transform:none` resets; the sheet-section headings keep
+   theirs, and Map canvas items aren't buttons, so they never move. Under reduced motion they stay put. */
+button:active:not(:disabled), button.text-action:active:not(:disabled), button.text-toggle:active:not(:disabled) { transform:translateY(1px); }
+@media (prefers-reduced-motion: reduce) {
+  button:active:not(:disabled), button.text-action:active:not(:disabled), button.text-toggle:active:not(:disabled) { transform:none; }
+}

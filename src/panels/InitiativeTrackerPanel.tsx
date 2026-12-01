@@ -17,7 +17,7 @@ import AwardXpStep from "./AwardXpStep";
 import AddNpcCombatants from "./AddNpcCombatants";
 import AddSelect from "./AddSelect";
 import EncounterDifficulty from "./EncounterDifficulty";
-import { useTurnFade } from "../theme/motion";
+import { foldMotion, scrollIntoViewIfHidden, useHpFlash, useRowEntrance, useTurnFade, withViewTransition } from "../theme/motion";
 import { pickCombatant, useCombatPick } from "../combat/combatSelection";
 import { SaveEncounterButton, SaveEncounterForm, SavedEncounterList } from "./SavedEncounters";
 import {
@@ -163,11 +163,12 @@ const KIND_LABEL = { party: "Party", monster: "Monster", lair: "Lair", adhoc: "A
 
 /** One Combatant in the order. The open row keeps HP, death saves, concentration, legendary/lair uses and conditions;
  *  Temp HP, Roll HP, Move up / down, Show Stat Block and Remove sit in its Row menu. */
-function CombatantRow({ c, i, enc, campaignId, update, turnFade, collapsed, selected, onToggle, hpRoll, onMove }: {
-  c: Combatant; i: number; enc: Encounter; campaignId: string; update: Update; turnFade: CSSProperties;
+function CombatantRow({ c, i, enc, campaignId, update, turnFade, collapsed, selected, onToggle, hpRoll, onMove, enter }: {
+  c: Combatant; i: number; enc: Encounter; campaignId: string; update: Update; turnFade: CSSProperties; enter: string;
   collapsed: boolean; selected: boolean; onToggle: () => void; hpRoll?: string; onMove: (dir: "up" | "down") => void;
 }) {
   const draft = useAmountDraft();
+  const flash = useHpFlash(c.id, c.hp);
   const n = enc.combatants.length;
   const active = c.id === enc.activeId;
   const tied = (j: number) => c.initiative !== undefined && enc.combatants[j]?.initiative === c.initiative;
@@ -179,13 +180,14 @@ function CombatantRow({ c, i, enc, campaignId, update, turnFade, collapsed, sele
     { label: "Remove", danger: true, onSelect: () => update((e) => removeCombatant(e, c.id)) },
   ];
   return (
-    <li id={`row-${c.id}`} aria-label={c.name} aria-current={active ? "true" : undefined} style={turnFade} className={(active ? "init-row active" : "init-row") + (collapsed ? " collapsed" : "") + (selected ? " selected" : "") + rowStateClass(c)}>
+    <li id={`row-${c.id}`} aria-label={c.name} aria-current={active ? "true" : undefined} style={turnFade} {...flash.attrs}
+      className={(active ? "init-row active" : "init-row") + (collapsed ? " collapsed" : "") + (selected ? " selected" : "") + rowStateClass(c) + flash.className + enter}>
       <div className="init-top">
         <InitiativeInput id={c.id} name={c.name} value={c.initiative} needsRoll={c.kind === "party" && c.initiative === undefined}
           onCommit={(v) => update((e) => setInitiative(e, c.id, v))} />
         {enc.activeId !== undefined && !active
           ? <button className="text-action title name" aria-label={`${collapsed ? "Expand" : "Collapse"} ${c.name}`} aria-expanded={!collapsed} onClick={onToggle}>
-              {c.name} <span className="muted" aria-hidden="true">{collapsed ? "▸" : "▾"}</span>
+              {c.name} <span className="muted fold-mark" aria-hidden="true">▾</span>
             </button>
           : <span className="name">{c.name}</span>}
         {collapsed && <ConditionSummary c={c} />}
@@ -203,7 +205,7 @@ function CombatantRow({ c, i, enc, campaignId, update, turnFade, collapsed, sele
           <RowMenu label={`Actions for ${c.name}`} items={items} />
         </span>
       </div>
-      <div className="init-details" hidden={collapsed}>
+      <div className="init-details fold-body" hidden={collapsed}>
         {c.kind === "lair" ? <LairRow c={c} round={enc.round} update={update} /> : (<>
           <HpControls c={c} update={update} draft={draft} />
           <CombatExtras c={c} update={update} />
@@ -225,11 +227,14 @@ function Tracker({ campaign, enc }: { campaign: PanelProps["campaign"]; enc: Enc
   const n = enc.combatants.length;
   const hpRolls = useHpRolls(campaign.id);
   const pick = useCombatPick(campaign.id);
+  const enter = useRowEntrance(enc.combatants.map((c) => c.id), enc.id);
   const selectedId = pick && pick.activeId === enc.activeId ? pick.combatantId : undefined;
   const [opened, setOpened] = useState<Set<string>>(new Set());
   const toggleOpen = (id: string) => {
     const opening = !opened.has(id);
-    setOpened((o) => { const x = new Set(o); if (!x.delete(id)) x.add(id); return x; });
+    // The row's details slide open or shut (spec 0018); turn changes open and close rows without motion.
+    foldMotion(document.getElementById(`row-${id}`), opening, () =>
+      setOpened((o) => { const x = new Set(o); if (!x.delete(id)) x.add(id); return x; }));
     if (opening) setFocusAmount(id);
   };
   // Opening a row is almost always to change its HP: once it is shown, put the cursor in its amount box.
@@ -253,6 +258,14 @@ function Tracker({ campaign, enc }: { campaign: PanelProps["campaign"]; enc: Enc
   const [keepTokens, setKeepTokens] = useState(false);
   const [saving, setSaving] = useState(false);
   const turnFade = useTurnFade(); // the ember glow fades to the next row (instant under reduced motion)
+  // A new active turn brings its row into view when it is out of sight (not the turn shown when the tracker opens).
+  const [shownActive, setShownActive] = useState(enc.activeId);
+  useEffect(() => {
+    if (enc.activeId === shownActive) return;
+    setShownActive(enc.activeId);
+    const el = enc.activeId !== undefined ? document.getElementById(`row-${enc.activeId}`) : null;
+    if (el) scrollIntoViewIfHidden(el);
+  }, [enc.activeId, shownActive]);
   const hasParty = enc.combatants.some((c) => c.kind === "party" && c.partyId);
   // Party HP is written back first; XP (if any) lands after, so its level-up sees the final HP.
   const finish = async (award: (() => Promise<void>) | null, keep = keepTokens) => {
@@ -275,7 +288,7 @@ function Tracker({ campaign, enc }: { campaign: PanelProps["campaign"]; enc: Enc
         {!awarding && <EndEncounterButton onEnd={(keep) => { setKeepTokens(keep); if (hasParty) setAwarding(true); else void finish(null, keep); }} />}
       </div>
       {saving && <SaveEncounterForm campaignId={campaign.id} enc={enc} onClose={() => setSaving(false)} />}
-      {awarding && <AwardXpStep campaignId={campaign.id} enc={enc} onFinish={(a) => void finish(a)} onCancel={() => setAwarding(false)} />}
+      {awarding && <AwardXpStep campaignId={campaign.id} enc={enc} onFinish={(a) => void finish(a)} onCancel={() => withViewTransition(() => setAwarding(false))} />}
       <ConditionNotices enc={enc} update={update} />
       {n === 0 && <p className="muted">Add combatants below.</p>}
       {unrolled.length > 0 && (
@@ -286,7 +299,7 @@ function Tracker({ campaign, enc }: { campaign: PanelProps["campaign"]; enc: Enc
       )}
       <ol className="init-list" aria-label="Initiative order">
         {enc.combatants.map((c, i) => (
-          <CombatantRow key={c.id} c={c} i={i} enc={enc} campaignId={campaign.id} update={update} turnFade={turnFade}
+          <CombatantRow key={c.id} c={c} i={i} enc={enc} campaignId={campaign.id} update={update} turnFade={turnFade} enter={enter(c.id)}
             collapsed={enc.activeId !== undefined && c.id !== enc.activeId && !opened.has(c.id)} selected={c.id === selectedId}
             onToggle={() => toggleOpen(c.id)} hpRoll={c.monsterId ? hpRolls[c.monsterId] : undefined}
             onMove={(dir) => { setMoved({ id: c.id, from: i }); update((e) => moveTie(e, c.id, dir)); }} />

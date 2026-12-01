@@ -5,6 +5,7 @@ import { downloadCampaign, ImportCampaign, UpdateCampaigns } from "./CampaignPor
 import RowMenu from "./RowMenu";
 import { getMode } from "../modes/modes";
 import ThemeButton from "./ThemeButton";
+import { withViewTransition } from "../theme/motion";
 
 const rtf = new Intl.RelativeTimeFormat(undefined, { numeric: "auto" });
 /** "today", "yesterday", "3 days ago", "2 months ago"... */
@@ -22,6 +23,7 @@ export default function CampaignPicker({ onOpen }: { onOpen: (c: Campaign) => vo
   const [renaming, setRenaming] = useState<{ id: string; name: string } | null>(null);
   const [exportError, setExportError] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<Campaign | null>(null);
+  const closeDelete = () => withViewTransition(() => setDeleting(null));
 
   const [nameError, setNameError] = useState(false);
 
@@ -116,17 +118,17 @@ export default function CampaignPicker({ onOpen }: { onOpen: (c: Campaign) => vo
       )}
 
       {deleting && (
-        <div className="backdrop" onClick={(e) => { if (e.target === e.currentTarget) setDeleting(null); }}>
+        <div className="backdrop" onClick={(e) => { if (e.target === e.currentTarget) closeDelete(); }}>
           <div role="dialog" aria-modal="true" aria-labelledby="del-title" className="dialog">
             <h2 id="del-title">Delete "{deleting.name}"?</h2>
             <p>This permanently removes the campaign and everything in it. It cannot be undone.</p>
             <div className="row end">
-              <button autoFocus className="text-action" onClick={() => setDeleting(null)}>Cancel</button>
+              <button autoFocus className="text-action" onClick={closeDelete}>Cancel</button>
               <button
                 className="danger"
                 onClick={() => {
                   const id = deleting.id;
-                  setDeleting(null);
+                  closeDelete();
                   void run(() => repo.deleteCampaign(id))();
                 }}
               >

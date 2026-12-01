@@ -8,6 +8,7 @@ import { selectNpc, useNpcs } from "../storage/npcs";
 import { Loading } from "../ui/PanelStates";
 import { GUARD } from "../ui/unsaved";
 import RowMenu from "../ui/RowMenu";
+import { withViewTransition } from "../theme/motion";
 
 function LocationForm({ loc, onDone }: { loc: Location; onDone: () => void }) {
   const [name, setName] = useState(loc.name);
@@ -54,9 +55,9 @@ export function LocationView({ campaign, editing, setEditing, deleting, setDelet
         <h2 id="del-loc-title">Delete "{doomed.name}"?</h2>
         <p>Its NPCs stay, keeping "{doomed.name}" as a free-text location tag.</p>
         <div className="row end">
-          <button className="text-action" onClick={() => setDeleting(null)}>Cancel</button>
+          <button className="text-action" onClick={() => withViewTransition(() => setDeleting(null))}>Cancel</button>
           <button className="danger" onClick={() => {
-            setDeleting(null);
+            withViewTransition(() => setDeleting(null));
             if (selected === doomed.id) selectLocation(campaign.id, null);
             if (editing === doomed.id) setEditing(null);
             void deleteLocation(doomed.id);

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { nothingRead, type ReadResult } from "./normalize";
+import { withViewTransition } from "../theme/motion";
 
 /** "Paste stat block" dialog shared by the spell, item and monster editors. `read` is one of the pure readers;
  *  a read with something in it goes to `onFill` and the dialog closes, an empty one keeps it open with a message. */
@@ -7,18 +8,19 @@ export function PasteDialog<T>({ read, onFill, onClose }: { read: (text: string)
   const [text, setText] = useState("");
   const [empty, setEmpty] = useState(false);
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); onClose(); } };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { e.preventDefault(); withViewTransition(onClose); } };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [onClose]);
+  const close = () => withViewTransition(onClose);
   const fill = () => {
     const r = read(text);
     if (nothingRead(r)) { setEmpty(true); return; }
     onFill(r);
-    onClose();
+    close();
   };
   return (
-    <div className="backdrop" onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+    <div className="backdrop" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
       <div role="dialog" aria-modal="true" aria-label="Paste stat block" className="dialog">
         <h2>Paste stat block</h2>
         <label className="ce-field ce-wide">
@@ -28,7 +30,7 @@ export function PasteDialog<T>({ read, onFill, onClose }: { read: (text: string)
         {empty && <p role="alert">Nothing in that text could be read.</p>}
         <div className="row end">
           <button type="button" className="primary" onClick={fill}>Fill</button>
-          <button type="button" className="text-action" onClick={onClose}>Cancel</button>
+          <button type="button" className="text-action" onClick={close}>Cancel</button>
         </div>
       </div>
     </div>

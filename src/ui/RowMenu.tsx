@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { withViewTransition } from "../theme/motion";
 
 export interface RowMenuItem {
   label: string;
@@ -18,6 +19,9 @@ export default function RowMenu({ label, items }: { label: string; items: RowMen
   const trigger = useRef<HTMLButtonElement>(null);
   const menu = useRef<HTMLDivElement>(null);
   const [flip, setFlip] = useState(false);
+  // Every close fades the menu out (spec 0018): the menu leaves the DOM on the transition's next frame (at once in jsdom or
+  // under reduced motion) while the browser fades its snapshot, so shortcuts resume without waiting for the fade.
+  const close = () => withViewTransition(() => setOpen(false));
   const enabled = () => [...(menu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? [])];
 
   // The menu opens leftward from the ⋯; when that would leave the screen (the ⋯ near the left edge), it opens rightward.
@@ -31,7 +35,7 @@ export default function RowMenu({ label, items }: { label: string; items: RowMen
     enabled()[0]?.focus();
     const onDown = (e: PointerEvent) => {
       const t = e.target as Node;
-      if (!menu.current?.contains(t) && !trigger.current?.contains(t)) setOpen(false);
+      if (!menu.current?.contains(t) && !trigger.current?.contains(t)) close();
     };
     document.addEventListener("pointerdown", onDown);
     return () => document.removeEventListener("pointerdown", onDown);
@@ -41,16 +45,16 @@ export default function RowMenu({ label, items }: { label: string; items: RowMen
     const list = enabled();
     const i = list.indexOf(document.activeElement as HTMLElement);
     const go = (n: number) => { e.preventDefault(); list[n]?.focus(); };
-    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); setOpen(false); trigger.current?.focus(); }
+    if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); close(); trigger.current?.focus(); }
     else if (e.key === "ArrowDown") go((i + 1) % list.length);
     else if (e.key === "ArrowUp") go(i <= 0 ? list.length - 1 : i - 1);
     else if (e.key === "Home") go(0);
     else if (e.key === "End") go(list.length - 1);
-    else if (e.key === "Tab") setOpen(false);
+    else if (e.key === "Tab") close();
   };
 
   const choose = (item: RowMenuItem) => {
-    setOpen(false);
+    close();
     trigger.current?.focus();
     item.onSelect();
   };
@@ -58,7 +62,7 @@ export default function RowMenu({ label, items }: { label: string; items: RowMen
   return (
     <span className="row-menu">
       <button ref={trigger} type="button" className="text-action glyph row-menu-trigger" aria-label={label} aria-haspopup="menu"
-        aria-expanded={open} onClick={() => setOpen((o) => !o)}>⋯</button>
+        aria-expanded={open} onClick={() => (open ? close() : setOpen(true))}>⋯</button>
       {open && (
         <div ref={menu} role="menu" aria-label={label} className={flip ? "row-menu-list start" : "row-menu-list"} onKeyDown={onKey}>
           {items.map((item) => (

@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import * as repo from "../storage";
+import { withViewTransition } from "../theme/motion";
 import type { Campaign, CampaignExport } from "../storage";
 
 const fileName = (name: string) => `${name.trim().replace(/[^\w\-]+/g, "-").replace(/^-+|-+$/g, "") || "campaign"}.dungeon.json`;
@@ -72,12 +73,12 @@ export function ImportCampaign({ onImported }: { onImported: () => void }) {
               everything in it with the contents of the file. This cannot be undone.
             </p>
             <div className="row end">
-              <button className="text-action" onClick={() => setPending(null)}>Cancel</button>
+              <button className="text-action" onClick={() => withViewTransition(() => setPending(null))}>Cancel</button>
               <button
                 className="danger"
                 onClick={() => {
                   const data = pending.data;
-                  setPending(null);
+                  withViewTransition(() => setPending(null));
                   void finish(data);
                 }}
               >

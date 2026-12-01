@@ -14,6 +14,7 @@ import XpAward from "./XpAward";
 import { HpBar } from "./HpControls";
 import { InspirationStar } from "./InspirationStar";
 import { isBloodied } from "../combat/rules";
+import { useHpFlash } from "../theme/motion";
 
 /** 10 + skill modifier; null when the member has no sheet abilities to work from. */
 function passiveSkill(m: PartyMember, key: string): number | null {
@@ -233,8 +234,9 @@ const firstName = (name: string) => name.trim().split(/\s+/)[0] || name;
 
 function PlayerCard({ m }: { m: PartyMember }) {
   const [tab, setTab] = useState<Tab>("Overview");
+  const flash = useHpFlash(m.id, currentHpOf(m));
   return (
-    <article className="player-card npc-view" aria-label={`${m.name} player card`}>
+    <article className={"player-card npc-view" + flash.className} {...flash.attrs} aria-label={`${m.name} player card`}>
       <h3>{firstName(m.name)}</h3>
       <p className="muted">
         {[speciesLabel(m), `${classLabel(m) || "Adventurer"} ${m.level}`, m.background].filter(Boolean).join(" · ")}

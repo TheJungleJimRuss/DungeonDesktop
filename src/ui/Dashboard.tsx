@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import ThemeButton from "./ThemeButton";
 import type { Campaign } from "../storage";
 import { setLastMode } from "../storage";
@@ -16,6 +16,7 @@ import ShortcutHelp from "./ShortcutHelp";
 import { selectionIdOf, selectStatBlock } from "../srd/selection";
 import { customSelectionId } from "../storage/customEntries";
 import { FONT_CREDIT, SRD_ATTRIBUTION, SRD_CHANGES } from "../srd/attribution";
+import { fadeIn, withViewTransition } from "../theme/motion";
 
 /** Registers Esc and one switch shortcut per Mode with the central shortcut layer. */
 function ModeShortcuts({ select }: { select: (id: ModeId | null) => void }) {
@@ -62,6 +63,9 @@ export default function Dashboard({ campaign, onExit }: { campaign: Campaign; on
   const [searching, setSearching] = useState(false);
   const [helping, setHelping] = useState(false);
   const [drawer, setDrawer] = useState(false);
+  // Overlays close through the View Transition helper (spec 0018): gone from the DOM at once, faded out by the browser.
+  const toggleDrawer = () => (drawer ? withViewTransition(() => setDrawer(false)) : setDrawer(true));
+  const openFromSearch = (id: string) => withViewTransition(() => { selectStatBlock(campaign.id, id); setDrawer(true); setSearching(false); });
   useEffect(() => {
     document.title = `${current ? current.label : "Dashboard"} · ${campaign.name} · Dungeon Desktop`;
     return () => { document.title = "Dungeon Desktop"; };
@@ -71,6 +75,16 @@ export default function Dashboard({ campaign, onExit }: { campaign: Campaign; on
   const editing = useDashboardEditing(campaign.id, entries);
   const onDashboard = !current;
   const layout = current ? current.layout : entries.map(placementOf);
+
+  // Spec 0018: a Mode change fades the new content in (Web Animations), not a View Transition, which would swallow
+  // clicks while it runs (the DM clicks the Map straight after Alt+2). Cancelling confirmLeave changes no mode, so no fade.
+  const content = useRef<HTMLElement>(null);
+  const shownMode = useRef(mode);
+  useLayoutEffect(() => {
+    if (shownMode.current === mode) return;
+    shownMode.current = mode;
+    fadeIn(content.current);
+  }, [mode]);
 
   const select = (id: ModeId | null) => {
     if (id !== mode && !confirmLeave()) return;
@@ -86,7 +100,7 @@ export default function Dashboard({ campaign, onExit }: { campaign: Campaign; on
     <div className="shell">
       <ModeShortcuts select={select} />
       <a className="skip-link" href="#main-content">Skip to content</a>
-      <SearchShortcuts open={() => setSearching(true)} help={() => setHelping(true)} statBlocks={() => setDrawer((d) => !d)} />
+      <SearchShortcuts open={() => setSearching(true)} help={() => setHelping(true)} statBlocks={toggleDrawer} />
       <header className="topbar">
         <button className="text-action" onClick={() => { if (confirmLeave()) onExit(); }}>All campaigns</button>
         <span className="campaign-name">{campaign.name}</span>
@@ -97,7 +111,7 @@ export default function Dashboard({ campaign, onExit }: { campaign: Campaign; on
         <button className="text-toggle" onClick={() => select(null)} aria-current={mode === null ? "page" : undefined}>
           Dashboard
         </button>
-        <button className="text-toggle stat-toggle" onClick={() => setDrawer((d) => !d)} aria-pressed={drawer} aria-keyshortcuts={STAT_BLOCKS_SHORTCUT} title={`Show or hide Stat Blocks (${STAT_BLOCKS_SHORTCUT})`}>
+        <button className="text-toggle stat-toggle" onClick={toggleDrawer} aria-pressed={drawer} aria-keyshortcuts={STAT_BLOCKS_SHORTCUT} title={`Show or hide Stat Blocks (${STAT_BLOCKS_SHORTCUT})`}>
           Stat Blocks
         </button>
         <nav aria-label="Modes" className="mode-nav">
@@ -118,7 +132,7 @@ export default function Dashboard({ campaign, onExit }: { campaign: Campaign; on
         <ThemeButton />
       </header>
       <ModeSwitchContext.Provider value={select}>
-      <main className="panel-area" id="main-content" tabIndex={-1} {...trackUnsaved}>
+      <main ref={content} className="panel-area" id="main-content" tabIndex={-1} {...trackUnsaved}>
         <div className="row mode-head">
           <h1>{current ? current.label : "Dashboard"}</h1>
           {!current && remembered && (
@@ -142,13 +156,13 @@ export default function Dashboard({ campaign, onExit }: { campaign: Campaign; on
       </main>
       </ModeSwitchContext.Provider>
       {drawer && (
-        <StatBlockDrawer campaign={campaign} onClose={() => setDrawer(false)} />
+        <StatBlockDrawer campaign={campaign} onClose={() => withViewTransition(() => setDrawer(false))} />
       )}
-      {helping && <ShortcutHelp onClose={() => setHelping(false)} />}
+      {helping && <ShortcutHelp onClose={() => withViewTransition(() => setHelping(false))} />}
       {searching && (
-        <GlobalSearch campaignId={campaign.id} onClose={() => setSearching(false)}
-          onOpenCustom={(c) => { selectStatBlock(campaign.id, customSelectionId(c.id)); setDrawer(true); setSearching(false); }}
-          onOpen={(h) => { selectStatBlock(campaign.id, selectionIdOf(h)); setDrawer(true); setSearching(false); }} />
+        <GlobalSearch campaignId={campaign.id} onClose={() => withViewTransition(() => setSearching(false))}
+          onOpenCustom={(c) => openFromSearch(customSelectionId(c.id))}
+          onOpen={(h) => openFromSearch(selectionIdOf(h))} />
       )}
       <footer className="srd-attribution muted">{SRD_ATTRIBUTION} {SRD_CHANGES} {FONT_CREDIT}</footer>
     </div>

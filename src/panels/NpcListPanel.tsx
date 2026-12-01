@@ -6,6 +6,7 @@ import { NEW_NPC, selectNpc, useNpcs, useSelectedNpcId } from "../storage/npcs";
 import { NpcCard } from "./NpcCardPanel";
 import { Loading, EmptyState } from "../ui/PanelStates";
 import RowMenu from "../ui/RowMenu";
+import { useRowEntrance } from "../theme/motion";
 
 /** Which NPC is open in its form (`editing`) or waiting on the Delete confirm (`deleting`). Kept by the panel so the
  *  list's Row menus and the card's own Edit / Delete share them. */
@@ -38,6 +39,8 @@ function NpcList({ campaign, social, actions }: PanelProps & { social: boolean; 
       (!scoped || n.locationId === partyLoc?.id),
   );
 
+  // Keyed on every NPC, not just the shown ones, so clearing a filter doesn't count as rows arriving.
+  const enter = useRowEntrance(npcs?.map((n) => n.id));
   const formOpen = selected === NEW_NPC || (actions.editing !== null && actions.editing === selected);
 
   if (!npcs) return <Loading />;
@@ -76,7 +79,7 @@ function NpcList({ campaign, social, actions }: PanelProps & { social: boolean; 
       ) : (
         <ul className="npc-items">
           {shown.map((n) => (
-            <li key={n.id} className="item-row">
+            <li key={n.id} className={"item-row" + enter(n.id)}>
               <button className="text-toggle npc-item" aria-pressed={selected === n.id} onClick={() => selectNpc(campaign.id, n.id)}>
                 <span className="name">{n.name || "Unnamed"}</span>
                 <span className="muted">{[n.role, n.factionTag].filter(Boolean).join(" · ")}</span>

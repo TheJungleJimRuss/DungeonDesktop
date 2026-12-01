@@ -17,6 +17,7 @@ import RowMenu from "../ui/RowMenu";
 import { InspirationStar } from "./InspirationStar";
 import { useSrdEquipment } from "../ui/useSrdEquipment";
 import SheetCard from "../ui/SheetCard";
+import { useHpFlash, useRowEntrance } from "../theme/motion";
 
 /** Small one-line adder shown at the foot of a sheet section; `counted` adds a count field. */
 function AddInline({ label, onAdd, extra, counted, list }: { label: string; onAdd: (text: string, count: number) => void; extra?: { label: string; onAdd: (text: string, count: number) => void }; counted?: boolean; list?: string }) {
@@ -67,11 +68,12 @@ function Qty({ label, value, onChange }: { label: string; value?: number; onChan
 }
 
 /** A pack on the sheet; its contents fold away behind the pack name. */
-function PackEntry({ pack, list, onRemove, onAddItem, onRemoveItem, onChange }: { pack: EquipmentEntry; list?: string; onRemove: () => void; onAddItem: (name: string, count: number) => void; onRemoveItem: (k: number) => void; onChange: (pack: EquipmentEntry) => void }) {
+function PackEntry({ pack, list, scope, enter: entering, onRemove, onAddItem, onRemoveItem, onChange }: { pack: EquipmentEntry; list?: string; scope: string; enter: string; onRemove: () => void; onAddItem: (name: string, count: number) => void; onRemoveItem: (k: number) => void; onChange: (pack: EquipmentEntry) => void }) {
   const [open, setOpen] = useState(true);
   const n = pack.contents!.length;
+  const enter = useRowEntrance(pack.contents!.map((_, k) => k), scope);
   return (
-    <li>
+    <li className={entering.trim() || undefined}>
       <button type="button" className="text-action title pack" aria-expanded={open} aria-label={`${open ? "Collapse" : "Expand"} ${pack.name}`} onClick={() => setOpen(!open)}>
         <span aria-hidden="true">{open ? "▾" : "▸"}</span> {pack.name}
       </button>
@@ -81,7 +83,7 @@ function PackEntry({ pack, list, onRemove, onAddItem, onRemoveItem, onChange }: 
       {open && (
         <>
           {!n && <span className="muted"> (empty pack)</span>}
-          {n > 0 && <ul aria-label={`${pack.name} contents`}>{pack.contents!.map((c, k) => <li key={k}>{c.name}<Qty label={`${c.name} in ${pack.name}`} value={c.quantity} onChange={(quantity) => onChange({ ...pack, contents: pack.contents!.map((x, j) => (j === k ? { ...x, quantity } : x)) })} /><RemoveBtn label={`${c.name} from ${pack.name}`} onClick={() => onRemoveItem(k)} /></li>)}</ul>}
+          {n > 0 && <ul aria-label={`${pack.name} contents`}>{pack.contents!.map((c, k) => <li key={k} className={enter(k).trim() || undefined}>{c.name}<Qty label={`${c.name} in ${pack.name}`} value={c.quantity} onChange={(quantity) => onChange({ ...pack, contents: pack.contents!.map((x, j) => (j === k ? { ...x, quantity } : x)) })} /><RemoveBtn label={`${c.name} from ${pack.name}`} onClick={() => onRemoveItem(k)} /></li>)}</ul>}
           <AddInline counted list={list} label={`item in ${pack.name}`} onAdd={onAddItem} />
         </>
       )}
@@ -96,11 +98,12 @@ function Text({ title, body }: { title: string; body?: string }) {
   return <SheetCard title={title} className="sheet-text"><p>{body}</p></SheetCard>;
 }
 
-function Items({ title, items, noun, onChange }: { title: string; items?: string[] | string; noun: string; onChange: (next: string[]) => void }) {
+function Items({ title, items, noun, scope, onChange }: { title: string; items?: string[] | string; noun: string; scope: string; onChange: (next: string[]) => void }) {
   const list = asList(items);
+  const enter = useRowEntrance(list.map((_, i) => i), scope);
   return (
     <SheetCard title={title} className="sheet-text">
-      <ul className="sheet-items">{list.map((x, i) => <li key={i}>{x}<RemoveBtn label={x} onClick={() => onChange(list.filter((_, j) => j !== i))} /></li>)}</ul>
+      <ul className="sheet-items">{list.map((x, i) => <li key={i} className={enter(i).trim() || undefined}>{x}<RemoveBtn label={x} onClick={() => onChange(list.filter((_, j) => j !== i))} /></li>)}</ul>
       <AddInline label={noun} onAdd={(t) => onChange([...list, t])} />
     </SheetCard>
   );
@@ -121,6 +124,8 @@ function Sheet({ m }: { m: PartyMember }) {
   const attacks = asAttacks(m.attacks);
   const equipment = asEquipment(m.equipment);
   const srdGear = useSrdEquipment();
+  const enterAttack = useRowEntrance(attacks.map((_, i) => i), m.id);
+  const enterGear = useRowEntrance(equipment.map((_, i) => i), m.id);
   const setPack = (i: number, contents: NonNullable<EquipmentEntry["contents"]>) => patch({ equipment: equipment.map((e, j) => (j === i ? { ...e, contents } : e)) });
   const roll = (label: string, bonus: number) => <span className="bonus" aria-label={label}>{signed(bonus)}</span>;
 
@@ -195,7 +200,7 @@ function Sheet({ m }: { m: PartyMember }) {
       <SheetCard title="Attacks" className="sheet-text">
         <ul className="sheet-items">
           {attacks.map((a, i) => (
-            <li key={i}>{a.name}
+            <li key={i} className={enterAttack(i).trim() || undefined}>{a.name}
               <Qty label={a.name} value={a.quantity} onChange={(quantity) => patch({ attacks: attacks.map((x, j) => (j === i ? { ...x, quantity } : x)) })} />
               {a.ability ? (
                 <label className="qty">Ability of {a.name}
@@ -219,19 +224,19 @@ function Sheet({ m }: { m: PartyMember }) {
         <AddInline label="attack" onAdd={(t) => patch({ attacks: [...attacks, { name: t, ability: "str", proficient: true, count: 0, die: 0, bonus: 0, type: "" }] })} />
         <p className="muted hint">Found weapons and spells come with dice; for a custom attack set dice with Edit sheet.</p>
       </SheetCard>
-      <Items title="Spells" noun="spell" items={m.spells} onChange={(spells) => patch({ spells })} />
-      <Items title="Features and traits" noun="trait" items={m.features} onChange={(features) => patch({ features })} />
-      <Items title="Proficiencies" noun="proficiency" items={m.proficiencies} onChange={(proficiencies) => patch({ proficiencies })} />
-      <Items title="Languages" noun="language" items={asLanguages(m.languages)} onChange={(languages) => patch({ languages })} />
+      <Items title="Spells" noun="spell" scope={m.id} items={m.spells} onChange={(spells) => patch({ spells })} />
+      <Items title="Features and traits" noun="trait" scope={m.id} items={m.features} onChange={(features) => patch({ features })} />
+      <Items title="Proficiencies" noun="proficiency" scope={m.id} items={m.proficiencies} onChange={(proficiencies) => patch({ proficiencies })} />
+      <Items title="Languages" noun="language" scope={m.id} items={asLanguages(m.languages)} onChange={(languages) => patch({ languages })} />
       <SheetCard title="Equipment" className="sheet-text">
         <ul className="sheet-items">
           {equipment.map((e, i) => (
             isPack(e)
-              ? <PackEntry key={i} pack={e} list={srdGear.listId} onRemove={() => patch({ equipment: equipment.filter((_, j) => j !== i) })}
+              ? <PackEntry key={i} pack={e} list={srdGear.listId} scope={`${m.id}:${i}`} enter={enterGear(i)} onRemove={() => patch({ equipment: equipment.filter((_, j) => j !== i) })}
                   onAddItem={(name, n) => setPack(i, [...e.contents!, n > 1 ? { name, quantity: n } : { name }])}
                   onRemoveItem={(k) => setPack(i, e.contents!.filter((_, j) => j !== k))}
                   onChange={(next) => patch({ equipment: equipment.map((x, j) => (j === i ? next : x)) })} />
-              : <li key={i}>{e.name}<Qty label={e.name} value={e.quantity} onChange={(quantity) => patch({ equipment: equipment.map((x, j) => (j === i ? { ...x, quantity } : x)) })} /><RemoveBtn label={e.name} onClick={() => patch({ equipment: equipment.filter((_, j) => j !== i) })} /></li>
+              : <li key={i} className={enterGear(i).trim() || undefined}>{e.name}<Qty label={e.name} value={e.quantity} onChange={(quantity) => patch({ equipment: equipment.map((x, j) => (j === i ? { ...x, quantity } : x)) })} /><RemoveBtn label={e.name} onClick={() => patch({ equipment: equipment.filter((_, j) => j !== i) })} /></li>
           ))}
         </ul>
         <AddInline counted list={srdGear.listId} label="item" onAdd={(name, n) => patch({ equipment: [...equipment, newEquipmentEntry(name, n, srdGear.items)] })} extra={{ label: "Add pack", onAdd: (name, n) => patch({ equipment: [...equipment, newEquipmentEntry(name, n, srdGear.items, true)] }) }} />
@@ -248,19 +253,20 @@ function Sheet({ m }: { m: PartyMember }) {
 
 /** One party member at the top of the screen: vitals plus the table-speed controls (HP, inspiration). The name opens
  *  the sheet; Edit sheet and Delete sit in the card's Row menu, and Delete still asks first. */
-function RosterCard({ m, selected, onSelect, onEdit, onDelete }: { m: PartyMember; selected: boolean; onSelect: () => void; onEdit: () => void; onDelete: () => void }) {
+function RosterCard({ m, selected, enter, onSelect, onEdit, onDelete }: { m: PartyMember; selected: boolean; enter: string; onSelect: () => void; onEdit: () => void; onDelete: () => void }) {
   const [amount, setAmount] = useState("1");
   const [asking, setAsking] = useState(false);
   const hp = currentHpOf(m);
   const pct = m.maxHp > 0 ? Math.round((hp / m.maxHp) * 100) : 0;
   const state = hp <= 0 ? "down" : pct <= 50 ? "bloodied" : "ok";
+  const flash = useHpFlash(m.id, hp);
   const change = (sign: 1 | -1) => {
     const n = Math.floor(Number(amount));
     if (!Number.isFinite(n) || n <= 0) return;
     void updatePartyMember(m.id, { currentHp: applyHpChange(hp, m.maxHp, sign * n) });
   };
   return (
-    <li className={`roster-card ${state}${selected ? " selected" : ""}`} aria-label={m.name}>
+    <li className={`roster-card ${state}${selected ? " selected" : ""}${flash.className}${enter}`} {...flash.attrs} aria-label={m.name}>
       <span className="roster-delete">
         <RowMenu label={`Actions for ${m.name}`} items={[
           { label: "Edit sheet", onSelect: onEdit },
@@ -298,6 +304,8 @@ function CharacterSheetsPanel({ campaign }: PanelProps) {
   const reload = useCallback(async () => setMembers(await listParty(campaign.id)), [campaign.id]);
   const version = useChangeVersion("party");
   useEffect(() => { void reload(); }, [reload, version]);
+  // Not while the form replaces the roster: a member saved from it is new to the roster when the roster comes back.
+  const enter = useRowEntrance(editing ? undefined : members?.map((m) => m.id));
 
   if (!members) return null;
   const current = members.find((m) => m.id === selected) ?? members[0];
@@ -321,7 +329,7 @@ function CharacterSheetsPanel({ campaign }: PanelProps) {
   return (
     <div className="sheets">
       <ul className="sheet-roster" aria-label="Party roster">
-        {members.map((m) => <RosterCard key={m.id} m={m} selected={current?.id === m.id} onSelect={() => setSelected(m.id)}
+        {members.map((m) => <RosterCard key={m.id} m={m} selected={current?.id === m.id} enter={enter(m.id)} onSelect={() => setSelected(m.id)}
           onEdit={() => setEditing(m.id)} onDelete={() => void remove(m)} />)}
         <li className="roster-add"><button className="primary" onClick={() => setEditing("new")}>Add character</button></li>
       </ul>

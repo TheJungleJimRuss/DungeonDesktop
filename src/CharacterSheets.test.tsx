@@ -307,6 +307,8 @@ describe("Collapsible sheet sections", () => {
     await user.click(skills);
     expect(skills).toHaveAttribute("aria-expanded", "false");
     expect(sheet.queryByText("Athletics")).not.toBeVisible();
+    // The closed body keeps `hidden`, so assistive tech skips it too.
+    expect(document.getElementById(skills.getAttribute("aria-controls")!)).toHaveAttribute("hidden");
     // Other sections stay open.
     expect(sheet.getByRole("button", { name: "Saving throws" })).toHaveAttribute("aria-expanded", "true");
     expect(localStorage.getItem("dungeon-desktop:sheet-collapsed")).toBe(JSON.stringify(["Skills"]));

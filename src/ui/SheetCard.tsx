@@ -1,4 +1,5 @@
-import { useId, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
+import { foldMotion } from "../theme/motion";
 
 /** Which sheet sections are folded, by title, on this device (shared by every party member's sheet). */
 const KEY = "dungeon-desktop:sheet-collapsed";
@@ -22,22 +23,24 @@ function writeCollapsed(title: string, collapsed: boolean) {
 }
 
 /** A character sheet section whose heading folds it away. The heading is a button (aria-expanded); the fold is
- *  remembered per section title, so collapsing Skills collapses it on every sheet. */
+ *  remembered per section title, so collapsing Skills collapses it on every sheet. Opening and closing slide (spec 0018,
+ *  foldMotion); the closed body keeps `hidden`. */
 export default function SheetCard({ title, className, children }: { title: string; className?: string; children: ReactNode }) {
   const [open, setOpen] = useState(() => !readCollapsed().includes(title));
   const bodyId = useId();
+  const ref = useRef<HTMLElement>(null);
   const toggle = () => {
-    setOpen(!open);
     writeCollapsed(title, open);
+    foldMotion(ref.current, !open, () => setOpen(!open));
   };
   return (
-    <section className={["sheet-card", className, open ? "" : "collapsed"].filter(Boolean).join(" ")}>
+    <section ref={ref} className={["sheet-card", className, open ? "" : "collapsed"].filter(Boolean).join(" ")}>
       <h4>
         <button type="button" className="sheet-fold" aria-expanded={open} aria-controls={bodyId} onClick={toggle}>
-          <span className="sheet-fold-mark" aria-hidden>{open ? "▾" : "▸"}</span>{title}
+          <span className="sheet-fold-mark fold-mark" aria-hidden>▾</span>{title}
         </button>
       </h4>
-      <div id={bodyId} hidden={!open}>{children}</div>
+      <div id={bodyId} className="fold-body" hidden={!open}>{children}</div>
     </section>
   );
 }

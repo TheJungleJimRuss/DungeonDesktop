@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { exportOldMapCampaigns, hasOldMaps } from "../storage/oldMaps";
+import { withViewTransition } from "../theme/motion";
 
 const fileName = (name: string) => `${name.trim().replace(/[^\w\-]+/g, "-").replace(/^-+|-+$/g, "") || "campaign"}.dungeon.json`;
 
@@ -32,7 +33,7 @@ export default function OldMapsNotice({ children }: { children: ReactNode }) {
         Your Locations, NPCs, Encounters, Party and notes are kept. Export your Campaigns first if you want a copy.</p>
       <div className="row">
         <button type="button" className="text-action" onClick={() => void save()}>Export Campaigns</button>
-        <button type="button" className="danger" onClick={() => setState("go")}>Continue and delete old Maps</button>
+        <button type="button" className="danger" onClick={() => withViewTransition(() => setState("go"))}>Continue and delete old Maps</button>
       </div>
       {exported && <p role="status">Exported. Old Maps are still included in those files, but importing them skips the Maps.</p>}
       {error && <p role="alert">{error}</p>}
