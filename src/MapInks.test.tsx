@@ -24,7 +24,7 @@ async function openMap(user: User, lines: MapLine[] = []) {
   await user.keyboard("{Alt>}2{/Alt}");
   const panel = within(await screen.findByRole("region", { name: "Map" }));
   await user.click(await panel.findByRole("button", { name: "New map" }));
-  await panel.findByLabelText("Map summary");
+  await panel.findByRole("button", { name: "Grid" });
   if (lines.length) await updateMap((await listMaps(id))[0].id, (m) => ({ ...m, lines }));
   return { id, panel };
 }

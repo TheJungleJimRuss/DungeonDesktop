@@ -15,7 +15,7 @@ async function openMap(user: User) {
   await user.keyboard("{Alt>}2{/Alt}");
   const panel = within(await screen.findByRole("region", { name: "Map" }));
   await user.click(await panel.findByRole("button", { name: "New map" }));
-  await panel.findByLabelText("Map summary");
+  await panel.findByRole("button", { name: "Grid" });
   return { id: (await listCampaigns())[0].id, panel };
 }
 const pos = (el: HTMLElement) => [el.getAttribute("data-col"), el.getAttribute("data-row")];
@@ -47,7 +47,7 @@ describe("Tokens on a Map", () => {
     expect((await listMaps(id))[0].tokens[0].combatantId).toBeUndefined();
 
     // snapping does not depend on the grid being shown
-    await user.click(panel.getByLabelText("Show grid"));
+    await user.click(panel.getByRole("button", { name: "Grid" }));
     await waitFor(async () => expect((await listMaps(id))[0].showGrid).toBe(false));
     panel.getByRole("button", { name: "Token Goblin" }).focus();
     await user.keyboard("{ArrowRight}");

@@ -104,17 +104,17 @@ describe("Map panel", () => {
     expect(await listMaps(id)).toHaveLength(0);
   });
 
-  it("has no size, scale, unit or background controls; the summary reads 1 square = …; grid persists across a reload", async () => {
+  it("has no size, scale, unit or background controls; the grid scale reads 1 square = …; grid persists across a reload", async () => {
     const user = userEvent.setup();
     const { unmount } = render(<App />);
     const { id, panel } = await openMapPanel(user);
     await user.click(await panel.findByRole("button", { name: "New map" }));
-    await panel.findByLabelText("Map summary");
+    await panel.findByRole("button", { name: "Grid" });
     for (const label of ["Map width", "Map height", "Scale per square", "Scale unit", "Background image"]) expect(panel.queryByLabelText(label)).toBeNull();
-    expect(panel.getByLabelText("Map summary")).toHaveTextContent(/1 square = /);
+    expect(panel.getByLabelText("Grid scale")).toHaveTextContent(/1 square = /);
     expect(gridLines()).toBeGreaterThan(0);
 
-    await user.click(panel.getByLabelText("Show grid"));
+    await user.click(panel.getByRole("button", { name: "Grid" }));
     await waitFor(async () => expect((await listMaps(id))[0].showGrid).toBe(false));
     expect(gridLines()).toBe(0);
 
@@ -124,9 +124,9 @@ describe("Map panel", () => {
     await screen.findByRole("heading", { name: /dashboard/i });
     await user.keyboard("{Alt>}2{/Alt}");
     const again = within(await screen.findByRole("region", { name: "Map" }));
-    expect(await again.findByLabelText("Map summary")).toHaveTextContent(/1 square = /);
+    expect(await again.findByRole("button", { name: "Grid" })).toHaveAttribute("aria-pressed", "false");
     expect(gridLines()).toBe(0);
-    await user.click(again.getByLabelText("Show grid"));
+    await user.click(again.getByRole("button", { name: "Grid" }));
     await waitFor(() => expect(gridLines()).toBeGreaterThan(0));
   });
 
@@ -201,7 +201,7 @@ describe("Map panel", () => {
     expect(panel.getByText("1x")).toBeInTheDocument();
     await user.keyboard("-");
     expect(panel.getByText("0.667x")).toBeInTheDocument();
-    panel.getByLabelText("Show grid").focus();
+    panel.getByLabelText("Find on map").focus();
     await user.keyboard("-");
     expect(panel.getByText("0.667x")).toBeInTheDocument();
 

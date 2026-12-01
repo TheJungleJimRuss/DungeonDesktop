@@ -30,7 +30,7 @@ it("an Area's label point is worked out once per stored shape, not on every rend
   await user.keyboard("{Alt>}2{/Alt}");
   const panel = within(await screen.findByRole("region", { name: "Map" }));
   await user.click(await panel.findByRole("button", { name: "New map" }));
-  await panel.findByLabelText("Map summary");
+  await panel.findByRole("button", { name: "Grid" });
   const id = (await listCampaigns())[0].id;
   await updateMap((await listMaps(id))[0].id, (m) => ({ ...m, lines: [
     line("room", sq(0, 0, 10), { area: { kind: "Room", color: "#00f", holes: [pts(sq(2, 2, 2))] } }), line("other", sq(12, 0, 2)),

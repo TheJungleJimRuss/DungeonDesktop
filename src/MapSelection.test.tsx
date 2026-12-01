@@ -22,7 +22,7 @@ async function openMap(user: User, seed: Partial<MapRecord>) {
   await user.keyboard("{Alt>}2{/Alt}");
   const panel = within(await screen.findByRole("region", { name: "Map" }));
   await user.click(await panel.findByRole("button", { name: "New map" }));
-  await panel.findByLabelText("Map summary");
+  await panel.findByRole("button", { name: "Grid" });
   const id = (await listCampaigns())[0].id;
   const mapId = (await listMaps(id))[0].id;
   await updateMap(mapId, (m) => ({ ...m, ...seed })); // seeded straight into the database: not an undo step

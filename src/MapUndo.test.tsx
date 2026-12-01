@@ -22,7 +22,7 @@ async function openMap(user: User, seed: { lines?: MapLine[]; markers?: MapMarke
   await user.keyboard("{Alt>}2{/Alt}");
   const panel = within(await screen.findByRole("region", { name: "Map" }));
   await user.click(await panel.findByRole("button", { name: "New map" }));
-  await panel.findByLabelText("Map summary");
+  await panel.findByRole("button", { name: "Grid" });
   const id = (await listCampaigns())[0].id;
   const mapId = (await listMaps(id))[0].id;
   // Seeded straight into the database, as another part of the app would: not an undo step.
@@ -83,7 +83,7 @@ describe("Map undo and redo", () => {
     await screen.findByRole("heading", { name: /dashboard/i });
     await user.keyboard("{Alt>}2{/Alt}");
     const again = within(await screen.findByRole("region", { name: "Map" }));
-    await again.findByLabelText("Map summary");
+    await again.findByRole("button", { name: "Grid" });
     expect(again.queryByRole("button", { name: "Line 1" })).not.toBeInTheDocument();
     expect((await stored(id)).lines).toHaveLength(0);
   });

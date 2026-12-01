@@ -19,7 +19,7 @@ async function openMap(user: User, lines: MapLine[] = []) {
   await user.keyboard("{Alt>}2{/Alt}");
   const panel = within(await screen.findByRole("region", { name: "Map" }));
   await user.click(await panel.findByRole("button", { name: "New map" }));
-  await panel.findByLabelText("Map summary");
+  await panel.findByRole("button", { name: "Grid" });
   const id = (await listCampaigns())[0].id;
   if (lines.length) {
     const map = (await listMaps(id))[0];
@@ -174,8 +174,8 @@ describe("Lines and Shapes on a Map", () => {
     const user = userEvent.setup();
     render(<App />);
     const { id, panel } = await openMap(user);
-    const snap = panel.getByLabelText("Snap to grid");
-    expect(snap).toBeChecked();
+    const snap = panel.getByRole("button", { name: "Snap" });
+    expect(snap).toHaveAttribute("aria-pressed", "true");
     await user.click(snap);
     await waitFor(async () => expect((await stored(id)).snapToGrid).toBe(false));
     await user.click(panel.getByRole("button", { name: "Draw" }));
@@ -186,5 +186,13 @@ describe("Lines and Shapes on a Map", () => {
     await waitFor(async () => expect((await stored(id)).lines).toHaveLength(1));
     const [p, q] = (await stored(id)).lines[0].points;
     expect([p.x, p.y, q.x, q.y].some((v) => !Number.isInteger(v))).toBe(true);
+
+    // S toggles snapping back on, G toggles the grid
+    await user.keyboard("s");
+    await waitFor(async () => expect((await stored(id)).snapToGrid).toBe(true));
+    expect(snap).toHaveAttribute("aria-pressed", "true");
+    await user.keyboard("g");
+    await waitFor(async () => expect((await stored(id)).showGrid).toBe(false));
+    expect(panel.getByRole("button", { name: "Grid" })).toHaveAttribute("aria-pressed", "false");
   });
 });

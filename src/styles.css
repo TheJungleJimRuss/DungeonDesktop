@@ -446,9 +446,6 @@ button.text-action.star[aria-pressed="true"] { color:var(--c-rubric); } /* like 
 .map-canvas { display:block; }
 .map-scroll .map-canvas { height:max(280px, calc(100vh - 270px)); } /* a fixed-height canvas: the panel reads its pixel size, so the viewBox always matches it and nothing is letterboxed */
 .map-canvas .map-bg { fill:transparent; cursor:grab; } .map-canvas .map-bg:active { cursor:grabbing; }
-.map-settings { display:flex; flex-direction:column; gap:6px; }
-.map-settings > summary { cursor:pointer; font-size:13px; } .map-settings[open] > summary { margin-bottom:6px; }
-.map-settings > .row { flex-wrap:wrap; margin-bottom:6px; }
 .map-find { position:relative; } .map-find input { width:11rem; }
 .map-find-results { position:absolute; top:100%; left:0; z-index:20; min-width:14rem; margin:2px 0 0; padding:4px; list-style:none; background:var(--c-panel); border:1px solid var(--c-line-strong); border-radius:var(--r-inner); box-shadow:0 4px 12px color-mix(in srgb, var(--c-shadow) 30%, transparent); }
 .map-find-results li { padding:2px 0; } .map-find-results button { width:100%; text-align:left; }

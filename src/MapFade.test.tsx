@@ -24,7 +24,7 @@ async function openMap(user: User, build: (loc: { keep: string }) => { lines?: M
   await user.keyboard("{Alt>}2{/Alt}");
   const panel = within(await screen.findByRole("region", { name: "Map" }));
   await user.click(await panel.findByRole("button", { name: "New map" }));
-  await panel.findByLabelText("Map summary");
+  await panel.findByRole("button", { name: "Grid" });
   const id = (await listCampaigns())[0].id;
   const keep = (await createLocation(id, { name: "Keep", notes: "" })).id;
   const d = build({ keep });

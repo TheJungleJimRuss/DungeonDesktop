@@ -41,7 +41,7 @@ import { MarkerEditor } from "../map/MarkerEditor";
 import { markerLabel, newMarker } from "../map/markers";
 import { commitOnEnter } from "../map/fields";
 import { findTargets, findView, lineBounds, lineCentre, type FindTarget } from "../map/find";
-import { BATTLE_KEY, FIND_KEY, FIT_KEY, REDO_KEYS, TOOL_KEYS, UNDO_KEYS, ariaKeys, shownKeys, type Tool } from "../map/keys";
+import { BATTLE_KEY, FIND_KEY, FIT_KEY, GRID_KEY, REDO_KEYS, SNAP_KEY, TOOL_KEYS, UNDO_KEYS, ariaKeys, shownKeys, type Tool } from "../map/keys";
 import { INK_DEFAULTS } from "../theme/inks";
 import { InkSwatches } from "../ui/InkSwatches";
 import RowMenu from "../ui/RowMenu";
@@ -74,7 +74,7 @@ const TOOL_HINTS: Record<Exclude<Tool, "select">, string> = {
   draw: "Click to add points", circle: "Press at the centre and drag out the radius", marker: "Click to place a Marker", ruler: "Press and drag, or click start then end",
 };
 
-/** One Map: settings, Tokens and the endless zoomable canvas. Keyed by Map id, so each Map keeps its own view.
+/** One Map: toolbar, Tokens and the endless zoomable canvas. Keyed by Map id, so each Map keeps its own view.
  *  `enc` is the running Encounter when it is played on this Map: its Combatants can be linked to Tokens. */
 function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
   const campaignId = map.campaignId;
@@ -581,6 +581,10 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
   useShortcutClaim(TOOL_KEYS.circle, true, () => pickTool("circle"));
   useShortcutClaim(TOOL_KEYS.marker, true, () => pickTool("marker"));
   useShortcutClaim(TOOL_KEYS.ruler, true, () => pickTool("ruler"));
+  const toggleGrid = () => { const showGrid = !map.showGrid; void change((m) => ({ ...m, showGrid })); };
+  const toggleSnap = () => { const snapToGrid = map.snapToGrid === false; void change((m) => ({ ...m, snapToGrid })); };
+  useShortcutClaim(GRID_KEY, true, toggleGrid);
+  useShortcutClaim(SNAP_KEY, true, toggleSnap);
   useShortcutClaim(FIT_KEY, true, () => setView(fitView(mapBounds(map), size)));
   useShortcutClaim(BATTLE_KEY, true, () => setView({ centre, pxPerSquare: BATTLE_PX_PER_SQUARE }));
   const findInput = useRef<HTMLInputElement>(null);
@@ -651,6 +655,14 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
             {label}<kbd className="tool-key" aria-hidden="true">{TOOL_KEYS[t]}</kbd>
           </button>
         ))}
+        <span className="row" role="group" aria-label="Grid">
+          <button className="text-toggle" aria-pressed={map.showGrid} aria-keyshortcuts={GRID_KEY} title={`Show the grid (${GRID_KEY})`} onClick={toggleGrid}>
+            Grid<kbd className="tool-key" aria-hidden="true">{GRID_KEY}</kbd>
+          </button>
+          <button className="text-toggle" aria-pressed={map.snapToGrid !== false} aria-keyshortcuts={SNAP_KEY} title={`Snap to grid: drawing and Area drags snap to the shown grid, the ruler to its corners and centres (${SNAP_KEY})`} onClick={toggleSnap}>
+            Snap<kbd className="tool-key" aria-hidden="true">{SNAP_KEY}</kbd>
+          </button>
+        </span>
         <span className="row" role="group" aria-label="Undo and redo">
           <button className="text-action" aria-keyshortcuts={ariaKeys(UNDO_KEYS)} disabled={!drawing && !undoLabels.undo} onClick={undo}
             title={drawing ? `Undo the last point (${shownKeys(UNDO_KEYS)})` : undoLabels.undo ? `Undo ${undoLabels.undo} (${shownKeys(UNDO_KEYS)})` : "Nothing to undo"}>Undo</button>
@@ -682,13 +694,6 @@ function MapView_({ map, enc }: { map: MapRecord; enc?: Encounter }) {
         {clipboard.note && <span role="status" aria-label="Map clipboard">{clipboard.note}</span>}
         {rule && <span role="status" aria-label="Measured distance">{+(distanceSquares(rule.a, rule.b) / gridSquares).toFixed(2)} squares, {measured}</span>}
       </div>
-      <details className="map-settings">
-        <summary>Map settings <span className="muted" aria-label="Map summary">1 square = {formatSquares(gridSquares)}</span></summary>
-        <div className="row">
-          <label><input aria-label="Show grid" type="checkbox" checked={map.showGrid} onChange={(e) => { const showGrid = e.target.checked; void change((m) => ({ ...m, showGrid })); }} /> Show grid</label>
-          <label title="Drawing and Area drags snap to the shown grid, the ruler to its corners and centres"><input aria-label="Snap to grid" type="checkbox" checked={map.snapToGrid !== false} onChange={(e) => { const snapToGrid = e.target.checked; void change((m) => ({ ...m, snapToGrid })); }} /> Snap to grid</label>
-        </div>
-      </details>
       <div className="map-scroll fit">
         <svg ref={svg} viewBox={`${box.x} ${box.y} ${box.w} ${box.h}`} className="map-canvas" role="group" aria-label="Map canvas"
           {...selDrag.canvas} onPointerMoveCapture={(e) => { clipboard.trackPointer(e); selDrag.canvas.onPointerMoveCapture(e); }} onPointerLeave={clipboard.forgetPointer} style={{ "--ui": U / pxPerSquare } as React.CSSProperties}>
