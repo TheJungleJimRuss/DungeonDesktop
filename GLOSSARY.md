@@ -71,7 +71,10 @@ _Avoid_: import (that is a Campaign JSON file)
 
 **Combatant**: One participant in an Encounter: a Party member, a monster (SRD or custom, copies auto-numbered "Goblin 1", "Goblin 2"), or an ad-hoc entry with just a name, initiative and HP.
 
-**Initiative Order**: The Combatants of an Encounter sorted by initiative, highest first. Ties keep their order until the DM breaks them manually. The DM steps through it turn by turn; one full pass is a round.
+**Initiative Order**: The Combatants of an Encounter sorted by initiative, highest first, as a list of slots: a slot is one Combatant or one Monster group. Ties keep their order until the DM breaks them manually. The DM steps through it slot by slot; one full pass is a round.
+
+**Monster group**: The copies of one monster (same SRD or custom monster) in an Encounter, sharing one initiative number and one slot in the Initiative Order; each member keeps its own HP, conditions and Token. Copies group automatically; the DM can split one out to its own slot and rejoin it later.
+_Avoid_: mob, pack, squad.
 
 **Condition**: A standard 5e 2024 status effect (Blinded, Prone, Stunned, ...) applied to a Combatant, optionally for a number of rounds. A timed Condition counts down at the end (default) or start of its Combatant's turn and warns the DM when it ends; its rules text comes from the SRD.
 

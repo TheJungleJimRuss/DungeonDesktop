@@ -1,6 +1,7 @@
 # Project notes
 
 ## Status
+2026-12-11: Spec 0019 Monster groups built (tickets .agents/issues/monster-groups/ 01-03), code-reviewed, review fixes applied. Copies of one monster (groupKeyOf: monsterId, else base name; kind monster, not `solo`) share one initiative slot: slotsOf/slotOf/activeSlot/isInActiveSlot/canMoveTie in src/combat/rules.ts; setInitiative and addCombatant keep grouped members on one number; turns step by slot (condition ticks + legendary refill per member; activeId = slot lead, moves off a lead defeated mid-turn). Tracker GroupRow "Goblin ×N" with member rows (fold keyed by group key); Row menu Own initiative / Rejoin group (splitFromGroup/rejoinGroup), group Row menu Remove group; SavedMember.solo kept on save/load. Tests: CombatGroups.test.tsx, rules.test.ts. 938 vitest pass, browser-checked (group turn, split, rejoin). Not committed.
 2026-12-11: Favicon: public/favicon.svg (arched dungeon door, gilt frame, rubric-red tile) + apple-touch-icon.png (square 180px) + theme-color #8e1b1b in index.html; public/ files are precached by sw.js. Committed, pushed, Pages deployed.
 2026-12-01: Mode change is now a sideways slide, not a fade (snapshotForSlide/slideModes in src/theme/motion.ts; old content copied and slid out, new slid in, 40px, direction by Mode order; .shell clips overflow-x). e2e gridAt waits for the slide (settleModeSlide) since content is shifted mid-slide. 899 vitest + e2e pass (ruler test known). Committed, pushed, Pages deployed.
 2026-12-01: Spec 0018 Motion and polish tickets 01-05 built (.agents/issues/motion-and-polish/), code-reviewed, review fixes applied; 06 (UI audit) open. Motion tokens --motion-*/--ease-* in styles.css :root; helpers in src/theme/motion.ts (withViewTransition for overlay exits, fadeIn for Mode changes, foldMotion, useHpFlash, useRowEntrance, scrollIntoViewIfHidden). Gotcha: a View Transition sends every click to <html> while it runs (pointer-events doesn't help), so Mode changes use a Web Animations fade, not a VT. 901 vitest + motion e2e pass (battle-map ruler test still the known failure). Committed (d31223c), pushed, Pages deployed.
@@ -29,7 +30,7 @@
 2026-11-25: Spec 0010 custom monster editor built (per-item fields + attack builder; tickets .agents/issues/custom-monster-editor/ 01-03 done), browser-checked, not committed. Spec 0009 tickets 01-05 (Endless Map, smooth zoom, fade by size, Marker Priority, Encounter spot + Find fit rules) built, not committed; 06 open. Earlier: spec 0007 Unified Map built (docs/specs/0007-unified-map.md, ADR 0002, tickets .agents/issues/unified-map/issues/ 01-07 done): World Map and Battle Map replaced by named Maps (src/storage/maps.ts, src/panels/MapPanel.tsx, src/map/) with Lines/Shapes/walls/doors, Areas, Markers, Routes, Tokens and an optional Party Token; DB v8 deletes old map data. Code-reviewed, browser-checked. Not committed. Older status lines are in NOTES_ARCHIVE.md.
 
 ## Current goal
-Specs 0002-0017 done. Settle open questions (see Next steps) and pick the next spec.
+Specs 0002-0019 done. Settle open questions (see Next steps) and pick the next spec.
 
 ## Active decisions
 - Local-first React + Vite + TypeScript static app; IndexedDB; per-Campaign JSON export/import. No server, no accounts.

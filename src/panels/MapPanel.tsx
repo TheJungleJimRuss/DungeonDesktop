@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { registerPanel, type PanelProps } from "./registry";
 import { Loading, EmptyState } from "../ui/PanelStates";
 import {
@@ -6,7 +6,7 @@ import {
   type MapLine, type MapMarker, type MapRecord, type SegmentKind, type MapToken, type MapView,
 } from "../storage/maps";
 import { useActiveEncounter } from "../storage/encounters";
-import { isDefeated, type Encounter } from "../combat/rules";
+import { activeSlot, isDefeated, type Encounter } from "../combat/rules";
 import { useTurnFade } from "../theme/motion";
 import { pickCombatant, useCombatPick } from "../combat/combatSelection";
 import { distanceSquares, formatDistance, type Square } from "../battle/measure";
@@ -78,6 +78,8 @@ const TOOL_HINTS: Record<Exclude<Tool, "select">, string> = {
  *  `enc` is the running Encounter when it is played on this Map: its Combatants can be linked to Tokens. */
 function MapView_({ map, enc, head }: { map: MapRecord; enc?: Encounter; head?: React.ReactNode }) {
   const campaignId = map.campaignId;
+  // Ids of the Combatants acting this turn (the active one, or its whole Monster group), computed once per Encounter.
+  const activeIds = useMemo(() => new Set(enc ? activeSlot(enc)?.members.map((m) => m.id) : []), [enc]);
   const svg = useRef<SVGSVGElement>(null);
   const [labelLayer, setLabelLayer] = useState<SVGGElement | null>(null);
   const panning = useRef<{ x: number; y: number; sx: number; sy: number; moved: boolean } | null>(null);
@@ -747,7 +749,7 @@ function MapView_({ map, enc, head }: { map: MapRecord; enc?: Encounter; head?: 
             );
           })()}
           {shown.map(({ t, name: label, defeated, selected, linked }) => {
-            const turn = linked && t.combatantId === enc?.activeId;
+            const turn = linked && !!enc && !!t.combatantId && activeIds.has(t.combatantId);
             const p = drag?.id === t.id ? drag : selDrag.livePoint("token", t.id, t, true);
             const short = tokenLabel(label);
             // Culled off-screen; faded when its square is tiny (not rendered at 0, so not dragged or clicked). Selected or dragged ones stay full.

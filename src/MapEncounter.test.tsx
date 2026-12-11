@@ -233,6 +233,28 @@ describe("Tokens linked to Combatants", () => {
       expect(turnRing(token("Bandit"))).toHaveAttribute("opacity", "0");
     });
 
+    it("a Monster group's turn lights every member's Token, not just the lead", async () => {
+      const user = userEvent.setup();
+      render(<App />);
+      const { map } = await openCombat(user);
+      await addMonster(user, "goblin", "Goblin Warrior");
+      await addMonster(user, "goblin", "Goblin Warrior");
+      await addAdhoc(user, "Bandit", "10");
+      await user.click(map.getByRole("button", { name: /add tokens for all combatants/i }));
+      await map.findByRole("button", { name: "Token Bandit" });
+      await waitFor(() => expect(map.getAllByRole("button", { name: /^Token / })).toHaveLength(3));
+      await user.type(await screen.findByLabelText("Initiative Goblin Warrior ×2"), "15{Enter}");
+      await user.type(screen.getByLabelText("Initiative Bandit"), "5{Enter}");
+      const token = (name: string) => map.getByRole("button", { name: `Token ${name}` });
+      await waitFor(() => expect(token("Goblin Warrior 1")).toHaveAttribute("aria-current", "true"));
+      expect(token("Goblin Warrior 2")).toHaveAttribute("aria-current", "true");
+      expect(token("Bandit")).not.toHaveAttribute("aria-current");
+      await user.click(screen.getByRole("button", { name: /next turn/i }));
+      await waitFor(() => expect(token("Bandit")).toHaveAttribute("aria-current", "true"));
+      expect(token("Goblin Warrior 1")).not.toHaveAttribute("aria-current");
+      expect(token("Goblin Warrior 2")).not.toHaveAttribute("aria-current");
+    });
+
     it("moves instantly with reduced motion", async () => {
       stubReducedMotion(true);
       const user = userEvent.setup();

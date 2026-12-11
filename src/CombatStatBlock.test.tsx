@@ -66,6 +66,27 @@ describe("Stat Block beside the tracker", () => {
     expect(await within(panel()).findByRole("article", { name: "Goblin Warrior Stat Block" })).toBeInTheDocument();
   });
 
+  it("on a Monster group's turn shows the group's monster (its lead member)", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+    await openCombat(user);
+    const id = (await listCampaigns())[0].id;
+    await addPartyMember(id, { name: "Thia", class: "Fighter", level: 3, ac: 16, maxHp: 28, passivePerception: 12, notes: "" });
+    await screen.findByRole("option", { name: "Thia" });
+    await user.selectOptions(screen.getByRole("combobox", { name: "Add Party member" }), "Thia");
+    for (let i = 0; i < 2; i++) {
+      await user.clear(screen.getByRole("searchbox", { name: /search monsters/i }));
+      await user.type(screen.getByRole("searchbox", { name: /search monsters/i }), "goblin");
+      await user.click(await screen.findByRole("button", { name: "Add Goblin Warrior" }));
+    }
+    await user.type(await screen.findByLabelText("Initiative Thia"), "20{Enter}");
+    await user.type(await screen.findByLabelText("Initiative Goblin Warrior ×2"), "10{Enter}");
+    await within(panel()).findByRole("article", { name: "Thia Party sheet" });
+    await user.click(screen.getByRole("button", { name: /next turn/i }));
+    expect(await within(panel()).findByRole("article", { name: "Goblin Warrior 1 Stat Block" })).toBeInTheDocument();
+    expect(panel()).toHaveTextContent("Active turn: Goblin Warrior 1");
+  });
+
   it("rolls attack bonus and damage from the Stat Block into the dice roller history", async () => {
     setRng(seqRng([0.5, 0.0]));
     const user = userEvent.setup();

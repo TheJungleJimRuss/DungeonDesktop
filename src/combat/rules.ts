@@ -34,6 +34,8 @@ export interface Combatant {
   lairUsedRound?: number;
   /** Death saving throws for a party member at 0 HP; absent while above 0 HP. */
   deathSaves?: { successes: number; failures: number };
+  /** A monster split out of its Monster group: it has its own initiative slot. Absent = grouped. */
+  solo?: boolean;
 }
 
 export interface Encounter {
@@ -64,15 +66,62 @@ export function newEncounter(campaignId: string): Encounter {
   return { id: crypto.randomUUID(), campaignId, combatants: [], round: 1, startedAt: Date.now() };
 }
 
-/** Descending initiative; unrolled last; ties and unrolled keep their current relative order. */
+// --- Monster groups and slots ---
+
+/** The group a Combatant belongs to: its monster (id, or base name without " N"); undefined for non-monsters and split-out ones. */
+export function groupKeyOf(c: Pick<Combatant, "kind" | "solo" | "monsterId" | "name">): string | undefined {
+  if (c.kind !== "monster" || c.solo) return undefined;
+  return c.monsterId ? `id:${c.monsterId}` : `name:${c.name.replace(/ \d+$/, "")}`;
+}
+
+/** One place in the Initiative Order: a lone Combatant or a Monster group (members in order). */
+export interface Slot { members: Combatant[]; /** More than one member sharing the slot. */ grouped: boolean; /** The group's name without its number, e.g. "Goblin". */ name: string }
+
+/** The list as slots, in order of first appearance. A group sits where its first member is. */
+function slotsOfList(list: Combatant[]): Slot[] {
+  const slots: Slot[] = [];
+  const byKey = new Map<string, Slot>();
+  for (const c of list) {
+    const key = groupKeyOf(c);
+    const found = key ? byKey.get(key) : undefined;
+    if (found) { found.members.push(c); found.grouped = true; continue; }
+    const slot: Slot = { members: [c], grouped: false, name: c.name.replace(/ \d+$/, "") };
+    if (key) byKey.set(key, slot);
+    slots.push(slot);
+  }
+  // A group's members list in number order (Goblin 1, 2, 3), even after a split-out copy rejoins.
+  const num = (c: Combatant) => Number(/ (\d+)$/.exec(c.name)?.[1] ?? Infinity);
+  for (const s of slots) if (s.grouped) s.members.sort((a, b) => num(a) - num(b));
+  return slots;
+}
+
+/** The Initiative Order as slots. A slot's number is its first member's. */
+export const slotsOf = (e: Encounter): Slot[] => slotsOfList(e.combatants);
+
+/** The Combatant that stands for a slot (the active one): its first member that is still up, else its first. */
+export const slotLead = (s: Slot): Combatant => s.members.find((m) => !isDefeated(m)) ?? s.members[0];
+
+const slotIndexOf = (slots: Slot[], id: string | undefined) => slots.findIndex((s) => s.members.some((m) => m.id === id));
+
+/** The slot holding this Combatant. */
+export const slotOf = (e: Encounter, id: string | undefined): Slot | undefined => slotsOf(e).find((s) => s.members.some((m) => m.id === id));
+
+/** The slot whose turn it is. */
+export const activeSlot = (e: Encounter): Slot | undefined => slotOf(e, e.activeId);
+
+/** True when this Combatant acts in the active turn (the active Combatant, or a member of its group). */
+export const isInActiveSlot = (e: Encounter, id: string): boolean => !!activeSlot(e)?.members.some((m) => m.id === id);
+
+/** Descending initiative by slot (a group counts as one, with its first member's number); unrolled last; ties and unrolled keep their order. Group members stay together and share that number. */
 function sorted(list: Combatant[]): Combatant[] {
-  const rank = (c: Combatant) => c.initiative ?? -Infinity;
-  return list.map((c, i) => ({ c, i })).sort((a, b) => (rank(b.c) - rank(a.c)) || a.i - b.i).map((x) => x.c);
+  const rank = (s: Slot) => s.members[0].initiative ?? -Infinity;
+  return slotsOfList(list).map((s, i) => ({ s, i })).sort((a, b) => (rank(b.s) - rank(a.s)) || a.i - b.i)
+    .flatMap(({ s }) => s.members.map((m) => (m.initiative === s.members[0].initiative ? m : { ...m, initiative: s.members[0].initiative })));
 }
 
 const withList = (e: Encounter, combatants: Combatant[]): Encounter => {
   const list = sorted(combatants);
-  return { ...e, combatants: list, activeId: e.started ? (e.activeId ?? list[0]?.id) : list[0]?.id };
+  return { ...e, combatants: list, activeId: e.started ? (e.activeId ?? list[0]?.id) : (list.length ? slotLead(slotsOfList(list)[0]).id : undefined) };
 };
 
 /** Adds a combatant. Copies of one monster become "Goblin 1", "Goblin 2", ... (the first is renamed once a second arrives). */
@@ -89,60 +138,111 @@ export function addCombatant(e: Encounter, input: NewCombatant): Encounter {
       name = `${input.name} ${max + 1}`;
     }
   }
-  return withList(e, [...list, { ...input, name, maxHp: input.maxHp ?? input.hp, tempHp: input.tempHp ?? 0, id: crypto.randomUUID(), ...(input.legendaryMax ? { legendaryLeft: input.legendaryMax } : {}) }]);
+  const key = groupKeyOf({ ...input, name });
+  const mate = key ? list.find((c) => groupKeyOf(c) === key) : undefined;
+  return withList(e, [...list, { ...input, name, ...(mate ? { initiative: mate.initiative } : {}), maxHp: input.maxHp ?? input.hp, tempHp: input.tempHp ?? 0, id: crypto.randomUUID(), ...(input.legendaryMax ? { legendaryLeft: input.legendaryMax } : {}) }]);
 }
 
 export function removeCombatant(e: Encounter, id: string): Encounter {
   const i = e.combatants.findIndex((c) => c.id === id);
   const combatants = e.combatants.filter((c) => c.id !== id);
   let activeId = e.activeId;
-  if (activeId === id) activeId = combatants[i % (combatants.length || 1)]?.id;
+  if (activeId === id) {
+    const slot = slotOf(e, id);
+    const rest = slot?.members.filter((m) => m.id !== id) ?? [];
+    activeId = rest.length ? slotLead({ ...slot!, members: rest }).id : combatants[i % (combatants.length || 1)]?.id;
+  }
   return { ...e, combatants, activeId };
 }
 
 export function setInitiative(e: Encounter, id: string, initiative: number | undefined): Encounter {
-  return withList(e, e.combatants.map((c) => (c.id === id ? { ...c, initiative } : c)));
+  const key = groupKeyOf(e.combatants.find((c) => c.id === id) ?? { kind: "adhoc", name: "" });
+  return withList(e, e.combatants.map((c) => (c.id === id || (key && groupKeyOf(c) === key) ? { ...c, initiative } : c)));
 }
 
-/** Manual tie-break: swaps with the neighbour only if it has the same initiative. */
+/** Splits a grouped monster out of its Monster group: it keeps its number but gets its own slot. The turn stays with the rest of the group. */
+export function splitFromGroup(e: Encounter, id: string): Encounter {
+  const slot = slotOf(e, id);
+  if (!slot?.grouped) return e;
+  let activeId = e.activeId;
+  if (activeId === id) activeId = slotLead({ ...slot, members: slot.members.filter((m) => m.id !== id) }).id;
+  return withList({ ...e, activeId }, e.combatants.map((c) => (c.id === id ? { ...c, solo: true } : c)));
+}
+
+/** The group a split-out monster would rejoin: the other copies still grouped (not split out). */
+const groupMates = (e: Encounter, c: Combatant) => {
+  const key = groupKeyOf({ ...c, solo: false });
+  return key ? e.combatants.filter((o) => o.id !== c.id && groupKeyOf(o) === key) : [];
+};
+
+/** True for a split-out monster whose group still has at least one grouped copy (even a lone one). */
+export function canRejoinGroup(e: Encounter, id: string): boolean {
+  const c = e.combatants.find((x) => x.id === id);
+  return !!c?.solo && groupMates(e, c).length > 0;
+}
+
+/** Puts a split-out monster back in its group, taking the group's number (with no group left it only clears the flag). */
+export function rejoinGroup(e: Encounter, id: string): Encounter {
+  const c = e.combatants.find((x) => x.id === id);
+  if (!c?.solo) return e;
+  const initiative = groupMates(e, c)[0]?.initiative ?? c.initiative;
+  return withList(e, e.combatants.map((x) => {
+    if (x.id !== id) return x;
+    const { solo: _solo, ...rest } = x;
+    return { ...rest, initiative };
+  }));
+}
+
+/** True when the slot holding `id` can swap with its neighbouring slot: that one has the same rolled initiative. */
+export function canMoveTie(e: Encounter, id: string, dir: "up" | "down"): boolean {
+  const slots = slotsOf(e);
+  const i = slotIndexOf(slots, id);
+  const a = slots[i], b = slots[dir === "up" ? i - 1 : i + 1];
+  const init = a?.members[0].initiative;
+  return !!a && !!b && init !== undefined && init === b.members[0].initiative;
+}
+
+/** Manual tie-break: swaps the slot with its neighbouring slot only if that has the same initiative. */
 export function moveTie(e: Encounter, id: string, dir: "up" | "down"): Encounter {
-  const i = e.combatants.findIndex((c) => c.id === id);
+  if (!canMoveTie(e, id, dir)) return e;
+  const slots = slotsOf(e);
+  const i = slotIndexOf(slots, id);
   const j = dir === "up" ? i - 1 : i + 1;
-  const a = e.combatants[i], b = e.combatants[j];
-  if (!a || !b || a.initiative === undefined || a.initiative !== b.initiative) return e;
-  const list = [...e.combatants];
-  [list[i], list[j]] = [b, a];
-  return { ...e, combatants: list };
+  [slots[i], slots[j]] = [slots[j], slots[i]];
+  return { ...e, combatants: slots.flatMap((s) => s.members) };
 }
 
-/** Defeated combatants are passed over, unless everyone is defeated (then plain order). */
-const takesTurn = (e: Encounter) => (c: Combatant) => !isDefeated(c) || e.combatants.every(isDefeated);
+/** Defeated combatants are passed over, unless everyone is defeated (then plain order). A slot is passed over only when all its members are. */
+const takesTurn = (e: Encounter) => (s: Slot) => s.members.some((c) => !isDefeated(c)) || e.combatants.every(isDefeated);
 
 export function advanceTurn(e: Encounter): Encounter {
-  const n = e.combatants.length;
+  const slots = slotsOf(e);
+  const n = slots.length;
   if (!n) return e;
   const ok = takesTurn(e);
-  let i = Math.max(0, e.combatants.findIndex((c) => c.id === e.activeId));
+  let i = Math.max(0, slotIndexOf(slots, e.activeId));
   let round = e.round;
   for (let step = 0; step < n; step++) {
     i += 1;
     if (i >= n) { i = 0; round += 1; }
-    if (ok(e.combatants[i])) break;
+    if (ok(slots[i])) break;
   }
-  return resetLegendary({ ...e, started: true, activeId: e.combatants[i].id, round }, e.combatants[i].id);
+  const next: Encounter = { ...e, started: true, activeId: slotLead(slots[i]).id, round };
+  return slots[i].members.reduce((acc, m) => resetLegendary(acc, m.id), next);
 }
 
 export function rewindTurn(e: Encounter): Encounter {
-  const n = e.combatants.length;
+  const slots = slotsOf(e);
+  const n = slots.length;
   if (!n) return e;
   const ok = takesTurn(e);
-  let i = Math.max(0, e.combatants.findIndex((c) => c.id === e.activeId));
+  let i = Math.max(0, slotIndexOf(slots, e.activeId));
   let round = e.round;
   for (let step = 0; step < n; step++) {
     if (i > 0) i -= 1;
     else if (round > 1) { i = n - 1; round -= 1; }
     else return e; // nothing earlier in round 1
-    if (ok(e.combatants[i])) return { ...e, activeId: e.combatants[i].id, round };
+    if (ok(slots[i])) return { ...e, activeId: slotLead(slots[i]).id, round };
   }
   return e;
 }
@@ -191,7 +291,14 @@ export function applyDamage(e: Encounter, id: string, amount: number): Encounter
     return { ...c, maxHp: maxHpOf(c), tempHp: tempHpOf(c) - absorbed, hp: Math.max(0, c.hp - (dmg - absorbed)), ...(dc ? { concentrationCheckDc: dc } : {}) };
   });
   const c = next.combatants.find((x) => x.id === id);
-  return e.defeatMode === "remove" && c && isDefeated(c) ? removeCombatant(next, id) : next;
+  if (!c || !isDefeated(c)) return next;
+  if (e.defeatMode === "remove") return removeCombatant(next, id);
+  // The active lead fell mid-turn: the slot's turn passes to its first member still up.
+  if (next.activeId === id) {
+    const lead = slotLead(slotOf(next, id)!);
+    if (lead.id !== id && !isDefeated(lead)) return { ...next, activeId: lead.id };
+  }
+  return next;
 }
 
 /** Healing raises HP up to max HP and does not touch temporary HP. */

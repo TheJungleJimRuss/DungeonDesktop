@@ -21,7 +21,8 @@ async function openCombat(user: User) {
   await screen.findByRole("heading", { name: /^combat$/i });
   return screen.findByRole("region", { name: "Initiative" });
 }
-const order = () => within(screen.getByRole("list", { name: /initiative order/i })).getAllByRole("listitem").map((li) => li.getAttribute("aria-label"));
+/** The Initiative Order's slots: lone rows and group rows (members are listed inside a group, not here). */
+const order = () => [...screen.getByRole("list", { name: /initiative order/i }).querySelectorAll(":scope > li")].map((li) => li.getAttribute("aria-label"));
 async function addMonster(user: User, query: string, name: string) {
   const box = screen.getByRole("searchbox", { name: /search monsters/i });
   await user.clear(box);
@@ -48,7 +49,10 @@ describe("combat setup and initiative", () => {
 
     await addMonster(user, "goblin", "Goblin Warrior");
     await addMonster(user, "goblin", "Goblin Warrior");
-    await expectOrder(["Goblin Warrior 1", "Goblin Warrior 2"]);
+    // Two copies share one slot: one group row holding both, with one initiative box.
+    await expectOrder(["Goblin Warrior ×2"]);
+    expect(within(screen.getByRole("list", { name: "Goblin Warrior ×2 members" })).getAllByRole("listitem").map((li) => li.getAttribute("aria-label"))).toEqual(["Goblin Warrior 1", "Goblin Warrior 2"]);
+    expect(screen.getAllByLabelText(/^Initiative Goblin/)).toHaveLength(1);
 
     await user.type(screen.getByLabelText("Ad-hoc name"), "Bandit");
     await user.type(screen.getByLabelText("Ad-hoc initiative"), "13");
@@ -56,32 +60,33 @@ describe("combat setup and initiative", () => {
     await user.click(screen.getByRole("button", { name: /add ad-hoc/i }));
 
     await user.click(screen.getByRole("button", { name: /roll monster initiative/i }));
-    await expectInit("Goblin Warrior 1", 13);
-    await expectInit("Goblin Warrior 2", 3);
-    // Bandit ties the first goblin at 13; the existing order is kept until the DM breaks the tie.
-    await expectOrder(["Bandit", "Goblin Warrior 1", "Goblin Warrior 2"]);
-    await user.click(screen.getByRole("button", { name: "Actions for Goblin Warrior 1" }));
+    await expectInit("Goblin Warrior ×2", 13); // rolled once for the group
+    // Bandit ties the group at 13; the existing order is kept until the DM breaks the tie.
+    await expectOrder(["Bandit", "Goblin Warrior ×2"]);
+    await user.click(screen.getByRole("button", { name: "Actions for Goblin Warrior ×2" }));
     await user.click(screen.getByRole("menuitem", { name: "Move up" }));
-    await expectOrder(["Goblin Warrior 1", "Bandit", "Goblin Warrior 2"]);
-    await user.click(screen.getByRole("button", { name: "Actions for Goblin Warrior 2" }));
+    await expectOrder(["Goblin Warrior ×2", "Bandit"]);
+
+    // Typing a new initiative re-sorts on commit and gives the whole group the number.
+    await user.clear(screen.getByLabelText("Initiative Goblin Warrior ×2"));
+    await user.type(screen.getByLabelText("Initiative Goblin Warrior ×2"), "3{Enter}");
+    await expectOrder(["Bandit", "Goblin Warrior ×2"]);
+    await user.click(screen.getByRole("button", { name: "Actions for Goblin Warrior ×2" }));
     expect(screen.getByRole("menuitem", { name: "Move up" })).toBeDisabled(); // 3 doesn't tie Bandit's 13
     await user.keyboard("{Escape}");
-
-    // Typing a new initiative re-sorts on commit.
-    await user.clear(screen.getByLabelText("Initiative Goblin Warrior 2"));
-    await user.type(screen.getByLabelText("Initiative Goblin Warrior 2"), "20{Enter}");
-    await expectOrder(["Goblin Warrior 2", "Goblin Warrior 1", "Bandit"]);
+    await user.clear(screen.getByLabelText("Initiative Goblin Warrior ×2"));
+    await user.type(screen.getByLabelText("Initiative Goblin Warrior ×2"), "20{Enter}");
+    await expectOrder(["Goblin Warrior ×2", "Bandit"]);
 
     const active = () => screen.getByRole("list", { name: /initiative order/i }).querySelector("[aria-current=true]")?.getAttribute("aria-label");
     const expectActive = (n: string) => waitFor(() => expect(active()).toBe(n));
     await screen.findByText("Round 1");
-    await expectActive("Goblin Warrior 2");
-    await user.click(screen.getByRole("button", { name: /next turn/i }));
-    await user.click(screen.getByRole("button", { name: /next turn/i }));
+    await expectActive("Goblin Warrior ×2");
+    await user.click(screen.getByRole("button", { name: /next turn/i })); // one press passes the whole group
     await expectActive("Bandit");
     await user.click(screen.getByRole("button", { name: /next turn/i }));
     await screen.findByText("Round 2");
-    await expectActive("Goblin Warrior 2");
+    await expectActive("Goblin Warrior ×2");
     await user.click(screen.getByRole("button", { name: /previous turn/i }));
     await screen.findByText("Round 1");
     await expectActive("Bandit");

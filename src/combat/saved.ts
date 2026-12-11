@@ -1,7 +1,7 @@
 import { addCombatant, newEncounter, type Combatant, type Encounter } from "./rules";
 
 /** A reusable composition: monsters and ad-hoc entries only (no initiative, no numbering). The Party is added fresh on load. */
-export interface SavedMember { kind: "monster" | "adhoc"; name: string; hp: number; dexMod: number; monsterId?: string; }
+export interface SavedMember { kind: "monster" | "adhoc"; name: string; hp: number; dexMod: number; monsterId?: string; /** A copy that was split out of its Monster group; absent = grouped. */ solo?: true; }
 
 /** Strips the auto-number from a monster copy: "Goblin 2" -> "Goblin". */
 const baseName = (c: Combatant) => (c.kind === "monster" ? c.name.replace(/ \d+$/, "") : c.name);
@@ -10,6 +10,7 @@ export function compositionOf(enc: Encounter): SavedMember[] {
   return enc.combatants.filter((c) => c.kind !== "party" && c.kind !== "lair").map((c) => {
     const m: SavedMember = { kind: c.kind as SavedMember["kind"], name: baseName(c), hp: c.hp, dexMod: c.dexMod };
     if (c.monsterId) m.monsterId = c.monsterId;
+    if (c.solo) m.solo = true;
     return m;
   });
 }

@@ -1193,3 +1193,8 @@ button:active:not(:disabled), button.text-action:active:not(:disabled), button.t
 @media (prefers-reduced-motion: reduce) {
   button:active:not(:disabled), button.text-action:active:not(:disabled), button.text-toggle:active:not(:disabled) { transform:none; }
 }
+
+/* Monster group (spec 0019): one row, its members listed inside */
+.init-members { list-style:none; margin:0; padding:0 0 0 12px; display:flex; flex-direction:column; gap:4px; }
+.init-group > .init-members { border-top:1px solid var(--c-line); padding-top:4px; }
+.init-row.member { box-shadow:none; }

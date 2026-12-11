@@ -155,14 +155,17 @@ function stubLayout(top: number) {
 }
 const activeRow = (p: HTMLElement) => within(p).queryAllByRole("listitem").find((li) => li.getAttribute("aria-current") === "true");
 
-/** Two Test Ghouls in an Encounter with a settled active row; returns the panel and that row. */
+/** A Test Ghoul and an Owlbear (two slots; copies of one monster would share one) in an Encounter with a settled active row; returns the panel and that row. */
 async function twoGhoulsInTurn(user: User) {
   render(<App />);
   await createCampaign(user, "Alpha");
   const p = await startCombat(user, "Alpha");
   await addGhoul(user);
-  await user.click(await screen.findByRole("button", { name: "Add Test Ghoul" }));
-  await waitFor(() => expect(within(p).getAllByRole("listitem", { name: /test ghoul/i })).toHaveLength(2));
+  const box = screen.getByRole("searchbox", { name: /search monsters/i });
+  await user.clear(box);
+  await user.type(box, "owlbear");
+  await user.click(await screen.findByRole("button", { name: "Add Owlbear" }));
+  await waitFor(() => expect(within(p).getAllByRole("listitem", { name: /test ghoul|owlbear/i })).toHaveLength(2));
   // Adding Combatants makes the first one active (the order hasn't started yet).
   const active = await waitFor(() => { const a = activeRow(p); expect(a).toBeTruthy(); return a!; });
   await new Promise((r) => setTimeout(r, 50));
@@ -199,7 +202,7 @@ describe("Tracker row folds", () => {
   it("opens and closes a row's details, and a closed row's details stay hidden", async () => {
     const user = userEvent.setup();
     const { p, active } = await twoGhoulsInTurn(user);
-    const other = within(p).getAllByRole("listitem", { name: /test ghoul/i }).find((r) => r !== active)!;
+    const other = within(p).getAllByRole("listitem", { name: /test ghoul|owlbear/i }).find((r) => r !== active)!;
     const details = other.querySelector<HTMLElement>(".init-details")!;
     expect(details).toHaveAttribute("hidden");
     const expand = within(other).getByRole("button", { name: /^Expand / });

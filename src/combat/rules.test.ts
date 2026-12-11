@@ -1,4 +1,4 @@
-import { abilityMod, addCombatant, advanceTurn, applyDamage, applyHealing, isBloodied, isDefeated, maxHpOf, newEncounter, rewindTurn, setDefeatMode, setInitiative, setMaxHp, setTempHp, moveTie, type Encounter } from "./rules";
+import { abilityMod, addCombatant, advanceTurn, applyDamage, applyHealing, isBloodied, isDefeated, maxHpOf, newEncounter, rewindTurn, setDefeatMode, setInitiative, setMaxHp, setTempHp, moveTie, canMoveTie, type Encounter } from "./rules";
 
 const mk = (): Encounter => newEncounter("c1");
 
@@ -323,5 +323,227 @@ describe("turn order skips the defeated", () => {
     e = applyDamage(e, c, 10);
     for (let i = 0; i < 3; i++) e = recordDeathSave(e, c, "failure");
     expect(active(advanceTurn(e))).toBe("B");
+  });
+});
+
+import { activeSlot, groupKeyOf, isInActiveSlot, slotsOf, spendLegendary as spendLeg } from "./rules";
+import { addCondition } from "./conditions";
+import { advanceTurnWithConditions } from "./conditions";
+
+describe("monster groups", () => {
+  const gob = { kind: "monster", name: "Goblin", hp: 7, dexMod: 2, monsterId: "goblin" } as const;
+  const names = (e: Encounter) => e.combatants.map((c) => c.name);
+  const id = (e: Encounter, n: string) => e.combatants.find((c) => c.name === n)!.id;
+  const active = (e: Encounter) => e.combatants.find((c) => c.id === e.activeId)!.name;
+  const pack = () => {
+    let e = mk();
+    e = addCombatant(e, gob);
+    e = addCombatant(e, gob);
+    e = addCombatant(e, { kind: "party", name: "Ana", hp: 9, dexMod: 0, initiative: 10 });
+    return e;
+  };
+
+  it("groups copies of a monster by id; party, adhoc, lair, other monsters and solo never group", () => {
+    const e = addCombatant(pack(), { kind: "monster", name: "Goblin Boss", hp: 21, dexMod: 1, monsterId: "goblin-boss" });
+    expect(slotsOf(e).map((s) => s.members.map((m) => m.name))).toEqual([["Ana"], ["Goblin 1", "Goblin 2"], ["Goblin Boss"]]);
+    expect(slotsOf(e)[1].grouped).toBe(true);
+    expect(slotsOf(e)[2].grouped).toBe(false);
+    expect(groupKeyOf({ kind: "party", name: "Ana", solo: undefined })).toBeUndefined();
+    expect(groupKeyOf({ kind: "adhoc", name: "Rat 1" })).toBeUndefined();
+    expect(groupKeyOf({ kind: "monster", name: "Goblin 1", monsterId: "goblin", solo: true })).toBeUndefined();
+    const solo = { ...e, combatants: e.combatants.map((c) => (c.name === "Goblin 2" ? { ...c, solo: true } : c)) };
+    expect(slotsOf(solo).filter((s) => s.grouped)).toHaveLength(0);
+  });
+  it("groups by base name when there is no monster id", () => {
+    let e = mk();
+    for (let i = 0; i < 2; i++) e = addCombatant(e, { kind: "monster", name: "Rat", hp: 2, dexMod: 0 });
+    expect(slotsOf(e)).toHaveLength(1);
+  });
+  it("setting one member's initiative sets the group, and a new copy joins the number", () => {
+    let e = pack();
+    e = setInitiative(e, id(e, "Goblin 1"), 15);
+    expect(e.combatants.filter((c) => c.name.startsWith("Goblin")).map((c) => c.initiative)).toEqual([15, 15]);
+    e = addCombatant(e, gob);
+    expect(e.combatants.filter((c) => c.name.startsWith("Goblin")).map((c) => c.initiative)).toEqual([15, 15, 15]);
+    expect(e.combatants.find((c) => c.name === "Ana")!.initiative).toBe(10);
+  });
+  it("a new copy of an unrolled group stays unrolled", () => {
+    const e = addCombatant(pack(), gob);
+    expect(e.combatants.filter((c) => c.name.startsWith("Goblin")).every((c) => c.initiative === undefined)).toBe(true);
+  });
+  it("keeps members adjacent when sorting", () => {
+    let e = pack();
+    e = setInitiative(e, id(e, "Goblin 2"), 12);
+    e = addCombatant(e, { kind: "party", name: "Bo", hp: 9, dexMod: 0, initiative: 12 });
+    expect(names(e)).toEqual(["Goblin 1", "Goblin 2", "Bo", "Ana"]);
+  });
+  it("old records with unequal numbers use the first member's number", () => {
+    const e = { ...pack(), combatants: pack().combatants.map((c) => (c.name === "Goblin 1" ? { ...c, initiative: 5 } : c.name === "Goblin 2" ? { ...c, initiative: 18 } : c)), started: true };
+    const g = slotsOf(e)[1];
+    expect(g.members[0].initiative).toBe(5);
+    expect(names(setInitiative(e, e.combatants[2].id, 10))).toEqual(["Ana", "Goblin 1", "Goblin 2"]);
+  });
+  it("Next turn passes the group in one step; the whole group is active", () => {
+    let e = pack();
+    e = setInitiative(e, id(e, "Goblin 1"), 15);
+    expect(active(e)).toBe("Goblin 1");
+    expect(isInActiveSlot(e, id(e, "Goblin 2"))).toBe(true);
+    expect(isInActiveSlot(e, id(e, "Ana"))).toBe(false);
+    e = advanceTurn(e);
+    expect([active(e), e.round]).toEqual(["Ana", 1]);
+    expect(activeSlot(e)!.members).toHaveLength(1);
+    e = advanceTurn(e);
+    expect([active(e), e.round]).toEqual(["Goblin 1", 2]);
+    e = rewindTurn(e);
+    expect([active(e), e.round]).toEqual(["Ana", 1]);
+    e = rewindTurn(e);
+    expect(active(e)).toBe("Goblin 1");
+  });
+  it("skips a group whose members are all defeated, and points at the first member still up", () => {
+    let e = pack();
+    e = setInitiative(e, id(e, "Goblin 1"), 15);
+    e = applyDamage(e, id(e, "Goblin 1"), 99);
+    e = advanceTurn(advanceTurn(e)); // Ana, then back round 2 to the group (Goblin 2 is up)
+    expect([active(e), e.round]).toEqual(["Goblin 2", 2]);
+    e = applyDamage(e, id(e, "Goblin 2"), 99);
+    e = advanceTurn(e);
+    expect([active(e), e.round]).toEqual(["Ana", 2]);
+    e = advanceTurn(e);
+    expect([active(e), e.round]).toEqual(["Ana", 3]);
+  });
+  it("removing the active lead hands the turn to the rest of its group", () => {
+    let e = pack();
+    e = setInitiative(e, id(e, "Goblin 1"), 15);
+    e = advanceTurn(advanceTurn(e)); // round 2, group
+    e = removeCombatant(e, id(e, "Goblin 1"));
+    expect(active(e)).toBe("Goblin 2");
+  });
+  it("tie-break moves a whole group as one slot", () => {
+    let e = pack();
+    e = setInitiative(e, id(e, "Goblin 1"), 10);
+    expect(names(e)).toEqual(["Ana", "Goblin 1", "Goblin 2"]);
+    e = moveTie(e, id(e, "Goblin 2"), "up");
+    expect(names(e)).toEqual(["Goblin 1", "Goblin 2", "Ana"]);
+    expect(names(moveTie(e, id(e, "Goblin 1"), "up"))).toEqual(["Goblin 1", "Goblin 2", "Ana"]);
+  });
+  it("refills legendary uses and counts conditions down for every member of the slot", () => {
+    let e = mk();
+    const boss = { kind: "monster", name: "Dragon", hp: 9, dexMod: 0, monsterId: "dragon", legendaryMax: 3, initiative: 5 } as const;
+    e = addCombatant(e, boss);
+    e = addCombatant(e, boss);
+    e = addCombatant(e, { kind: "party", name: "Ana", hp: 9, dexMod: 0, initiative: 10 });
+    for (const n of ["Dragon 1", "Dragon 2"]) {
+      e = spendLeg(e, id(e, n), 2);
+      e = addCondition(e, id(e, n), { id: "prone", rounds: 1, timing: "start" });
+      e = addCondition(e, id(e, n), { id: "stunned", rounds: 1, timing: "end" });
+    }
+    e = advanceTurnWithConditions(e); // Ana -> Dragons: start conditions end on both
+    expect(e.combatants.filter((c) => c.name.startsWith("Dragon")).map((c) => [c.legendaryLeft, c.conditions!.map((x) => x.id)])).toEqual([[3, ["stunned"]], [3, ["stunned"]]]);
+    expect(e.notices).toHaveLength(2);
+    e = advanceTurnWithConditions(e); // Dragons end their turn: stunned ends on both
+    expect(e.combatants.filter((c) => c.name.startsWith("Dragon")).every((c) => c.conditions!.length === 0)).toBe(true);
+  });
+});
+
+import { canRejoinGroup, rejoinGroup, splitFromGroup } from "./rules";
+
+describe("splitting out of a monster group", () => {
+  const gob = { kind: "monster", name: "Goblin", hp: 7, dexMod: 2, monsterId: "goblin" } as const;
+  const id = (e: Encounter, n: string) => e.combatants.find((c) => c.name === n)!.id;
+  const active = (e: Encounter) => e.combatants.find((c) => c.id === e.activeId)!.name;
+  const trio = () => {
+    let e = mk();
+    for (let i = 0; i < 3; i++) e = addCombatant(e, gob);
+    e = addCombatant(e, { kind: "party", name: "Ana", hp: 9, dexMod: 0, initiative: 10 });
+    return setInitiative(e, id(e, "Goblin 1"), 15);
+  };
+  const shape = (e: Encounter) => slotsOf(e).map((s) => s.members.map((m) => m.name));
+
+  it("a split member keeps its number, becomes its own slot and can change it alone", () => {
+    let e = trio();
+    e = splitFromGroup(e, id(e, "Goblin 2"));
+    expect(shape(e)).toEqual([["Goblin 1", "Goblin 3"], ["Goblin 2"], ["Ana"]]);
+    expect(e.combatants.find((c) => c.name === "Goblin 2")).toMatchObject({ solo: true, initiative: 15 });
+    const g2 = id(e, "Goblin 2");
+    e = setInitiative(e, g2, 5);
+    expect(shape(e)).toEqual([["Goblin 1", "Goblin 3"], ["Ana"], ["Goblin 2"]]);
+    expect(e.combatants.filter((c) => c.name !== "Goblin 2" && c.name !== "Ana").map((c) => c.initiative)).toEqual([15, 15]);
+  });
+  it("splitting the active lead leaves the turn with the rest of the group", () => {
+    let e: Encounter = { ...trio(), started: true };
+    expect(active(e)).toBe("Goblin 1");
+    e = splitFromGroup(e, id(e, "Goblin 1"));
+    expect(active(e)).toBe("Goblin 2");
+    expect(shape(e)).toEqual([["Goblin 1"], ["Goblin 2", "Goblin 3"], ["Ana"]]);
+  });
+  it("splitting a member of a group of two leaves two ordinary slots", () => {
+    let e = addCombatant(addCombatant(mk(), gob), gob);
+    e = splitFromGroup(e, id(e, "Goblin 1"));
+    expect(slotsOf(e).every((s) => !s.grouped)).toBe(true);
+  });
+  it("rejoin takes the group's number and clears solo", () => {
+    let e = trio();
+    e = splitFromGroup(e, id(e, "Goblin 2"));
+    e = setInitiative(e, id(e, "Goblin 2"), 5);
+    expect(canRejoinGroup(e, id(e, "Goblin 2"))).toBe(true);
+    e = rejoinGroup(e, id(e, "Goblin 2"));
+    expect(e.combatants.find((c) => c.name === "Goblin 2")!.solo).toBeUndefined();
+    expect(shape(e)).toEqual([["Goblin 1", "Goblin 2", "Goblin 3"], ["Ana"]]); // members list in number order
+    expect(e.combatants.filter((c) => c.name.startsWith("Goblin")).map((c) => c.initiative)).toEqual([15, 15, 15]);
+  });
+  it("rejoin is offered while one other copy is grouped, and not when none is", () => {
+    let e = addCombatant(addCombatant(mk(), gob), gob);
+    e = splitFromGroup(e, id(e, "Goblin 1"));
+    expect(canRejoinGroup(e, id(e, "Goblin 1"))).toBe(true);
+    expect(canRejoinGroup(e, id(e, "Goblin 2"))).toBe(false); // not solo
+    e = removeCombatant(e, id(e, "Goblin 2"));
+    expect(canRejoinGroup(e, id(e, "Goblin 1"))).toBe(false);
+    expect(rejoinGroup(e, id(e, "Goblin 1")).combatants[0].solo).toBeUndefined();
+  });
+  it("splitting a non-grouped combatant does nothing", () => {
+    const e = trio();
+    expect(splitFromGroup(e, id(e, "Ana"))).toBe(e);
+  });
+  it("removal down to one member makes an ordinary slot", () => {
+    let e = trio();
+    e = removeCombatant(removeCombatant(e, id(e, "Goblin 2")), id(e, "Goblin 3"));
+    expect(slotsOf(e).every((s) => !s.grouped)).toBe(true);
+  });
+  it("remove at 0 HP drops a member from its group", () => {
+    let e = setDefeatMode(trio(), "remove");
+    e = applyDamage(e, id(e, "Goblin 2"), 99);
+    expect(shape(e)).toEqual([["Goblin 1", "Goblin 3"], ["Ana"]]);
+  });
+  it("Move up and down move a tied group as one slot past a split-out copy", () => {
+    let e = trio();
+    e = splitFromGroup(e, id(e, "Goblin 3"));
+    expect(shape(e)).toEqual([["Goblin 1", "Goblin 2"], ["Goblin 3"], ["Ana"]]);
+    e = moveTie(e, id(e, "Goblin 2"), "down");
+    expect(shape(e)).toEqual([["Goblin 3"], ["Goblin 1", "Goblin 2"], ["Ana"]]);
+  });
+});
+
+describe("canMoveTie and a fallen active lead", () => {
+  it("canMoveTie is true only toward a neighbour with the same rolled initiative", () => {
+    let e = mk();
+    for (const n of ["A", "B", "C"]) e = addCombatant(e, { kind: "adhoc", name: n, hp: 5, dexMod: 0 });
+    const [a, b, c] = e.combatants.map((x) => x.id);
+    e = setInitiative(setInitiative(setInitiative(e, a, 10), b, 10), c, 5);
+    expect(canMoveTie(e, b, "up")).toBe(true);
+    expect(canMoveTie(e, a, "up")).toBe(false);
+    expect(canMoveTie(e, b, "down")).toBe(false);
+    expect(canMoveTie(e, c, "up")).toBe(false);
+    expect(canMoveTie(e, "nope", "up")).toBe(false);
+  });
+  it("damage that defeats the active lead moves the turn to the next member of its group", () => {
+    let e = mk();
+    e = addCombatant(e, { kind: "monster", name: "Goblin", hp: 7, dexMod: 2, monsterId: "goblin" });
+    e = addCombatant(e, { kind: "monster", name: "Goblin", hp: 7, dexMod: 2, monsterId: "goblin" });
+    const [g1, g2] = e.combatants.map((x) => x.id);
+    expect(e.activeId).toBe(g1);
+    e = applyDamage(e, g1, 99);
+    expect(e.activeId).toBe(g2);
+    // A lone defeated active stays put, and a defeated non-active member changes nothing.
+    expect(applyDamage(e, g2, 99).activeId).toBe(g2);
   });
 });

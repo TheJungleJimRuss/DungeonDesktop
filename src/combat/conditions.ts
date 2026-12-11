@@ -1,5 +1,5 @@
-/** Pure condition rules: apply, remove and tick durations (kept out of rules.ts, which other work shares). */
-import { advanceTurn, type Combatant, type Encounter } from "./rules";
+/** Pure condition rules: apply, remove and tick durations (kept out of rules.ts; builds on its turn and slot rules). */
+import { advanceTurn, slotOf, type Combatant, type Encounter } from "./rules";
 
 export type ConditionTiming = "start" | "end";
 
@@ -37,12 +37,21 @@ function tick(e: Encounter, combatantId: string | undefined, timing: ConditionTi
   return { enc: mapOne(e, c.id, (k) => ({ ...k, conditions })), notices };
 }
 
-/** advanceTurn plus condition countdown: "end" conditions tick when the outgoing combatant's turn ends, "start" ones when the incoming turn begins. Expiries become `notices` (replacing earlier ones). */
+/** Ticks every member of the slot holding `id` (a Monster group acts together). */
+function tickSlot(e: Encounter, id: string | undefined, timing: ConditionTiming): { enc: Encounter; notices: string[] } {
+  const members = slotOf(e, id)?.members ?? [];
+  return members.reduce((acc, m) => {
+    const t = tick(acc.enc, m.id, timing);
+    return { enc: t.enc, notices: [...acc.notices, ...t.notices] };
+  }, { enc: e, notices: [] as string[] });
+}
+
+/** advanceTurn plus condition countdown: "end" conditions tick when the outgoing slot's turn ends, "start" ones when the incoming turn begins (every member of a group). Expiries become `notices` (replacing earlier ones). */
 export function advanceTurnWithConditions(e: Encounter): Encounter {
   if (!e.combatants.length) return e;
   const outgoing = e.combatants.some((c) => c.id === e.activeId) ? e.activeId : e.combatants[0].id;
-  const a = tick(e, outgoing, "end");
+  const a = tickSlot(e, outgoing, "end");
   const moved = advanceTurn(a.enc);
-  const b = tick(moved, moved.activeId, "start");
+  const b = tickSlot(moved, moved.activeId, "start");
   return { ...b.enc, notices: [...a.notices, ...b.notices] };
 }
