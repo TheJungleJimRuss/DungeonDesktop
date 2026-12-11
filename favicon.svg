@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <!-- Dungeon Desktop: a gilt-framed rubric tile with an arched dungeon door (the app's arch motif). -->
+  <rect width="64" height="64" rx="6" fill="#8e1b1b"/>
+  <rect x="3.5" y="3.5" width="57" height="57" rx="3.5" fill="none" stroke="#d4a94f" stroke-width="3"/>
+  <!-- stone arch -->
+  <path d="M14 56V30a18 18 0 0 1 36 0v26z" fill="#f1e5c8"/>
+  <!-- doorway -->
+  <path d="M21 56V31a11 11 0 0 1 22 0v25z" fill="#2b1d12"/>
+  <!-- door planks and ring -->
+  <path d="M28.5 22.5V56M35.5 22.5V56" stroke="#5a3a20" stroke-width="2"/>
+  <circle cx="38.5" cy="41" r="2.6" fill="none" stroke="#d4a94f" stroke-width="1.8"/>
+  <!-- keystone -->
+  <path d="M28.5 12.4h7l-1.2 6.8h-4.6z" fill="#d4a94f"/>
+  <!-- threshold -->
+  <rect x="11" y="54" width="42" height="4" rx="1" fill="#d4a94f"/>
+</svg>
