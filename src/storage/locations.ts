@@ -1,5 +1,5 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
-import { getDb, type CollectionRecord } from "./db";
+import { edited, getDb, type CollectionRecord } from "./db";
 import { onChange } from "../sync/changeBus";
 import { notifyNpcsChanged, type Npc } from "./npcs";
 import type { MapRecord } from "./maps";
@@ -94,9 +94,9 @@ export async function deleteLocation(id: string): Promise<void> {
   if (existing) {
     const campaigns = tx.objectStore("campaigns");
     const camp = await campaigns.get(existing.campaignId);
-    if (camp?.partyLocationId === id) {
-      const { partyLocationId: _gone, ...rest } = camp;
-      await campaigns.put(rest);
+    if (camp) {
+      const { partyLocationId, ...rest } = camp;
+      await campaigns.put(edited(partyLocationId === id ? rest : camp));
     }
     const npcs = tx.objectStore("npcs");
     for (const n of (await npcs.index("byCampaign").getAll(existing.campaignId)) as Npc[]) {

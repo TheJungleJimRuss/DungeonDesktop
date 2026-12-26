@@ -12,6 +12,8 @@ export interface CampaignRecord {
   name: string;
   createdAt: number;
   updatedAt: number;
+  /** Set once `updatedAt` covers every edit (see withChangeNotifications). Records from before that lack it, so their updatedAt may be too old. */
+  editsTracked?: true;
   /** Id of the Mode the DM last used in this Campaign (see src/modes). Optional: no migration needed. */
   lastMode?: string;
   /** Id of the Location where the Party currently is. Optional: old records have none. */
@@ -60,8 +62,59 @@ export const DB_VERSION = 9;
 
 const WRITES = new Set(["add", "put", "delete", "clear"]);
 
+type WriteTx = IDBPTransaction<DungeonDB, never, "readwrite">;
+type AnyFn = (...a: unknown[]) => unknown;
+const isCollection = (name: string) => (COLLECTIONS as readonly string[]).includes(name);
+
+/** A Campaign record marked as edited now. */
+export const edited = <T extends CampaignRecord>(campaign: T): T => ({ ...campaign, updatedAt: Date.now(), editsTracked: true });
+
+/** Gives a transaction's collection stores add/put/delete that also mark the row's Campaign as edited, in the same transaction
+ *  (which must include "campaigns"), so "Update campaigns from files" can tell an older file from a newer one. */
+function trackingStores(tx: WriteTx): (name: string) => unknown {
+  const touched = new Set<string>();
+  const touch = async (campaignId: unknown) => {
+    if (typeof campaignId !== "string" || touched.has(campaignId)) return;
+    touched.add(campaignId);
+    const campaigns = (tx as unknown as IDBPTransaction<DungeonDB, ["campaigns"], "readwrite">).objectStore("campaigns");
+    const campaign = await campaigns.get(campaignId);
+    if (campaign) await campaigns.put(edited(campaign));
+  };
+  // A failed request already fails the transaction, which the writer sees through `done`.
+  const quietly = (p: Promise<unknown>) => void p.catch(() => {});
+  return (name) => {
+    const store = (tx.objectStore as unknown as (n: string) => object).call(tx, name);
+    if (!isCollection(name)) return store;
+    return new Proxy(store, {
+      get(target, prop) {
+        const value = (target as never)[prop] as unknown;
+        if (typeof value !== "function") return value;
+        const call = (value as AnyFn).bind(target);
+        if (prop === "add" || prop === "put") {
+          return (row: CollectionRecord, ...rest: unknown[]) => {
+            const result = call(row, ...rest);
+            quietly(touch(row.campaignId));
+            return result;
+          };
+        }
+        if (prop === "delete") {
+          return (key: unknown) => {
+            const row = ((target as never)["get"] as AnyFn).call(target, key) as Promise<CollectionRecord | undefined>;
+            const result = call(key);
+            quietly(row.then((r) => touch(r?.campaignId)));
+            return result;
+          };
+        }
+        return call;
+      },
+    });
+  };
+}
+
 /** Wraps the connection so every write path announces itself on the change bus
- *  (see sync/changeBus.ts): direct add/put/delete/clear and readwrite transactions. */
+ *  (see sync/changeBus.ts): direct add/put/delete/clear and readwrite transactions.
+ *  Writes to a collection also mark their Campaign as edited (updatedAt), without announcing a "campaigns" change.
+ *  A transaction that names "campaigns" itself (import, duplicate, delete) decides that on its own. */
 function withChangeNotifications(db: IDBPDatabase<DungeonDB>): IDBPDatabase<DungeonDB> {
   const names = (stores: unknown) => (Array.isArray(stores) ? stores : [stores]) as string[];
   const doneOf = new WeakMap<object, Promise<void>>();
@@ -71,15 +124,26 @@ function withChangeNotifications(db: IDBPDatabase<DungeonDB>): IDBPDatabase<Dung
       if (typeof value !== "function") return value;
       if (typeof prop === "string" && WRITES.has(prop)) {
         return async (store: string, ...args: unknown[]) => {
-          const result = await (value as (...a: unknown[]) => unknown).call(target, store, ...args);
+          let result: unknown;
+          if (isCollection(store) && prop !== "clear") {
+            const tx = target.transaction([store, "campaigns"] as never, "readwrite") as unknown as WriteTx;
+            const done = tx.done;
+            done.catch(() => {}); // reported by the request below, or by the await after it
+            result = await (trackingStores(tx)(store) as Record<string, AnyFn>)[prop](...args);
+            await done;
+          } else {
+            result = await (value as AnyFn).call(target, store, ...args);
+          }
           notifyChange(store);
           return result;
         };
       }
       if (prop === "transaction") {
         return (stores: unknown, mode?: string, options?: unknown) => {
-          const tx = (value as (...a: unknown[]) => IDBPTransaction<DungeonDB, never, "readwrite">).call(target, stores, mode, options);
+          const track = mode === "readwrite" && !names(stores).includes("campaigns");
+          const tx = (value as (...a: unknown[]) => WriteTx).call(target, track ? [...names(stores), "campaigns"] : stores, mode, options);
           if (mode !== "readwrite") return tx;
+          const storeOf = track ? trackingStores(tx) : null;
           return new Proxy(tx, {
             get(t, p) {
               const v = (t as never)[p];
@@ -91,7 +155,10 @@ function withChangeNotifications(db: IDBPDatabase<DungeonDB>): IDBPDatabase<Dung
                 }
                 return done;
               }
-              return typeof v === "function" ? (v as (...a: unknown[]) => unknown).bind(t) : v;
+              if (storeOf && p === "objectStore") return storeOf;
+              // `store` is idb's shortcut for a one-store transaction; adding "campaigns" to it must not take that away.
+              if (storeOf && p === "store" && names(stores).length === 1) return storeOf(names(stores)[0]);
+              return typeof v === "function" ? (v as AnyFn).bind(t) : v;
             },
           });
         };

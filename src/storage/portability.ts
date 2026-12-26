@@ -1,6 +1,7 @@
 import { isOldShapeMap, stripLocationPosition } from "./maps";
 import type { IDBPDatabase } from "idb";
 import { normalizeDashboard } from "./dashboard";
+import { withBlankFields, withoutBlankFields } from "../party/blankFields";
 import { COLLECTIONS, getDb, type DungeonDB, type CampaignRecord, type CollectionName, type CollectionRecord } from "./db";
 
 export const EXPORT_FORMAT = "dungeon-desktop-campaign";
@@ -30,6 +31,7 @@ export async function exportCampaignFrom(db: IDBPDatabase<DungeonDB>, id: string
   await tx.done;
   // Old Maps (from before spec 0009) may carry a background image, which does not survive JSON as bytes: it travels as a data URL.
   collections.maps = await Promise.all(collections.maps.map((r) => convertImage(r, (v) => (isStored(v) ? toDataUrl(v) : v))));
+  collections.party = collections.party.map(withBlankFields);
   return { format: EXPORT_FORMAT, version: EXPORT_VERSION, exportedAt: Date.now(), campaign, collections };
 }
 
@@ -105,8 +107,8 @@ export async function campaignExists(id: string): Promise<boolean> {
   return (await (await getDb()).get("campaigns", id)) !== undefined;
 }
 
-/** Writes the Campaign, replacing any existing Campaign with the same id (and its collection rows). */
-export async function importCampaign(data: CampaignExport): Promise<CampaignRecord> {
+/** The file's contents as they are stored: without blank sheet fields and the old Map data that is no longer used. */
+function importable(data: CampaignExport): CampaignExport {
   const collections = { ...data.collections };
   // Maps from before the endless Map (spec 0009) are skipped, and so are the links to them: an Encounter's `mapId` and spot, and a saved encounter's `mapId`, Tokens and spot.
   const kept = (collections.maps ?? []).filter((m) => !isOldShapeMap(m));
@@ -117,7 +119,44 @@ export async function importCampaign(data: CampaignExport): Promise<CampaignReco
   collections.savedEncounters = (collections.savedEncounters ?? []).map(({ map: _map, ...row }) => (skipped.has(row.mapId as string) ? withoutKeys(row as CollectionRecord, ["mapId", "tokens", "spot"]) : row as CollectionRecord));
   // Older exports: Locations carried a map position.
   collections.locations = (collections.locations ?? []).map(stripLocationPosition);
-  data = { ...data, collections };
+  collections.party = (collections.party ?? []).map(withoutBlankFields);
+  return { ...data, collections };
+}
+
+/** Same JSON value, whatever the order of the keys (undefined counts as absent, as it does in a file). */
+function sameValue(a: unknown, b: unknown): boolean {
+  if (Array.isArray(a) && Array.isArray(b)) return a.length === b.length && a.every((v, i) => sameValue(v, b[i]));
+  if (isObject(a) && isObject(b)) return [...new Set([...Object.keys(a), ...Object.keys(b)])].every((k) => sameValue(a[k], b[k]));
+  return a === b;
+}
+
+/**
+ * What replacing the stored Campaign with a file would do to edits made here:
+ * - "older": the Campaign was changed after the file was saved, so those changes would be lost.
+ * - "unsure": the Campaign is from before edits were tracked, and it holds details the file does not.
+ * - "safe": the file is newer, or nothing here would be lost.
+ */
+export type ReplaceRisk = "older" | "unsure" | "safe";
+
+export async function replaceRisk(data: CampaignExport): Promise<ReplaceRisk> {
+  const { campaign, exportedAt, collections } = importable(data);
+  const stored = await exportCampaign(campaign.id);
+  if (!stored) return "safe";
+  stored.collections.party = stored.collections.party.map(withoutBlankFields);
+  if (exportedAt <= stored.campaign.updatedAt) return "older";
+  if (stored.campaign.editsTracked) return "safe";
+  const { partyLocationId } = stored.campaign;
+  if (partyLocationId && partyLocationId !== campaign.partyLocationId) return "unsure";
+  const loses = COLLECTIONS.some((name) => {
+    const inFile = new Map(collections[name].map((row) => [row.id, row]));
+    return stored.collections[name].some((row) => !sameValue(row, inFile.get(row.id)));
+  });
+  return loses ? "unsure" : "safe";
+}
+
+/** Writes the Campaign, replacing any existing Campaign with the same id (and its collection rows). */
+export async function importCampaign(file: CampaignExport): Promise<CampaignRecord> {
+  const data = importable(file);
   const db = await getDb();
   const tx = db.transaction(["campaigns", ...COLLECTIONS], "readwrite");
   const id = data.campaign.id;
@@ -145,31 +184,44 @@ export interface UpdateSummary {
   upToDate: string[];
   /** Files with no matching campaign, or that could not be read: "file name: reason". */
   skipped: string[];
+  /** Nothing written yet: the stored campaign holds details the file does not, and may be the newer one. The DM decides. */
+  unsure: { existingName: string; fileName: string; data: CampaignExport }[];
 }
 
 /**
  * Updates existing Campaigns from exported JSON files. A file replaces the Campaign with the same id only
  * when it was exported after the Campaign was last updated; files with no matching Campaign are skipped.
+ * With several files for one Campaign, only the newest counts.
  */
 export async function updateCampaignsFromFiles(files: { name: string; text: string }[]): Promise<UpdateSummary> {
-  const summary: UpdateSummary = { updated: [], upToDate: [], skipped: [] };
+  const summary: UpdateSummary = { updated: [], upToDate: [], skipped: [], unsure: [] };
+  const newest = new Map<string, { name: string; data: CampaignExport }>();
   for (const file of files) {
     const parsed = parseCampaignFile(file.text);
     if (!parsed.ok) {
       summary.skipped.push(`${file.name}: ${parsed.error}`);
       continue;
     }
-    const existing = await (await getDb()).get("campaigns", parsed.data.campaign.id);
+    const { data } = parsed;
+    const other = newest.get(data.campaign.id);
+    const older = other && data.exportedAt <= other.data.exportedAt ? file : other;
+    if (older) summary.skipped.push(`${older.name}: a newer file for this campaign was chosen too`);
+    if (older !== file) newest.set(data.campaign.id, { name: file.name, data });
+  }
+  for (const { name, data } of newest.values()) {
+    const existing = await (await getDb()).get("campaigns", data.campaign.id);
     if (!existing) {
-      summary.skipped.push(`${file.name}: no campaign with this id exists here`);
-    } else if (parsed.data.exportedAt <= existing.updatedAt) {
-      summary.upToDate.push(existing.name);
-    } else {
+      summary.skipped.push(`${name}: no campaign with this id exists here`);
+      continue;
+    }
+    const risk = await replaceRisk(data);
+    if (risk === "older") summary.upToDate.push(existing.name);
+    else if (risk === "unsure") summary.unsure.push({ existingName: existing.name, fileName: name, data });
+    else {
       try {
-        const saved = await importCampaign(parsed.data);
-        summary.updated.push(saved.name);
+        summary.updated.push((await importCampaign(data)).name);
       } catch (e) {
-        summary.skipped.push(`${file.name}: ${e instanceof Error ? e.message : "update failed"}`);
+        summary.skipped.push(`${name}: ${e instanceof Error ? e.message : "update failed"}`);
       }
     }
   }

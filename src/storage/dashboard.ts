@@ -3,7 +3,7 @@ import { useChangeVersion } from "../sync/changeBus";
 import { DASHBOARD_DEFAULT } from "../modes/modes";
 import { DASHBOARD_COLUMNS, DASHBOARD_MIN_H, DASHBOARD_MIN_W, DASHBOARD_NEW_H, DASHBOARD_NEW_W, SCALE_X, SCALE_Y, packLegacy, repairOverlaps } from "../modes/dashboardLayout";
 import { hasPanel } from "../panels/registry";
-import { getDb, type CampaignRecord, type DashboardEntry, type StoredDashboard } from "./db";
+import { edited, getDb, type CampaignRecord, type DashboardEntry, type StoredDashboard } from "./db";
 
 export type { DashboardEntry };
 
@@ -60,8 +60,7 @@ export async function setDashboard(id: string, entries: DashboardEntry[] | null)
   const existing = await tx.store.get(id);
   if (existing) {
     const { dashboard: _old, ...rest } = existing;
-    const updatedAt = Date.now();
-    await tx.store.put(entries ? { ...rest, updatedAt, dashboard: { grid: "fine", panels: entries } } : { ...rest, updatedAt });
+    await tx.store.put(edited(entries ? { ...rest, dashboard: { grid: "fine", panels: entries } } : rest));
   }
   await tx.done;
 }

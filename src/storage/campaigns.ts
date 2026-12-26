@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useChangeVersion } from "../sync/changeBus";
-import { COLLECTIONS, getDb, type CampaignRecord } from "./db";
+import { COLLECTIONS, edited, getDb, type CampaignRecord } from "./db";
 
 export type Campaign = CampaignRecord;
 
@@ -17,7 +17,7 @@ export async function getCampaign(id: string): Promise<Campaign | undefined> {
 
 export async function createCampaign(name: string): Promise<Campaign> {
   const now = Date.now();
-  const campaign: Campaign = { id: newId(), name: name.trim(), createdAt: now, updatedAt: now };
+  const campaign: Campaign = { id: newId(), name: name.trim(), createdAt: now, updatedAt: now, editsTracked: true };
   await (await getDb()).add("campaigns", campaign);
   return campaign;
 }
@@ -26,7 +26,7 @@ export async function renameCampaign(id: string, name: string): Promise<void> {
   const db = await getDb();
   const tx = db.transaction("campaigns", "readwrite");
   const existing = await tx.store.get(id);
-  if (existing) await tx.store.put({ ...existing, name: name.trim(), updatedAt: Date.now() });
+  if (existing) await tx.store.put(edited({ ...existing, name: name.trim() }));
   await tx.done;
 }
 
@@ -70,14 +70,14 @@ export async function deleteCampaign(id: string): Promise<void> {
   await tx.done;
 }
 
-/** Sets (or clears, with null) where the Party is. Does not bump updatedAt. */
+/** Sets (or clears, with null) where the Party is. */
 export async function setPartyLocation(id: string, locationId: string | null): Promise<void> {
   const db = await getDb();
   const tx = db.transaction("campaigns", "readwrite");
   const existing = await tx.store.get(id);
   if (existing) {
     const { partyLocationId: _old, ...rest } = existing;
-    await tx.store.put(locationId ? { ...rest, partyLocationId: locationId } : rest);
+    await tx.store.put(edited(locationId ? { ...rest, partyLocationId: locationId } : rest));
   }
   await tx.done;
 }

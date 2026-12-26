@@ -61,7 +61,7 @@ describe("Campaign export and import", () => {
 
     await upload(user, full);
     expect(await screen.findByText("Round Trip")).toBeInTheDocument();
-    expect(await db.get("campaigns", original.id)).toEqual(original);
+    expect(await db.get("campaigns", original.id)).toEqual(JSON.parse(full).campaign);
     for (const c of COLLECTIONS) {
       expect(await db.getAll(c)).toEqual([seed(c)]);
     }
