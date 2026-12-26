@@ -224,12 +224,14 @@ button.npc-item .muted { font-size:12px; }
 .init-list, .init-hits { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:4px; }
 .init-row { display:flex; flex-direction:column; gap:4px; padding:4px 8px; border:1px solid var(--c-line); border-radius:var(--r-inner); font-size:13px; }
 .init-row button, .init-row select, .init-row input { padding:1px 6px; font-size:12px; min-height:0; }
-.init-top { display:flex; align-items:center; flex-wrap:wrap; gap:4px 6px; }
+/* The ⋯ sits outside the wrapping line, so it stays at the right end of the first line however narrow the row. */
+.init-top { display:flex; align-items:flex-start; gap:6px; }
+.init-top > .row-menu { flex:none; align-self:flex-start; }
+.init-line { flex:1; min-width:0; display:flex; align-items:center; flex-wrap:wrap; gap:4px 6px; }
 .init-top .init-input { width:52px; flex:none; text-align:center; font-weight:700; padding-inline:4px; appearance:textfield; -moz-appearance:textfield; }
 .init-top .init-input::-webkit-inner-spin-button, .init-top .init-input::-webkit-outer-spin-button { -webkit-appearance:none; margin:0; }
 .init-top .name { flex:1; min-width:70px; font-weight:600; overflow-wrap:anywhere; }
 .init-meta { display:contents; }
-.init-spacer { display:none; }
 .init-kind { font-size:10px; text-transform:uppercase; letter-spacing:.04em; color:var(--c-text-muted); border:1px solid var(--c-line); border-radius:var(--r-inner); padding:0 5px; }
 .init-turn { font-size:10px; text-transform:uppercase; font-weight:600; background:var(--c-accent); color:var(--c-on-accent); border-radius:var(--r-small); padding:0 6px; }
 .init-details { display:flex; flex-wrap:wrap; align-items:center; gap:4px 8px; padding-top:4px; border-top:1px solid var(--c-line); }
@@ -1152,9 +1154,9 @@ button.text-toggle[aria-checked="true"]:hover:not(:disabled) {
 .row-menu { position:relative; align-self:center; }
 .row-menu button.row-menu-trigger { font-size:20px; line-height:20px; padding:2px 4px; letter-spacing:.05em; }
 .row-menu button.row-menu-trigger[aria-expanded="true"] { color:var(--c-rubric); }
-.row-menu-list { position:absolute; right:0; top:calc(100% + 6px); z-index:20; min-width:150px; display:flex; flex-direction:column; padding:6px 0;
+/* A popover, so it is drawn above every panel and never clipped by one; RowMenu.tsx sets left/top beside its ⋯. */
+.row-menu-list { position:fixed; inset:auto; margin:0; z-index:20; min-width:150px; max-height:calc(100vh - 16px); overflow:auto; display:flex; flex-direction:column; padding:6px 0; color:var(--c-text);
   background:var(--c-panel-raised); border:1px solid var(--c-gold); border-radius:var(--r-small); box-shadow:var(--shade); }
-.row-menu-list.start { right:auto; left:0; }
 .row-menu-list [role="menuitem"] { display:block; width:100%; text-align:left; background:none; border:0; box-shadow:none; border-radius:0;
   padding:6px 14px; color:var(--c-text); font-family:var(--font-body); }
 .row-menu-list [role="menuitem"]:hover:not(:disabled), .row-menu-list [role="menuitem"]:focus-visible { background:var(--c-hover); border:0; color:var(--c-text-strong); }

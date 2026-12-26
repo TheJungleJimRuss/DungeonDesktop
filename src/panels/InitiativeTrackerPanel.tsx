@@ -182,27 +182,28 @@ function CombatantRow({ c, enc, campaignId, update, turnFade, collapsed, selecte
     <li id={`row-${c.id}`} aria-label={c.name} aria-current={active ? "true" : undefined} style={turnFade} {...flash.attrs}
       className={(active ? "init-row active" : "init-row") + (member ? " member" : "") + (collapsed ? " collapsed" : "") + (selected ? " selected" : "") + rowStateClass(c) + flash.className + enter}>
       <div className="init-top">
-        {!member && <InitiativeInput id={c.id} name={c.name} value={c.initiative} needsRoll={c.kind === "party" && c.initiative === undefined}
-          onCommit={(v) => update((e) => setInitiative(e, c.id, v))} />}
-        {!member && enc.activeId !== undefined && !active
-          ? <button className="text-action title name" aria-label={`${collapsed ? "Expand" : "Collapse"} ${c.name}`} aria-expanded={!collapsed} onClick={onToggle}>
-              {c.name} <span className="muted fold-mark" aria-hidden="true">▾</span>
-            </button>
-          : <span className="name">{c.name}</span>}
-        {collapsed && <ConditionSummary c={c} />}
-        {c.kind !== "lair" && (
-          <span className="init-vitals">
-            {collapsed && <span className="init-hp">{c.hp}/{maxHpOf(c)} HP<HpStateText c={c} /></span>}
-            <HpBar hp={c.hp} max={maxHpOf(c)} party={c.kind === "party"} />
+        <div className="init-line">
+          {!member && <InitiativeInput id={c.id} name={c.name} value={c.initiative} needsRoll={c.kind === "party" && c.initiative === undefined}
+            onCommit={(v) => update((e) => setInitiative(e, c.id, v))} />}
+          {!member && enc.activeId !== undefined && !active
+            ? <button className="text-action title name" aria-label={`${collapsed ? "Expand" : "Collapse"} ${c.name}`} aria-expanded={!collapsed} onClick={onToggle}>
+                {c.name} <span className="muted fold-mark" aria-hidden="true">▾</span>
+              </button>
+            : <span className="name">{c.name}</span>}
+          {collapsed && <ConditionSummary c={c} />}
+          {c.kind !== "lair" && (
+            <span className="init-vitals">
+              {collapsed && <span className="init-hp">{c.hp}/{maxHpOf(c)} HP<HpStateText c={c} /></span>}
+              <HpBar hp={c.hp} max={maxHpOf(c)} party={c.kind === "party"} />
+            </span>
+          )}
+          <span className="init-meta">
+            {!member && <span className={"init-kind kind-" + c.kind}>{KIND_LABEL[c.kind]}</span>}
+            {active && <span className="init-turn">Active turn</span>}
+            {selected && <span className="init-selected">Selected</span>}
           </span>
-        )}
-        <span className="init-meta">
-          {!member && <span className={"init-kind kind-" + c.kind}>{KIND_LABEL[c.kind]}</span>}
-          {active && <span className="init-turn">Active turn</span>}
-          {selected && <span className="init-selected">Selected</span>}
-          <span className="init-spacer" />
-          <RowMenu label={`Actions for ${c.name}`} items={items} />
-        </span>
+        </div>
+        <RowMenu label={`Actions for ${c.name}`} items={items} />
       </div>
       <div className="init-details fold-body" hidden={collapsed}>
         {c.kind === "lair" ? <LairRow c={c} round={enc.round} update={update} /> : (<>
@@ -237,18 +238,19 @@ function GroupRow({ domId, slot, enc, campaignId, update, turnFade, collapsed, o
     <li id={`group-${domId}`} aria-label={label} aria-current={active ? "true" : undefined} style={turnFade}
       className={(active ? "init-row active" : "init-row") + " init-group" + (collapsed ? " collapsed" : "")}>
       <div className="init-top">
-        <InitiativeInput id={first.id} name={label} value={first.initiative} onCommit={(v) => update((e) => setInitiative(e, first.id, v))} />
-        {enc.activeId !== undefined && !active
-          ? <button className="text-action title name" aria-label={`${collapsed ? "Expand" : "Collapse"} ${label}`} aria-expanded={!collapsed} onClick={onToggle}>
-              {label} <span className="muted fold-mark" aria-hidden="true">▾</span>
-            </button>
-          : <span className="name">{label}</span>}
-        <span className="init-meta">
-          <span className="init-kind kind-monster">Monster</span>
-          {active && <span className="init-turn">Active turn</span>}
-          <span className="init-spacer" />
-          <RowMenu label={`Actions for ${label}`} items={items} />
-        </span>
+        <div className="init-line">
+          <InitiativeInput id={first.id} name={label} value={first.initiative} onCommit={(v) => update((e) => setInitiative(e, first.id, v))} />
+          {enc.activeId !== undefined && !active
+            ? <button className="text-action title name" aria-label={`${collapsed ? "Expand" : "Collapse"} ${label}`} aria-expanded={!collapsed} onClick={onToggle}>
+                {label} <span className="muted fold-mark" aria-hidden="true">▾</span>
+              </button>
+            : <span className="name">{label}</span>}
+          <span className="init-meta">
+            <span className="init-kind kind-monster">Monster</span>
+            {active && <span className="init-turn">Active turn</span>}
+          </span>
+        </div>
+        <RowMenu label={`Actions for ${label}`} items={items} />
       </div>
       <ol className="init-members" aria-label={`${label} members`}>{children}</ol>
     </li>

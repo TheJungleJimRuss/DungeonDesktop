@@ -10,6 +10,10 @@ export interface RowMenuItem {
   disabled?: boolean;
 }
 
+/** Pixels between the ⋯ and its menu, and the least between the menu and the window's edge. */
+const GAP = 6;
+const EDGE = 8;
+
 /** The ⋯ beside an item in a list, holding the item's other actions (GLOSSARY: Row menu). `label` is its accessible
  *  name, "Actions for <name>". Opening focuses the first enabled item; Up/Down cycle, Home/End jump; Esc closes and
  *  returns focus to the ⋯; a click outside or choosing an item closes it. While it is open, shortcuts pause
@@ -24,10 +28,35 @@ export default function RowMenu({ label, items }: { label: string; items: RowMen
   const close = () => withViewTransition(() => setOpen(false));
   const enabled = () => [...(menu.current?.querySelectorAll<HTMLElement>('[role="menuitem"]:not(:disabled)') ?? [])];
 
-  // The menu opens leftward from the ⋯; when that would leave the screen (the ⋯ near the left edge), it opens rightward.
+  // The menu is a popover (top layer), so the scrolling panel it belongs to can't clip it and no other panel covers it.
+  // It hangs below the ⋯ and opens leftward; without room there it opens rightward, or above. It follows the ⋯ when
+  // anything scrolls. Placed by hand because Firefox has no CSS anchor positioning.
   useLayoutEffect(() => {
-    if (!open) { setFlip(false); return; }
-    if ((menu.current?.getBoundingClientRect().left ?? 0) < 8) setFlip(true);
+    const list = menu.current;
+    if (!open || !list) { setFlip(false); return; }
+    if (typeof list.showPopover === "function") {
+      list.setAttribute("popover", "manual"); // set here, not in JSX: without the API (jsdom) it stays a plain element
+      list.showPopover();
+    }
+    const place = () => {
+      const at = trigger.current?.getBoundingClientRect();
+      if (!at) return;
+      const width = list.offsetWidth, height = list.offsetHeight; // not the rect: the entrance animation shifts it
+      const right = document.documentElement.clientWidth - EDGE, bottom = window.innerHeight - EDGE;
+      const start = at.right - width < EDGE;
+      const below = at.bottom + GAP, above = at.top - GAP - height;
+      const top = below + height > bottom && above >= EDGE ? above : Math.min(below, bottom - height);
+      list.style.left = `${Math.max(EDGE, Math.min(start ? at.left : at.right - width, right - width))}px`;
+      list.style.top = `${Math.max(EDGE, top)}px`;
+      setFlip(start);
+    };
+    place();
+    window.addEventListener("scroll", place, true);
+    window.addEventListener("resize", place);
+    return () => {
+      window.removeEventListener("scroll", place, true);
+      window.removeEventListener("resize", place);
+    };
   }, [open]);
 
   useEffect(() => {
